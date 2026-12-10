@@ -82,6 +82,135 @@
         }
       },
       "required": ["donorName", "amountThb", "transferRef", "note", "status", "createdAt", "updatedAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated Quantum Researcher ID Card profile, XP progression (Max Level 333), cosmetics, and cloud save stats.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID matching the document ID."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Editable Quantum Researcher display name."
+        },
+        "xp": {
+          "type": "integer",
+          "description": "Cumulative Quantum XP earned."
+        },
+        "level": {
+          "type": "integer",
+          "description": "Researcher level from 1 to 333."
+        },
+        "selectedAvatar": {
+          "type": "string",
+          "enum": [
+            "scientist_01",
+            "scientist_02",
+            "scientist_03",
+            "scientist_04",
+            "scientist_05",
+            "scientist_06",
+            "scientist_07",
+            "scientist_08",
+            "scientist_09",
+            "quantum_entity_10"
+          ],
+          "description": "Selected pixel art avatar ID."
+        },
+        "selectedFrame": {
+          "type": "string",
+          "enum": [
+            "standard_steel",
+            "cyan_grid",
+            "emerald_lab",
+            "amber_warning",
+            "amethyst_orbit",
+            "neon_glitch",
+            "plasma_fire",
+            "void_horizon",
+            "golden_planck",
+            "transcendent_333"
+          ],
+          "description": "Selected pixel art frame ID."
+        },
+        "equippedTitle": {
+          "type": "string",
+          "enum": [
+            "lab_intern",
+            "particle_analyst",
+            "subatomic_specialist",
+            "quark_architect_role",
+            "singularity_director",
+            "grand_overseer"
+          ],
+          "description": "Equipped dynamic clearance job title."
+        },
+        "highestTier": {
+          "type": "string",
+          "enum": ["miss", "plankton", "too_clever", "schooler", "rare", "deep_cut", "krillion"],
+          "description": "Highest rarity tier achieved across all rounds."
+        },
+        "unlockedRanks": {
+          "type": "array",
+          "description": "List of QuantumRankId trophies unlocked (max 7)."
+        },
+        "seenPromptIds": {
+          "type": "array",
+          "description": "Prompt IDs seen by the player (max 500)."
+        },
+        "stats": {
+          "type": "object",
+          "description": "Core aggregate run statistics (totalRuns, bestClassicExponent, bestEndlessExponent, totalPlanckHits, totalQuarkCuts, totalCorrect)."
+        },
+        "categoryStats": {
+          "type": "object",
+          "description": "Per-category mastery stats keyed by PromptCategory."
+        },
+        "rarestAnswers": {
+          "type": "array",
+          "description": "Archive of Quark-Gluon and Planck Singularity discoveries (max 60)."
+        },
+        "recentRuns": {
+          "type": "array",
+          "description": "Latest completed run records (max 12)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of profile creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last cloud save update."
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "xp",
+        "level",
+        "selectedAvatar",
+        "selectedFrame",
+        "equippedTitle",
+        "highestTier",
+        "unlockedRanks",
+        "seenPromptIds",
+        "stats",
+        "categoryStats",
+        "rarestAnswers",
+        "recentRuns",
+        "createdAt",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -92,6 +221,10 @@
     "/donations/{donationId}": {
       "schema": { "$ref": "#/entities/DonationRecord" },
       "description": "Publicly creatable supporter donation logs; strictly admin-only read/update/delete."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private cloud save profile for an authenticated Google player; owner-only read/write, no public list."
     }
   }
 }

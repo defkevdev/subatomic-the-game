@@ -1,0 +1,321 @@
+import React from 'react';
+import { PixelAvatarId } from '../types/game';
+
+interface PixelRect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  fill: string;
+  opacity?: number;
+}
+
+const AVATAR_RECTS: Record<PixelAvatarId, PixelRect[]> = {
+  // 1. Dark-skinned female researcher, afro hair, glowing cyan AR glasses, white/cyan lab coat
+  scientist_01: [
+    // Background
+    { x: 0, y: 0, w: 24, h: 24, fill: '#081326' },
+    { x: 2, y: 2, w: 2, h: 1, fill: '#1E3A5F' },
+    { x: 19, y: 3, w: 2, h: 1, fill: '#38BDF8', opacity: 0.4 },
+    // Afro hair silhouette
+    { x: 5, y: 2, w: 14, h: 3, fill: '#18181B' },
+    { x: 4, y: 4, w: 16, h: 8, fill: '#18181B' },
+    { x: 6, y: 3, w: 4, h: 2, fill: '#27272A' },
+    { x: 14, y: 4, w: 3, h: 2, fill: '#27272A' },
+    // Neck & Face (deep rich brown)
+    { x: 8, y: 6, w: 8, h: 9, fill: '#6B3E26' },
+    { x: 8, y: 12, w: 8, h: 3, fill: '#57311D' },
+    { x: 10, y: 15, w: 4, h: 2, fill: '#57311D' },
+    // Cyan glowing visor glasses
+    { x: 7, y: 8, w: 10, h: 3, fill: '#0F172A' },
+    { x: 8, y: 9, w: 3, h: 2, fill: '#38BDF8' },
+    { x: 13, y: 9, w: 3, h: 2, fill: '#38BDF8' },
+    { x: 9, y: 9, w: 1, h: 1, fill: '#E0F2FE' },
+    { x: 14, y: 9, w: 1, h: 1, fill: '#E0F2FE' },
+    // Smile
+    { x: 10, y: 13, w: 4, h: 1, fill: '#F8FAFC' },
+    // Lab coat & cyan collar
+    { x: 5, y: 17, w: 14, h: 7, fill: '#E2E8F0' },
+    { x: 9, y: 17, w: 6, h: 7, fill: '#0284C7' },
+    { x: 10, y: 17, w: 4, h: 5, fill: '#0EA5E9' },
+    { x: 7, y: 17, w: 2, h: 4, fill: '#CBD5E1' },
+    { x: 15, y: 17, w: 2, h: 4, fill: '#CBD5E1' },
+    { x: 6, y: 20, w: 2, h: 1, fill: '#38BDF8' },
+  ],
+
+  // 2. East Asian male researcher, tied-back long dark hair, dark lab coat & headphones
+  scientist_02: [
+    { x: 0, y: 0, w: 24, h: 24, fill: '#091124' },
+    // Hair bun & swept bangs
+    { x: 10, y: 1, w: 4, h: 3, fill: '#0F172A' },
+    { x: 7, y: 4, w: 10, h: 4, fill: '#0F172A' },
+    { x: 8, y: 4, w: 5, h: 2, fill: '#1E293B' },
+    // Face & Neck
+    { x: 8, y: 7, w: 8, h: 8, fill: '#F3D2B3' },
+    { x: 8, y: 13, w: 8, h: 2, fill: '#E0B48F' },
+    { x: 10, y: 15, w: 4, h: 2, fill: '#E0B48F' },
+    // Headphones band & earcups
+    { x: 7, y: 3, w: 10, h: 2, fill: '#475569' },
+    { x: 6, y: 8, w: 2, h: 4, fill: '#334155' },
+    { x: 16, y: 8, w: 2, h: 4, fill: '#334155' },
+    { x: 6, y: 9, w: 1, h: 2, fill: '#38BDF8' },
+    { x: 17, y: 9, w: 1, h: 2, fill: '#38BDF8' },
+    // Eyes & expression
+    { x: 9, y: 10, w: 2, h: 1, fill: '#0F172A' },
+    { x: 13, y: 10, w: 2, h: 1, fill: '#0F172A' },
+    { x: 11, y: 13, w: 3, h: 1, fill: '#9A6B52' },
+    // Dark lab coat + cyan turtleneck
+    { x: 4, y: 17, w: 16, h: 7, fill: '#1E293B' },
+    { x: 9, y: 17, w: 6, h: 7, fill: '#0F172A' },
+    { x: 10, y: 17, w: 4, h: 3, fill: '#38BDF8' },
+    { x: 6, y: 18, w: 2, h: 5, fill: '#334155' },
+    { x: 16, y: 18, w: 2, h: 5, fill: '#334155' },
+  ],
+
+  // 3. South Asian female researcher, long braid, particle scanner mask
+  scientist_03: [
+    { x: 0, y: 0, w: 24, h: 24, fill: '#0B1326' },
+    // Dark hair & braid on right side
+    { x: 7, y: 3, w: 10, h: 5, fill: '#111827' },
+    { x: 6, y: 6, w: 12, h: 6, fill: '#111827' },
+    { x: 16, y: 11, w: 3, h: 8, fill: '#111827' },
+    { x: 17, y: 12, w: 1, h: 2, fill: '#374151' },
+    { x: 17, y: 15, w: 1, h: 2, fill: '#374151' },
+    { x: 16, y: 19, w: 2, h: 2, fill: '#22D3EE' },
+    // Face & Neck (warm South Asian brown)
+    { x: 8, y: 6, w: 8, h: 9, fill: '#B5764A' },
+    { x: 10, y: 15, w: 4, h: 2, fill: '#8F5731' },
+    // Bindi / forehead sensor dot + expressive eyes
+    { x: 11, y: 7, w: 2, h: 1, fill: '#22D3EE' },
+    { x: 9, y: 9, w: 2, h: 2, fill: '#0F172A' },
+    { x: 13, y: 9, w: 2, h: 2, fill: '#0F172A' },
+    { x: 9, y: 9, w: 1, h: 1, fill: '#FFFFFF' },
+    { x: 13, y: 9, w: 1, h: 1, fill: '#FFFFFF' },
+    // Particle scanner mask over lower face
+    { x: 8, y: 11, w: 8, h: 4, fill: '#1E293B' },
+    { x: 9, y: 12, w: 6, h: 2, fill: '#0E7490' },
+    { x: 10, y: 12, w: 4, h: 1, fill: '#22D3EE' },
+    // Suit
+    { x: 5, y: 17, w: 14, h: 7, fill: '#0F172A' },
+    { x: 7, y: 17, w: 10, h: 7, fill: '#1E293B' },
+    { x: 10, y: 18, w: 4, h: 4, fill: '#22D3EE', opacity: 0.8 },
+  ],
+
+  // 4. White bearded male researcher, amber sci-fi goggles
+  scientist_04: [
+    { x: 0, y: 0, w: 24, h: 24, fill: '#111428' },
+    // Brown hair
+    { x: 7, y: 3, w: 10, h: 4, fill: '#78350F' },
+    { x: 8, y: 3, w: 6, h: 2, fill: '#92400E' },
+    // Face & Beard
+    { x: 8, y: 6, w: 8, h: 8, fill: '#FBD7C4' },
+    { x: 8, y: 11, w: 8, h: 5, fill: '#78350F' },
+    { x: 9, y: 12, w: 6, h: 3, fill: '#92400E' },
+    { x: 10, y: 12, w: 4, h: 1, fill: '#FBD7C4' },
+    // Amber Sci-Fi Goggles (on eyes)
+    { x: 6, y: 7, w: 12, h: 4, fill: '#334155' },
+    { x: 8, y: 8, w: 3, h: 2, fill: '#F59E0B' },
+    { x: 13, y: 8, w: 3, h: 2, fill: '#F59E0B' },
+    { x: 8, y: 8, w: 1, h: 1, fill: '#FEF08A' },
+    { x: 13, y: 8, w: 1, h: 1, fill: '#FEF08A' },
+    // Jacket & lab strap
+    { x: 4, y: 17, w: 16, h: 7, fill: '#475569' },
+    { x: 8, y: 17, w: 8, h: 7, fill: '#CBD5E1' },
+    { x: 6, y: 17, w: 2, h: 7, fill: '#D97706' },
+    { x: 16, y: 17, w: 2, h: 7, fill: '#D97706' },
+  ],
+
+  // 5. Latina female researcher, shoulder-length neon-purple hair, quantum ops suit
+  scientist_05: [
+    { x: 0, y: 0, w: 24, h: 24, fill: '#120826' },
+    // Neon purple shoulder-length hair
+    { x: 6, y: 3, w: 12, h: 5, fill: '#7E22CE' },
+    { x: 5, y: 6, w: 3, h: 10, fill: '#9333EA' },
+    { x: 16, y: 6, w: 3, h: 10, fill: '#9333EA' },
+    { x: 8, y: 4, w: 8, h: 3, fill: '#A855F7' },
+    // Face & Neck
+    { x: 8, y: 6, w: 8, h: 9, fill: '#D89A6C' },
+    { x: 10, y: 15, w: 4, h: 2, fill: '#B6784B' },
+    // Eyes & Smile
+    { x: 9, y: 9, w: 2, h: 2, fill: '#1E1B4B' },
+    { x: 13, y: 9, w: 2, h: 2, fill: '#1E1B4B' },
+    { x: 9, y: 9, w: 1, h: 1, fill: '#F0ABFC' },
+    { x: 13, y: 9, w: 1, h: 1, fill: '#F0ABFC' },
+    { x: 10, y: 13, w: 4, h: 1, fill: '#9D174D' },
+    // Quantum ops suit
+    { x: 5, y: 17, w: 14, h: 7, fill: '#1E1B4B' },
+    { x: 9, y: 17, w: 6, h: 7, fill: '#312E81' },
+    { x: 11, y: 18, w: 2, h: 4, fill: '#E879F9' },
+    { x: 6, y: 18, w: 2, h: 2, fill: '#C084FC' },
+    { x: 16, y: 18, w: 2, h: 2, fill: '#C084FC' },
+  ],
+
+  // 6. Dark-skinned male researcher, dreadlocks, energy armor
+  scientist_06: [
+    { x: 0, y: 0, w: 24, h: 24, fill: '#071422' },
+    // Dreadlocks crown & sides
+    { x: 6, y: 2, w: 2, h: 9, fill: '#1C1917' },
+    { x: 9, y: 2, w: 2, h: 4, fill: '#292524' },
+    { x: 12, y: 2, w: 2, h: 4, fill: '#1C1917' },
+    { x: 15, y: 2, w: 3, h: 9, fill: '#292524' },
+    { x: 5, y: 7, w: 2, h: 8, fill: '#1C1917' },
+    { x: 17, y: 7, w: 2, h: 8, fill: '#1C1917' },
+    // Face & Neck
+    { x: 8, y: 6, w: 8, h: 9, fill: '#5C331D' },
+    { x: 10, y: 15, w: 4, h: 2, fill: '#3E2111' },
+    // Eyes & Goatee
+    { x: 9, y: 9, w: 2, h: 2, fill: '#0F172A' },
+    { x: 13, y: 9, w: 2, h: 2, fill: '#0F172A' },
+    { x: 9, y: 9, w: 1, h: 1, fill: '#FFFFFF' },
+    { x: 13, y: 9, w: 1, h: 1, fill: '#FFFFFF' },
+    { x: 10, y: 13, w: 4, h: 2, fill: '#1C1917' },
+    // Energy armor with glowing cyan core
+    { x: 4, y: 16, w: 16, h: 8, fill: '#334155' },
+    { x: 4, y: 16, w: 4, h: 3, fill: '#475569' },
+    { x: 16, y: 16, w: 4, h: 3, fill: '#475569' },
+    { x: 10, y: 18, w: 4, h: 4, fill: '#0284C7' },
+    { x: 11, y: 19, w: 2, h: 2, fill: '#38BDF8' },
+  ],
+
+  // 7. East Asian female researcher, short bob hair, emerald smart glasses
+  scientist_07: [
+    { x: 0, y: 0, w: 24, h: 24, fill: '#071B1A' },
+    // Bob hair silhouette
+    { x: 6, y: 3, w: 12, h: 5, fill: '#0F172A' },
+    { x: 6, y: 7, w: 2, h: 8, fill: '#0F172A' },
+    { x: 16, y: 7, w: 2, h: 8, fill: '#0F172A' },
+    { x: 8, y: 4, w: 8, h: 2, fill: '#1E293B' },
+    // Face & Neck
+    { x: 8, y: 6, w: 8, h: 9, fill: '#F5D6B8' },
+    { x: 10, y: 15, w: 4, h: 2, fill: '#DFB690' },
+    // Smart glasses (emerald lens HUD)
+    { x: 8, y: 9, w: 8, h: 2, fill: '#064E3B' },
+    { x: 8, y: 9, w: 3, h: 2, fill: '#10B981' },
+    { x: 13, y: 9, w: 3, h: 2, fill: '#10B981' },
+    { x: 9, y: 9, w: 1, h: 1, fill: '#D1FAE5' },
+    { x: 14, y: 9, w: 1, h: 1, fill: '#D1FAE5' },
+    // Subtle smile
+    { x: 10, y: 13, w: 4, h: 1, fill: '#B45309' },
+    // Sleek white-emerald lab jacket
+    { x: 5, y: 17, w: 14, h: 7, fill: '#F1F5F9' },
+    { x: 9, y: 17, w: 6, h: 7, fill: '#065F46' },
+    { x: 11, y: 18, w: 2, h: 4, fill: '#34D399' },
+  ],
+
+  // 8. Mixed-race Non-binary researcher, silver undercut hair, cyber hood
+  scientist_08: [
+    { x: 0, y: 0, w: 24, h: 24, fill: '#140B24' },
+    // Cyber hood outer frame
+    { x: 5, y: 12, w: 14, h: 12, fill: '#312E81' },
+    { x: 6, y: 14, w: 12, h: 10, fill: '#1E1B4B' },
+    // Silver undercut swept hair
+    { x: 7, y: 3, w: 10, h: 4, fill: '#E2E8F0' },
+    { x: 9, y: 2, w: 7, h: 2, fill: '#F8FAFC' },
+    { x: 7, y: 6, w: 1, h: 4, fill: '#64748B' },
+    { x: 16, y: 6, w: 1, h: 4, fill: '#64748B' },
+    // Face (warm mixed caramel)
+    { x: 8, y: 6, w: 8, h: 9, fill: '#C68B59' },
+    { x: 10, y: 15, w: 4, h: 2, fill: '#9E693D' },
+    // Eyes & neon pink cheek stripe
+    { x: 9, y: 9, w: 2, h: 2, fill: '#0F172A' },
+    { x: 13, y: 9, w: 2, h: 2, fill: '#0F172A' },
+    { x: 9, y: 9, w: 1, h: 1, fill: '#38BDF8' },
+    { x: 13, y: 9, w: 1, h: 1, fill: '#38BDF8' },
+    { x: 10, y: 13, w: 4, h: 1, fill: '#7C2D12' },
+    // Pink trim on cyber hood
+    { x: 6, y: 17, w: 2, h: 6, fill: '#F472B6' },
+    { x: 16, y: 17, w: 2, h: 6, fill: '#F472B6' },
+    { x: 10, y: 18, w: 4, h: 4, fill: '#38BDF8' },
+  ],
+
+  // 9. Elder professor with wild white hair, round spectacles, theoretical physicist coat
+  scientist_09: [
+    { x: 0, y: 0, w: 24, h: 24, fill: '#0D1322' },
+    // Wild fluffy white hair
+    { x: 4, y: 3, w: 16, h: 4, fill: '#F8FAFC' },
+    { x: 5, y: 2, w: 14, h: 2, fill: '#FFFFFF' },
+    { x: 4, y: 6, w: 4, h: 5, fill: '#E2E8F0' },
+    { x: 16, y: 6, w: 4, h: 5, fill: '#E2E8F0' },
+    // Face & Neck
+    { x: 8, y: 6, w: 8, h: 9, fill: '#F2CBB6' },
+    { x: 10, y: 15, w: 4, h: 2, fill: '#D9AE97' },
+    // White mustache & round glasses
+    { x: 8, y: 9, w: 3, h: 2, fill: '#0F172A' },
+    { x: 13, y: 9, w: 3, h: 2, fill: '#0F172A' },
+    { x: 11, y: 9, w: 2, h: 1, fill: '#94A3B8' },
+    { x: 9, y: 9, w: 1, h: 1, fill: '#BAE6FD' },
+    { x: 14, y: 9, w: 1, h: 1, fill: '#BAE6FD' },
+    { x: 9, y: 12, w: 6, h: 2, fill: '#F8FAFC' },
+    // Professor blazer + bowtie/collar
+    { x: 5, y: 17, w: 14, h: 7, fill: '#475569' },
+    { x: 9, y: 17, w: 6, h: 7, fill: '#E2E8F0' },
+    { x: 10, y: 17, w: 4, h: 2, fill: '#F59E0B' },
+    { x: 11, y: 19, w: 2, h: 5, fill: '#1E293B' },
+  ],
+
+  // 10. Translucent glowing cyan-violet Quantum Energy Being (Unlocked LV 50 or Planck Hit)
+  quantum_entity_10: [
+    { x: 0, y: 0, w: 24, h: 24, fill: '#050814' },
+    // Ambient quantum aura pixels
+    { x: 4, y: 4, w: 2, h: 2, fill: '#38BDF8', opacity: 0.5 },
+    { x: 18, y: 5, w: 2, h: 2, fill: '#C084FC', opacity: 0.5 },
+    { x: 3, y: 13, w: 1, h: 2, fill: '#FACC15', opacity: 0.7 },
+    { x: 19, y: 14, w: 2, h: 2, fill: '#38BDF8', opacity: 0.6 },
+    // Translucent cosmic head & halo
+    { x: 8, y: 3, w: 8, h: 2, fill: '#7C3AED', opacity: 0.75 },
+    { x: 7, y: 5, w: 10, h: 9, fill: '#38BDF8', opacity: 0.65 },
+    { x: 8, y: 6, w: 8, h: 7, fill: '#A855F7', opacity: 0.75 },
+    { x: 9, y: 7, w: 6, h: 5, fill: '#E0F2FE', opacity: 0.85 },
+    // Glowing pure photon eyes
+    { x: 9, y: 9, w: 2, h: 2, fill: '#FFFFFF' },
+    { x: 13, y: 9, w: 2, h: 2, fill: '#FFFFFF' },
+    // Energy neck & astral shoulders
+    { x: 10, y: 14, w: 4, h: 2, fill: '#38BDF8', opacity: 0.8 },
+    { x: 5, y: 16, w: 14, h: 8, fill: '#6D28D9', opacity: 0.7 },
+    { x: 7, y: 17, w: 10, h: 7, fill: '#0EA5E9', opacity: 0.65 },
+    { x: 10, y: 18, w: 4, h: 4, fill: '#FACC15' },
+    { x: 11, y: 19, w: 2, h: 2, fill: '#FFFFFF' },
+  ],
+};
+
+export function getPixelAvatarSvgMarkup(avatarId: PixelAvatarId, pixelSize = 144): string {
+  const rects = AVATAR_RECTS[avatarId]
+    .map((r) => {
+      const opacityAttr = r.opacity !== undefined ? ` fill-opacity="${r.opacity}"` : '';
+      return `<rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" fill="${r.fill}"${opacityAttr}/>`;
+    })
+    .join('');
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${pixelSize}" height="${pixelSize}" viewBox="0 0 24 24" shape-rendering="crispEdges">${rects}</svg>`;
+}
+
+interface PixelAvatarProps {
+  avatarId: PixelAvatarId;
+  className?: string;
+}
+
+export const PixelAvatar: React.FC<PixelAvatarProps> = ({
+  avatarId,
+  className = 'w-16 h-16',
+}) => {
+  const rects = AVATAR_RECTS[avatarId];
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      shapeRendering="crispEdges"
+      className={className}
+      aria-hidden="true"
+    >
+      {rects.map((r, idx) => (
+        <rect
+          key={idx}
+          x={r.x}
+          y={r.y}
+          width={r.w}
+          height={r.h}
+          fill={r.fill}
+          fillOpacity={r.opacity}
+        />
+      ))}
+    </svg>
+  );
+};

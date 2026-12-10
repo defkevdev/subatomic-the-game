@@ -1,8 +1,10 @@
 import React, { useEffect } from 'react';
-import { Volume2, VolumeX, BookOpen, Atom, Infinity as InfinityIcon, Timer, ShieldCheck } from 'lucide-react';
+import { Volume2, VolumeX, BookOpen, Atom, Infinity as InfinityIcon, Timer, ShieldCheck, LogIn } from 'lucide-react';
 import { ALL_PROMPTS, CATEGORIES } from '../data/prompts';
-import { GameMode, Language, PromptCategory, QuantumStats, TimerSetting } from '../types/game';
+import { GameMode, Language, PromptCategory, QuantumStats, ResearcherProfile, TimerSetting } from '../types/game';
+import { getLevelStateFromTotalXp, MAX_RESEARCHER_LEVEL } from '../utils/researcherProfile';
 import { formatQuantumScale } from '../utils/quantumScale';
+import { PixelFrame } from './PixelFrame';
 
 interface TitleScreenProps {
   language: Language;
@@ -11,6 +13,8 @@ interface TitleScreenProps {
   category: PromptCategory;
   timerSetting: TimerSetting;
   stats: QuantumStats;
+  researcherProfile: ResearcherProfile | null;
+  authBusy: boolean;
   onToggleLanguage: () => void;
   onToggleMute: () => void;
   onChangeMode: (m: GameMode) => void;
@@ -19,6 +23,8 @@ interface TitleScreenProps {
   onStartRun: () => void;
   onOpenLogbook: () => void;
   onOpenAdmin: () => void;
+  onPlayerLogin: () => void;
+  onOpenResearcherCard: () => void;
 }
 
 export const TitleScreen: React.FC<TitleScreenProps> = ({
@@ -28,6 +34,8 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   category,
   timerSetting,
   stats,
+  researcherProfile,
+  authBusy,
   onToggleLanguage,
   onToggleMute,
   onChangeMode,
@@ -36,6 +44,8 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   onStartRun,
   onOpenLogbook,
   onOpenAdmin,
+  onPlayerLogin,
+  onOpenResearcherCard,
 }) => {
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -59,12 +69,55 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
 
   const bestClassic = formatQuantumScale(stats.bestClassicExponent);
   const bestEndless = formatQuantumScale(stats.bestEndlessExponent);
+  const researcherLevel = researcherProfile
+    ? getLevelStateFromTotalXp(researcherProfile.xp)
+    : null;
 
   return (
     <div className="relative z-10 min-h-dvh w-full overflow-x-hidden flex flex-col justify-between bg-transparent text-slate-100">
       {/* Top Perimeter Utility Controls */}
-      <header className="relative z-20 flex items-start justify-between px-5 sm:px-8 pt-4">
+      <header className="relative z-20 flex items-start justify-between gap-3 px-5 sm:px-8 pt-4">
         <div className="flex flex-wrap items-center gap-2">
+          {researcherProfile && researcherLevel ? (
+            <button
+              type="button"
+              onClick={onOpenResearcherCard}
+              className="inline-flex items-center gap-2.5 pl-1.5 pr-3 py-1 bg-[#0B1428]/95 hover:bg-[#132242] border-2 border-[#38BDF8] text-left transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-[2px_2px_0_rgba(2,6,23,0.9)]"
+            >
+              <PixelFrame
+                frameId={researcherProfile.selectedFrame}
+                avatarId={researcherProfile.selectedAvatar}
+                sizeClass="w-8 h-8"
+              />
+              <div className="min-w-0 leading-tight">
+                <div className="font-sans text-xs font-bold text-white max-w-[130px] truncate">
+                  {researcherProfile.displayName}
+                </div>
+                <div className="font-pixel text-[10px] text-[#FACC15]">
+                  LV. {researcherLevel.level}/{MAX_RESEARCHER_LEVEL}
+                </div>
+              </div>
+            </button>
+          ) : (
+            <button
+              type="button"
+              disabled={authBusy}
+              onClick={onPlayerLogin}
+              className="inline-flex items-center gap-2 px-3 py-2 bg-[#0B1428]/95 hover:bg-[#132242] disabled:opacity-60 border-2 border-[#A855F7]/75 hover:border-[#38BDF8] text-xs font-pixel text-slate-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-[2px_2px_0_rgba(2,6,23,0.85)]"
+            >
+              <LogIn className="w-4 h-4 text-[#C084FC]" />
+              <span>
+                {authBusy
+                  ? th
+                    ? 'กำลังเข้าสู่ระบบ...'
+                    : 'SIGNING IN...'
+                  : th
+                  ? 'เข้าสู่ระบบนักวิจัย'
+                  : 'PLAYER LOGIN'}
+              </span>
+            </button>
+          )}
+
           <button
             type="button"
             onClick={onOpenLogbook}

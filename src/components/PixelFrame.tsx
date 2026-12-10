@@ -1,0 +1,282 @@
+import React from 'react';
+import { PixelAvatarId, PixelFrameId } from '../types/game';
+import { PixelAvatar } from './PixelAvatar';
+
+interface PixelRect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  fill: string;
+  opacity?: number;
+}
+
+/**
+ * 32x32 frame overlay leaving inner 24x24 aperture open at x=4..28, y=4..28.
+ */
+const FRAME_RECTS: Record<PixelFrameId, PixelRect[]> = {
+  // 1. Standard Steel
+  standard_steel: [
+    { x: 0, y: 0, w: 32, h: 4, fill: '#475569' },
+    { x: 0, y: 28, w: 32, h: 4, fill: '#334155' },
+    { x: 0, y: 4, w: 4, h: 24, fill: '#475569' },
+    { x: 28, y: 4, w: 4, h: 24, fill: '#334155' },
+    { x: 1, y: 1, w: 30, h: 1, fill: '#94A3B8' },
+    { x: 1, y: 1, w: 1, h: 30, fill: '#94A3B8' },
+    { x: 3, y: 3, w: 26, h: 1, fill: '#1E293B' },
+    { x: 3, y: 28, w: 26, h: 1, fill: '#1E293B' },
+    { x: 3, y: 3, w: 1, h: 26, fill: '#1E293B' },
+    { x: 28, y: 3, w: 1, h: 26, fill: '#1E293B' },
+    { x: 1, y: 1, w: 2, h: 2, fill: '#CBD5E1' },
+    { x: 29, y: 1, w: 2, h: 2, fill: '#CBD5E1' },
+    { x: 1, y: 29, w: 2, h: 2, fill: '#CBD5E1' },
+    { x: 29, y: 29, w: 2, h: 2, fill: '#CBD5E1' },
+  ],
+
+  // 2. Cyan Grid
+  cyan_grid: [
+    { x: 0, y: 0, w: 32, h: 4, fill: '#082F49' },
+    { x: 0, y: 28, w: 32, h: 4, fill: '#082F49' },
+    { x: 0, y: 4, w: 4, h: 24, fill: '#082F49' },
+    { x: 28, y: 4, w: 4, h: 24, fill: '#082F49' },
+    { x: 0, y: 1, w: 32, h: 1, fill: '#38BDF8' },
+    { x: 0, y: 30, w: 32, h: 1, fill: '#38BDF8' },
+    { x: 1, y: 0, w: 1, h: 32, fill: '#38BDF8' },
+    { x: 30, y: 0, w: 1, h: 32, fill: '#38BDF8' },
+    { x: 6, y: 0, w: 2, h: 4, fill: '#22D3EE' },
+    { x: 15, y: 0, w: 2, h: 4, fill: '#22D3EE' },
+    { x: 24, y: 0, w: 2, h: 4, fill: '#22D3EE' },
+    { x: 6, y: 28, w: 2, h: 4, fill: '#22D3EE' },
+    { x: 15, y: 28, w: 2, h: 4, fill: '#22D3EE' },
+    { x: 24, y: 28, w: 2, h: 4, fill: '#22D3EE' },
+    { x: 0, y: 0, w: 4, h: 4, fill: '#BAE6FD' },
+    { x: 28, y: 0, w: 4, h: 4, fill: '#BAE6FD' },
+    { x: 0, y: 28, w: 4, h: 4, fill: '#BAE6FD' },
+    { x: 28, y: 28, w: 4, h: 4, fill: '#BAE6FD' },
+  ],
+
+  // 3. Emerald Lab
+  emerald_lab: [
+    { x: 0, y: 0, w: 32, h: 4, fill: '#064E3B' },
+    { x: 0, y: 28, w: 32, h: 4, fill: '#064E3B' },
+    { x: 0, y: 4, w: 4, h: 24, fill: '#064E3B' },
+    { x: 28, y: 4, w: 4, h: 24, fill: '#064E3B' },
+    { x: 2, y: 1, w: 28, h: 2, fill: '#10B981' },
+    { x: 2, y: 29, w: 28, h: 2, fill: '#10B981' },
+    { x: 1, y: 2, w: 2, h: 28, fill: '#10B981' },
+    { x: 29, y: 2, w: 2, h: 28, fill: '#10B981' },
+    // Crystal facets at corners
+    { x: 0, y: 0, w: 4, h: 4, fill: '#34D399' },
+    { x: 28, y: 0, w: 4, h: 4, fill: '#34D399' },
+    { x: 0, y: 28, w: 4, h: 4, fill: '#34D399' },
+    { x: 28, y: 28, w: 4, h: 4, fill: '#34D399' },
+    { x: 1, y: 1, w: 2, h: 2, fill: '#ECFDF5' },
+    { x: 29, y: 1, w: 2, h: 2, fill: '#ECFDF5' },
+    { x: 1, y: 29, w: 2, h: 2, fill: '#ECFDF5' },
+    { x: 29, y: 29, w: 2, h: 2, fill: '#ECFDF5' },
+  ],
+
+  // 4. Amber Warning (Radiation black-orange hazard stripes)
+  amber_warning: [
+    { x: 0, y: 0, w: 32, h: 4, fill: '#0F172A' },
+    { x: 0, y: 28, w: 32, h: 4, fill: '#0F172A' },
+    { x: 0, y: 4, w: 4, h: 24, fill: '#0F172A' },
+    { x: 28, y: 4, w: 4, h: 24, fill: '#0F172A' },
+    // Alternating hazard stripes top/bottom/sides
+    { x: 2, y: 0, w: 4, h: 4, fill: '#F59E0B' },
+    { x: 10, y: 0, w: 4, h: 4, fill: '#F59E0B' },
+    { x: 18, y: 0, w: 4, h: 4, fill: '#F59E0B' },
+    { x: 26, y: 0, w: 4, h: 4, fill: '#F59E0B' },
+    { x: 2, y: 28, w: 4, h: 4, fill: '#F59E0B' },
+    { x: 10, y: 28, w: 4, h: 4, fill: '#F59E0B' },
+    { x: 18, y: 28, w: 4, h: 4, fill: '#F59E0B' },
+    { x: 26, y: 28, w: 4, h: 4, fill: '#F59E0B' },
+    { x: 0, y: 6, w: 4, h: 4, fill: '#F59E0B' },
+    { x: 0, y: 14, w: 4, h: 4, fill: '#F59E0B' },
+    { x: 0, y: 22, w: 4, h: 4, fill: '#F59E0B' },
+    { x: 28, y: 6, w: 4, h: 4, fill: '#F59E0B' },
+    { x: 28, y: 14, w: 4, h: 4, fill: '#F59E0B' },
+    { x: 28, y: 22, w: 4, h: 4, fill: '#F59E0B' },
+    { x: 3, y: 3, w: 26, h: 1, fill: '#FDE68A' },
+    { x: 3, y: 28, w: 26, h: 1, fill: '#FDE68A' },
+  ],
+
+  // 5. Amethyst Orbit (Purple frame with electron nodes at 4 corners)
+  amethyst_orbit: [
+    { x: 1, y: 1, w: 30, h: 3, fill: '#4C1D95' },
+    { x: 1, y: 28, w: 30, h: 3, fill: '#4C1D95' },
+    { x: 1, y: 4, w: 3, h: 24, fill: '#4C1D95' },
+    { x: 28, y: 4, w: 3, h: 24, fill: '#4C1D95' },
+    { x: 2, y: 2, w: 28, h: 1, fill: '#A855F7' },
+    { x: 2, y: 29, w: 28, h: 1, fill: '#A855F7' },
+    { x: 2, y: 2, w: 1, h: 28, fill: '#A855F7' },
+    { x: 29, y: 2, w: 1, h: 28, fill: '#A855F7' },
+    // Electron corner orbs
+    { x: 0, y: 0, w: 4, h: 4, fill: '#C084FC' },
+    { x: 1, y: 1, w: 2, h: 2, fill: '#FFFFFF' },
+    { x: 28, y: 0, w: 4, h: 4, fill: '#C084FC' },
+    { x: 29, y: 1, w: 2, h: 2, fill: '#FFFFFF' },
+    { x: 0, y: 28, w: 4, h: 4, fill: '#C084FC' },
+    { x: 1, y: 29, w: 2, h: 2, fill: '#FFFFFF' },
+    { x: 28, y: 28, w: 4, h: 4, fill: '#C084FC' },
+    { x: 29, y: 29, w: 2, h: 2, fill: '#FFFFFF' },
+  ],
+
+  // 6. Neon Glitch (Cyberpunk pink-cyan chromatic offset)
+  neon_glitch: [
+    { x: 0, y: 1, w: 31, h: 3, fill: '#EC4899' },
+    { x: 1, y: 0, w: 31, h: 3, fill: '#22D3EE', opacity: 0.85 },
+    { x: 0, y: 28, w: 31, h: 3, fill: '#22D3EE' },
+    { x: 1, y: 29, w: 31, h: 3, fill: '#EC4899', opacity: 0.85 },
+    { x: 0, y: 4, w: 3, h: 24, fill: '#EC4899' },
+    { x: 1, y: 4, w: 3, h: 24, fill: '#22D3EE', opacity: 0.7 },
+    { x: 29, y: 4, w: 3, h: 24, fill: '#22D3EE' },
+    { x: 28, y: 4, w: 3, h: 24, fill: '#EC4899', opacity: 0.7 },
+    // Glitch slice bars
+    { x: 0, y: 9, w: 5, h: 2, fill: '#FFFFFF' },
+    { x: 27, y: 21, w: 5, h: 2, fill: '#FFFFFF' },
+    { x: 11, y: 0, w: 6, h: 2, fill: '#FCE7F3' },
+    { x: 15, y: 30, w: 6, h: 2, fill: '#CFFAFE' },
+  ],
+
+  // 7. Plasma Fire (Red-orange-gold pixel flame edges)
+  plasma_fire: [
+    { x: 1, y: 1, w: 30, h: 3, fill: '#991B1B' },
+    { x: 1, y: 28, w: 30, h: 3, fill: '#991B1B' },
+    { x: 1, y: 4, w: 3, h: 24, fill: '#991B1B' },
+    { x: 28, y: 4, w: 3, h: 24, fill: '#991B1B' },
+    { x: 2, y: 2, w: 28, h: 2, fill: '#EF4444' },
+    { x: 2, y: 28, w: 28, h: 2, fill: '#EF4444' },
+    { x: 2, y: 2, w: 2, h: 28, fill: '#F97316' },
+    { x: 28, y: 2, w: 2, h: 28, fill: '#F97316' },
+    // Flame tips & sparks
+    { x: 5, y: 0, w: 3, h: 2, fill: '#FACC15' },
+    { x: 14, y: 0, w: 4, h: 3, fill: '#FACC15' },
+    { x: 24, y: 0, w: 3, h: 2, fill: '#F97316' },
+    { x: 0, y: 8, w: 2, h: 3, fill: '#FACC15' },
+    { x: 30, y: 18, w: 2, h: 3, fill: '#FACC15' },
+    { x: 7, y: 29, w: 4, h: 3, fill: '#FACC15' },
+    { x: 20, y: 29, w: 5, h: 3, fill: '#FACC15' },
+  ],
+
+  // 8. Void Horizon (Pitch-black event horizon edged with violet photon rim)
+  void_horizon: [
+    { x: 0, y: 0, w: 32, h: 4, fill: '#020617' },
+    { x: 0, y: 28, w: 32, h: 4, fill: '#020617' },
+    { x: 0, y: 4, w: 4, h: 24, fill: '#020617' },
+    { x: 28, y: 4, w: 4, h: 24, fill: '#020617' },
+    { x: 0, y: 0, w: 32, h: 1, fill: '#A855F7' },
+    { x: 0, y: 31, w: 32, h: 1, fill: '#A855F7' },
+    { x: 0, y: 0, w: 1, h: 32, fill: '#A855F7' },
+    { x: 31, y: 0, w: 1, h: 32, fill: '#A855F7' },
+    { x: 3, y: 3, w: 26, h: 1, fill: '#E879F9' },
+    { x: 3, y: 28, w: 26, h: 1, fill: '#E879F9' },
+    { x: 3, y: 3, w: 1, h: 26, fill: '#E879F9' },
+    { x: 28, y: 3, w: 1, h: 26, fill: '#E879F9' },
+    { x: 1, y: 1, w: 2, h: 2, fill: '#C084FC' },
+    { x: 29, y: 1, w: 2, h: 2, fill: '#C084FC' },
+    { x: 1, y: 29, w: 2, h: 2, fill: '#C084FC' },
+    { x: 29, y: 29, w: 2, h: 2, fill: '#C084FC' },
+  ],
+
+  // 9. Golden Planck (Royal gold quantum filigree + crown crest)
+  golden_planck: [
+    { x: 0, y: 1, w: 32, h: 3, fill: '#B45309' },
+    { x: 0, y: 28, w: 32, h: 4, fill: '#B45309' },
+    { x: 0, y: 4, w: 4, h: 24, fill: '#B45309' },
+    { x: 28, y: 4, w: 4, h: 24, fill: '#B45309' },
+    { x: 1, y: 2, w: 30, h: 2, fill: '#FACC15' },
+    { x: 1, y: 28, w: 30, h: 2, fill: '#FACC15' },
+    { x: 1, y: 2, w: 2, h: 28, fill: '#FACC15' },
+    { x: 29, y: 2, w: 2, h: 28, fill: '#FACC15' },
+    // Top crown center crest
+    { x: 12, y: 0, w: 2, h: 3, fill: '#FEF08A' },
+    { x: 15, y: 0, w: 2, h: 3, fill: '#FFFFFF' },
+    { x: 18, y: 0, w: 2, h: 3, fill: '#FEF08A' },
+    // Corner diamonds
+    { x: 0, y: 0, w: 4, h: 4, fill: '#FEF08A' },
+    { x: 28, y: 0, w: 4, h: 4, fill: '#FEF08A' },
+    { x: 0, y: 28, w: 4, h: 4, fill: '#FEF08A' },
+    { x: 28, y: 28, w: 4, h: 4, fill: '#FEF08A' },
+    { x: 1, y: 1, w: 2, h: 2, fill: '#38BDF8' },
+    { x: 29, y: 1, w: 2, h: 2, fill: '#38BDF8' },
+  ],
+
+  // 10. Transcendent 333 (Quantum prism rainbow aura + stardust)
+  transcendent_333: [
+    { x: 0, y: 1, w: 10, h: 3, fill: '#FACC15' },
+    { x: 10, y: 1, w: 12, h: 3, fill: '#F472B6' },
+    { x: 22, y: 1, w: 10, h: 3, fill: '#38BDF8' },
+    { x: 0, y: 28, w: 10, h: 3, fill: '#10B981' },
+    { x: 10, y: 28, w: 12, h: 3, fill: '#A855F7' },
+    { x: 22, y: 28, w: 10, h: 3, fill: '#FACC15' },
+    { x: 1, y: 4, w: 3, h: 12, fill: '#38BDF8' },
+    { x: 1, y: 16, w: 3, h: 12, fill: '#10B981' },
+    { x: 28, y: 4, w: 3, h: 12, fill: '#A855F7' },
+    { x: 28, y: 16, w: 3, h: 12, fill: '#F472B6' },
+    // Inner white crystalline rim
+    { x: 3, y: 3, w: 26, h: 1, fill: '#FFFFFF' },
+    { x: 3, y: 28, w: 26, h: 1, fill: '#FFFFFF' },
+    { x: 3, y: 3, w: 1, h: 26, fill: '#FFFFFF' },
+    { x: 28, y: 3, w: 1, h: 26, fill: '#FFFFFF' },
+    // Corner starlight bursts
+    { x: 0, y: 0, w: 4, h: 4, fill: '#FEF08A' },
+    { x: 28, y: 0, w: 4, h: 4, fill: '#FEF08A' },
+    { x: 0, y: 28, w: 4, h: 4, fill: '#FEF08A' },
+    { x: 28, y: 28, w: 4, h: 4, fill: '#FEF08A' },
+    { x: 15, y: 0, w: 2, h: 2, fill: '#FFFFFF' },
+    { x: 15, y: 30, w: 2, h: 2, fill: '#FFFFFF' },
+    { x: 0, y: 15, w: 2, h: 2, fill: '#FFFFFF' },
+    { x: 30, y: 15, w: 2, h: 2, fill: '#FFFFFF' },
+  ],
+};
+
+export function getPixelFrameSvgMarkup(frameId: PixelFrameId, pixelSize = 192): string {
+  const rects = FRAME_RECTS[frameId]
+    .map((r) => {
+      const opacityAttr = r.opacity !== undefined ? ` fill-opacity="${r.opacity}"` : '';
+      return `<rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" fill="${r.fill}"${opacityAttr}/>`;
+    })
+    .join('');
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${pixelSize}" height="${pixelSize}" viewBox="0 0 32 32" shape-rendering="crispEdges">${rects}</svg>`;
+}
+
+interface PixelFrameProps {
+  frameId: PixelFrameId;
+  avatarId: PixelAvatarId;
+  sizeClass?: string;
+}
+
+export const PixelFrame: React.FC<PixelFrameProps> = ({
+  frameId,
+  avatarId,
+  sizeClass = 'w-20 h-20',
+}) => {
+  const rects = FRAME_RECTS[frameId];
+  return (
+    <div className={`relative inline-block shrink-0 ${sizeClass}`}>
+      {/* Inner 24x24 Avatar fits seamlessly inside 4..28 of 32x32 frame (12.5% inset) */}
+      <div className="absolute inset-[12.5%]">
+        <PixelAvatar avatarId={avatarId} className="w-full h-full" />
+      </div>
+      <svg
+        viewBox="0 0 32 32"
+        shapeRendering="crispEdges"
+        className="relative z-10 w-full h-full pointer-events-none"
+        aria-hidden="true"
+      >
+        {rects.map((r, idx) => (
+          <rect
+            key={idx}
+            x={r.x}
+            y={r.y}
+            width={r.w}
+            height={r.h}
+            fill={r.fill}
+            fillOpacity={r.opacity}
+          />
+        ))}
+      </svg>
+    </div>
+  );
+};

@@ -94,9 +94,41 @@
   animation: pixel-float 2.2s steps(4, end) infinite;
 }
 
+@keyframes spin-slow {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.animate-spin-slow {
+  animation: spin-slow 12s linear infinite;
+}
+
+.animate-spin-reverse-slow {
+  animation: spin-slow 16s linear infinite reverse;
+}
+
+@keyframes pixel-rise {
+  0% { transform: translateY(0px); opacity: 0; }
+  25% { opacity: 1; }
+  80% { opacity: 0.9; }
+  100% { transform: translateY(-48px); opacity: 0; }
+}
+
+.animate-pixel-rise {
+  animation: pixel-rise 2.4s steps(6, end) infinite;
+}
+
+.animate-pixel-rise-delayed {
+  animation: pixel-rise 2.8s steps(6, end) 1.1s infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-input-shake,
-  .animate-pixel-float {
+  .animate-pixel-float,
+  .animate-spin-slow,
+  .animate-spin-reverse-slow,
+  .animate-pixel-rise,
+  .animate-pixel-rise-delayed {
     animation: none !important;
   }
 }

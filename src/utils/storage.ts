@@ -125,7 +125,12 @@ export function loadPrefs(): UserPrefs {
   try {
     const raw = localStorage.getItem(PREFS_KEY);
     if (!raw) return DEFAULT_PREFS;
-    return { ...DEFAULT_PREFS, ...(JSON.parse(raw) as Partial<UserPrefs>) };
+    const parsed = JSON.parse(raw) as Partial<UserPrefs>;
+    const merged = { ...DEFAULT_PREFS, ...parsed };
+    if ((merged.category as string) === 'culture') {
+      merged.category = 'all';
+    }
+    return merged;
   } catch {
     return DEFAULT_PREFS;
   }

@@ -13,11 +13,12 @@ export type PromptCategory =
   | 'nature'
   | 'science'
   | 'food'
-  | 'culture'
+  | 'movies'
+  | 'music'
+  | 'games'
   | 'history'
   | 'substances'
   | 'anime'
-  | 'music'
   | 'art'
   | 'creators'
   | 'psychology'
@@ -86,3 +87,78 @@ export interface QuantumStats {
   seenPromptIds: string[];
   recentRuns: QuantumRunRecord[];
 }
+
+export type PixelAvatarId =
+  | 'scientist_01'
+  | 'scientist_02'
+  | 'scientist_03'
+  | 'scientist_04'
+  | 'scientist_05'
+  | 'scientist_06'
+  | 'scientist_07'
+  | 'scientist_08'
+  | 'scientist_09'
+  | 'quantum_entity_10';
+
+export type PixelFrameId =
+  | 'standard_steel'
+  | 'cyan_grid'
+  | 'emerald_lab'
+  | 'amber_warning'
+  | 'amethyst_orbit'
+  | 'neon_glitch'
+  | 'plasma_fire'
+  | 'void_horizon'
+  | 'golden_planck'
+  | 'transcendent_333';
+
+export type ResearcherTitleId =
+  | 'lab_intern'
+  | 'particle_analyst'
+  | 'subatomic_specialist'
+  | 'quark_architect_role'
+  | 'singularity_director'
+  | 'grand_overseer';
+
+export interface CategoryMastery {
+  runs: number;
+  prompts: number;
+  totalPoints: number;
+  bestExponent: number;
+}
+
+export interface RarestDiscoveryEntry {
+  promptId: string;
+  promptText: string;
+  answerLabel: string;
+  tier: 'deep_cut' | 'krillion';
+  sharePct: number;
+  unlockedAtIso: string;
+}
+
+export interface ResearcherCloudStats {
+  totalRuns: number;
+  bestClassicExponent: number;
+  bestEndlessExponent: number;
+  totalPlanckHits: number;
+  totalQuarkCuts: number;
+  totalCorrect: number;
+}
+
+export interface ResearcherProfile {
+  uid: string;
+  displayName: string;
+  xp: number;
+  level: number;
+  selectedAvatar: PixelAvatarId;
+  selectedFrame: PixelFrameId;
+  equippedTitle: ResearcherTitleId;
+  highestTier: RarityTier;
+  unlockedRanks: string[];
+  seenPromptIds: string[];
+  stats: ResearcherCloudStats;
+  categoryStats: Partial<Record<PromptCategory, CategoryMastery>>;
+  rarestAnswers: RarestDiscoveryEntry[];
+  recentRuns: QuantumRunRecord[];
+}
+

@@ -24,10 +24,17 @@ service cloud.firestore {
       return request.auth != null;
     }
 
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
     function isAdmin() {
-      return isSignedIn()
-        && request.auth.token.email == 'paekevinlee@gmail.com'
-        && request.auth.token.email_verified == true;
+      return isVerifiedUser()
+        && request.auth.token.email == 'paekevinlee@gmail.com';
     }
 
     // 3. Entity Validators
@@ -50,6 +57,135 @@ service cloud.firestore {
         && data.transferRef is string && data.transferRef.size() <= 60
         && data.note is string && data.note.size() <= 400
         && data.status is string && data.status in ['pending', 'verified', 'rejected']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserStats(stats) {
+      return stats is map
+        && stats.keys().hasAll([
+          'totalRuns',
+          'bestClassicExponent',
+          'bestEndlessExponent',
+          'totalPlanckHits',
+          'totalQuarkCuts',
+          'totalCorrect'
+        ])
+        && stats.keys().hasOnly([
+          'totalRuns',
+          'bestClassicExponent',
+          'bestEndlessExponent',
+          'totalPlanckHits',
+          'totalQuarkCuts',
+          'totalCorrect'
+        ])
+        && stats.totalRuns is int && stats.totalRuns >= 0 && stats.totalRuns <= 1000000
+        && (stats.bestClassicExponent is int || stats.bestClassicExponent is float)
+        && stats.bestClassicExponent >= 0 && stats.bestClassicExponent <= 1000
+        && (stats.bestEndlessExponent is int || stats.bestEndlessExponent is float)
+        && stats.bestEndlessExponent >= 0 && stats.bestEndlessExponent <= 1000
+        && stats.totalPlanckHits is int && stats.totalPlanckHits >= 0 && stats.totalPlanckHits <= 1000000
+        && stats.totalQuarkCuts is int && stats.totalQuarkCuts >= 0 && stats.totalQuarkCuts <= 1000000
+        && stats.totalCorrect is int && stats.totalCorrect >= 0 && stats.totalCorrect <= 10000000;
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll([
+          'uid',
+          'displayName',
+          'xp',
+          'level',
+          'selectedAvatar',
+          'selectedFrame',
+          'equippedTitle',
+          'highestTier',
+          'unlockedRanks',
+          'seenPromptIds',
+          'stats',
+          'categoryStats',
+          'rarestAnswers',
+          'recentRuns',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'displayName',
+          'xp',
+          'level',
+          'selectedAvatar',
+          'selectedFrame',
+          'equippedTitle',
+          'highestTier',
+          'unlockedRanks',
+          'seenPromptIds',
+          'stats',
+          'categoryStats',
+          'rarestAnswers',
+          'recentRuns',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 40
+        && data.xp is int && data.xp >= 0 && data.xp <= 100000000
+        && data.level is int && data.level >= 1 && data.level <= 333
+        && data.selectedAvatar is string
+        && data.selectedAvatar in [
+          'scientist_01',
+          'scientist_02',
+          'scientist_03',
+          'scientist_04',
+          'scientist_05',
+          'scientist_06',
+          'scientist_07',
+          'scientist_08',
+          'scientist_09',
+          'quantum_entity_10'
+        ]
+        && data.selectedFrame is string
+        && data.selectedFrame in [
+          'standard_steel',
+          'cyan_grid',
+          'emerald_lab',
+          'amber_warning',
+          'amethyst_orbit',
+          'neon_glitch',
+          'plasma_fire',
+          'void_horizon',
+          'golden_planck',
+          'transcendent_333'
+        ]
+        && data.equippedTitle is string
+        && data.equippedTitle in [
+          'lab_intern',
+          'particle_analyst',
+          'subatomic_specialist',
+          'quark_architect_role',
+          'singularity_director',
+          'grand_overseer'
+        ]
+        && data.highestTier is string
+        && data.highestTier in [
+          'miss',
+          'plankton',
+          'too_clever',
+          'schooler',
+          'rare',
+          'deep_cut',
+          'krillion'
+        ]
+        && data.unlockedRanks is list && data.unlockedRanks.size() <= 7
+        && (data.unlockedRanks.size() == 0 || data.unlockedRanks[0] is string)
+        && data.seenPromptIds is list && data.seenPromptIds.size() <= 500
+        && (data.seenPromptIds.size() == 0 || data.seenPromptIds[0] is string)
+        && isValidUserStats(data.stats)
+        && data.categoryStats is map && data.categoryStats.keys().size() <= 20
+        && data.rarestAnswers is list && data.rarestAnswers.size() <= 60
+        && (data.rarestAnswers.size() == 0 || data.rarestAnswers[0] is map)
+        && data.recentRuns is list && data.recentRuns.size() <= 12
+        && (data.recentRuns.size() == 0 || data.recentRuns[0] is map)
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -88,6 +224,58 @@ service cloud.firestore {
         && incoming().updatedAt == request.time
         && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
       allow delete: if isAdmin() && isValidId(donationId);
+    }
+
+    // 6. Authenticated Researcher Cloud Profiles
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if false;
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == userId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            isOwner(userId) && (
+              // Action 1: Customize Researcher ID card appearance & title
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'displayName',
+                'selectedAvatar',
+                'selectedFrame',
+                'equippedTitle',
+                'updatedAt'
+              ]) ||
+              // Action 2: Sync completed run progression, XP, ranks & stats
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'xp',
+                'level',
+                'equippedTitle',
+                'highestTier',
+                'unlockedRanks',
+                'seenPromptIds',
+                'stats',
+                'categoryStats',
+                'rarestAnswers',
+                'recentRuns',
+                'updatedAt'
+              ]) ||
+              // Action 3: Reset explored prompts archive
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'seenPromptIds',
+                'updatedAt'
+              ])
+            )
+          )
+        );
+      allow delete: if isValidId(userId) && (isOwner(userId) || isAdmin());
     }
   }
 }

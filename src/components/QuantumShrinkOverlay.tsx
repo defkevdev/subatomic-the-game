@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Minimize2, Zap } from 'lucide-react';
+import { ArrowRight, Minimize2, Zap } from 'lucide-react';
 import { getDeepestSampleAnswer, TIER_META } from '../data/prompts';
 import { Language, RoundResult } from '../types/game';
 import {
@@ -32,8 +32,8 @@ export const QuantumShrinkOverlay: React.FC<QuantumShrinkOverlayProps> = ({
 }) => {
   const [displayExp, setDisplayExp] = useState(startExponent);
   const [progress, setProgress] = useState(0);
-  const [autoProgress, setAutoProgress] = useState(0);
   const didCompleteRef = useRef(false);
+  const nextBtnRef = useRef<HTMLButtonElement | null>(null);
   const th = language === 'th';
   const meta = TIER_META[result.tier];
   const isMiss = result.tier === 'miss';
@@ -50,17 +50,14 @@ export const QuantumShrinkOverlay: React.FC<QuantumShrinkOverlayProps> = ({
   const endZone = getQuantumZone(endExponent);
   const crossedNewZone = endZone.unitTag !== startZone.unitTag && endExponent > startExponent;
 
-  // Shrink bar animates smoothly, then holds briefly before auto-advancing
   const animDurationMs =
     result.ordersShrunk >= 1.5
-      ? 1280
+      ? 1450
       : result.ordersShrunk >= 0.5
-      ? 1100
+      ? 1200
       : result.ordersShrunk > 0
-      ? 920
-      : 600;
-  // Auto-advance after ~1.8s normally; ~2.5s on Decoherence so player can read the deepest answer reveal
-  const autoAdvanceMs = isMiss ? 2500 : 1800;
+      ? 950
+      : 650;
 
   useEffect(() => {
     didCompleteRef.current = false;
@@ -68,9 +65,8 @@ export const QuantumShrinkOverlay: React.FC<QuantumShrinkOverlayProps> = ({
     if (prefersReducedMotion) {
       setDisplayExp(endExponent);
       setProgress(1);
-      setAutoProgress(1);
-      const timerId = window.setTimeout(finishOverlay, autoAdvanceMs);
-      return () => window.clearTimeout(timerId);
+      nextBtnRef.current?.focus();
+      return;
     }
 
     let rafId = 0;
@@ -80,16 +76,14 @@ export const QuantumShrinkOverlay: React.FC<QuantumShrinkOverlayProps> = ({
       const elapsed = now - startTime;
       const rawAnimT = Math.min(1, elapsed / animDurationMs);
       const eased = 1 - Math.pow(1 - rawAnimT, 3);
-      const rawAutoT = Math.min(1, elapsed / autoAdvanceMs);
 
       setProgress(eased);
-      setAutoProgress(rawAutoT);
       setDisplayExp(startExponent + (endExponent - startExponent) * eased);
 
-      if (rawAutoT < 1) {
+      if (rawAnimT < 1) {
         rafId = requestAnimationFrame(tick);
       } else {
-        finishOverlay();
+        nextBtnRef.current?.focus();
       }
     };
 
@@ -97,7 +91,7 @@ export const QuantumShrinkOverlay: React.FC<QuantumShrinkOverlayProps> = ({
     return () => {
       cancelAnimationFrame(rafId);
     };
-  }, [startExponent, endExponent, animDurationMs, autoAdvanceMs, finishOverlay]);
+  }, [startExponent, endExponent, animDurationMs]);
 
   useEffect(() => {
     const mountedAt = performance.now();
@@ -259,41 +253,34 @@ export const QuantumShrinkOverlay: React.FC<QuantumShrinkOverlayProps> = ({
           </div>
         </div>
 
-        {/* Auto-Advance Footer & Progress Line */}
-        <div className="space-y-2 pt-1">
-          <div className="w-full h-1.5 bg-slate-900 border border-slate-700/80 overflow-hidden">
-            <div
-              className="h-full"
-              style={{
-                width: `${Math.min(100, autoProgress * 100)}%`,
-                backgroundColor: hasStreak ? '#FACC15' : '#38BDF8',
-              }}
-            />
+        {/* Paused Footer with Next Question Button */}
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2 border-t-2 border-slate-700/70">
+          <div className="text-[11px] font-mono-num text-slate-400">
+            {result.matchedAnswer
+              ? th
+                ? `ความนิยมคำตอบ: ${result.matchedAnswer.sharePct}% · กด SPACE / ENTER ได้`
+                : `Observer rate: ${result.matchedAnswer.sharePct}% · Press SPACE / ENTER`
+              : th
+              ? 'กดปุ่ม หรือ SPACE / ENTER เพื่อไปต่อ'
+              : 'Click button or press SPACE / ENTER'}
           </div>
-          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono-num text-slate-400">
+          <button
+            ref={nextBtnRef}
+            type="button"
+            onClick={finishOverlay}
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 bg-[#38BDF8] hover:bg-cyan-300 border-2 border-[#38BDF8] text-slate-950 font-pixel font-bold text-xs sm:text-sm tracking-wider transition-colors whitespace-nowrap shrink-0 cursor-pointer pixel-cta-glow"
+          >
             <span>
-              {result.matchedAnswer
-                ? th
-                  ? `ความนิยมคำตอบ: ${result.matchedAnswer.sharePct}%`
-                  : `Observer rate: ${result.matchedAnswer.sharePct}%`
-                : th
-                ? 'สถานะควอนตัมสลายตัว'
-                : 'Wavefunction collapsed'}
-            </span>
-            <button
-              type="button"
-              onClick={finishOverlay}
-              className="text-cyan-300/90 hover:text-white transition-colors cursor-pointer"
-            >
               {isLastPrompt
                 ? th
-                  ? 'กำลังสรุปผล · กด SPACE / ENTER เพื่อข้าม'
-                  : 'Loading summary · SPACE / ENTER to skip'
+                  ? 'สรุปผลการย่อส่วน'
+                  : 'VIEW SUMMARY'
                 : th
-                ? 'กำลังไปข้อถัดไป · กด SPACE / ENTER เพื่อข้าม'
-                : 'Next question · SPACE / ENTER to skip'}
-            </button>
-          </div>
+                ? 'คำถามต่อไป'
+                : 'NEXT QUESTION'}
+            </span>
+            <ArrowRight className="w-4 h-4" />
+          </button>
         </div>
       </div>
     </div>

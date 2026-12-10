@@ -1,4 +1,4 @@
-# Security Specification — SUBATOMIC Admin & Support Logs
+# Security Specification — SUBATOMIC Admin, Support Logs & Quantum Researcher Profiles
 
 ## 1. Data Invariants
 1. `feedback_reports/{reportId}`:
@@ -7,6 +7,10 @@
 2. `donations/{donationId}`:
    - Any supporter may submit (`create`) a donation confirmation, ONLY with `status == 'pending'`, `amountThb > 0 && <= 1000000`, `createdAt == request.time`, `updatedAt == request.time`, bounded strings, and no shadow keys.
    - Only verified admin (`paekevinlee@gmail.com` with `email_verified == true`) may `get`, `list`, `update` (`status`, `updatedAt`), or `delete`.
+3. `users/{userId}`:
+   - Strictly private to the verified authenticated owner (`request.auth.uid == userId && request.auth.token.email_verified == true`) or verified admin (`get`/`delete` only; `list` is strictly denied).
+   - No PII fields (`email`, `phone`, `address`) are stored in `/users/{userId}`.
+   - Document must strictly pass `isValidUserProfile()` on both `create` and `update`, enforce `uid == userId == request.auth.uid` immutably, `createdAt == request.time` immutably, `updatedAt == request.time`, level bounds `1..333`, allowlisted avatar/frame/title/tier enums, bounded list sizes (`unlockedRanks <= 7`, `seenPromptIds <= 500`, `rarestAnswers <= 60`, `recentRuns <= 12`, `categoryStats <= 20`), and action-scoped `affectedKeys().hasOnly(...)` updates.
 
 ## 2. Adversarial "Dirty Dozen" Payloads (Expected: PERMISSION_DENIED)
 1. Unauthenticated `list` on `/feedback_reports` -> Denied (`!isAdmin()`).
@@ -15,9 +19,9 @@
 4. Admin email spoof with `email_verified == false` -> Denied (`email_verified == true` check fails).
 5. Create `feedback_reports` with pre-resolved `status: "resolved"` -> Denied (`incoming().status == 'open'`).
 6. Create `donations` with pre-verified `status: "verified"` -> Denied (`incoming().status == 'pending'`).
-7. Create `donations` with negative or zero `amountThb: -500` or `amountThb: 0` -> Denied (`amountThb > 0`).
-8. Create `feedback_reports` with forged client `createdAt` timestamp != `request.time` -> Denied.
-9. Create `donations` with extra ghost field `isVerified: true` -> Denied (`hasOnly(...)` fails).
-10. Create `feedback_reports` with 5KB oversized `message` -> Denied (`message.size() <= 1000`).
-11. Invalid/oversized document ID `../etc/passwd` or >128 chars -> Denied (`isValidId` fails).
-12. Update `donations` attempting to tamper `amountThb` or `createdAt` -> Denied (`affectedKeys().hasOnly(['status', 'updatedAt'])` and `createdAt == existing().createdAt`).
+7. Authenticated Player B attempting `get`/`create`/`update` on `/users/{playerA_uid}` -> Denied (`!isOwner(userId)`).
+8. Any non-admin or authenticated user attempting `list` on `/users` -> Denied (`allow list: if false`).
+9. Player creating `/users/{uid}` with `level: 999` (above max 333) or `selectedAvatar: "hacked"` -> Denied (`isValidUserProfile` fails).
+10. Player updating `/users/{uid}` with a ghost field `isAdmin: true` or `email: "spoof@x.com"` -> Denied (`hasOnly(...)` & `affectedKeys()` fail).
+11. Player updating `/users/{uid}` attempting to tamper immutable `uid` or `createdAt` -> Denied (`incoming().uid == existing().uid && incoming().createdAt == existing().createdAt`).
+12. Player pushing > 500 items in `seenPromptIds` or invalid document ID `../etc/passwd` -> Denied (`size() <= 500` and `isValidId` fail).

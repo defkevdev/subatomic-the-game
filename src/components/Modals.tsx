@@ -1,14 +1,39 @@
-import React, { useState } from 'react';
-import { Copy, Check, RotateCcw, Home, X, Trash2 } from 'lucide-react';
-import { ALL_PROMPTS, getDeepestSampleAnswer, getOverallQuantumTier, TIER_META } from '../data/prompts';
-import { GameMode, Language, QuantumStats, RarityTier, RoundResult } from '../types/game';
+import React, { useEffect, useState } from 'react';
+import {
+  Copy,
+  Check,
+  RotateCcw,
+  Home,
+  X,
+  Trash2,
+  Image as ImageIcon,
+  Download,
+  Share2,
+} from 'lucide-react';
+import { ALL_PROMPTS, getDeepestSampleAnswer, TIER_META } from '../data/prompts';
+import {
+  GameMode,
+  Language,
+  PromptCategory,
+  QuantumStats,
+  RarityTier,
+  RoundResult,
+} from '../types/game';
+import { getQuantumRank } from '../utils/quantumRank';
 import {
   formatOrdersDelta,
   formatQuantumScale,
   getQuantumZone,
 } from '../utils/quantumScale';
+import { RenderedShareCard, renderQuantumShareCard } from '../utils/shareCard';
+import {
+  getLevelStateFromTotalXp,
+  MAX_RESEARCHER_LEVEL,
+} from '../utils/researcherProfile';
+import { soundEngine } from '../utils/sound';
+import { QuantumTrophy } from './QuantumTrophy';
 import { ScaleReferenceIcon } from './ScaleReferenceIcon';
-import { TierBadge, TierIcon } from './TierBadge';
+import { TierIcon } from './TierBadge';
 
 interface PauseModalProps {
   language: Language;
@@ -68,13 +93,27 @@ export const PauseModal: React.FC<PauseModalProps> = ({
   );
 };
 
+export interface GameOverXpSummary {
+  prevXp: number;
+  nextXp: number;
+  earnedXp: number;
+  prevLevel: number;
+  newLevel: number;
+  leveledUp: boolean;
+}
+
 interface GameOverModalProps {
   language: Language;
   mode: GameMode;
+  category: PromptCategory;
   results: RoundResult[];
   scaleExponent: number;
   totalPoints: number;
   isNewBest: boolean;
+  xpSummary?: GameOverXpSummary | null;
+  isLoggedIn?: boolean;
+  onPlayerLogin?: () => void;
+  onOpenResearcherCard?: () => void;
   onPlayAgain: () => void;
   onMainMenu: () => void;
 }
@@ -82,32 +121,55 @@ interface GameOverModalProps {
 export const GameOverModal: React.FC<GameOverModalProps> = ({
   language,
   mode,
+  category,
   results,
   scaleExponent,
   totalPoints,
   isNewBest,
+  xpSummary,
+  isLoggedIn,
+  onPlayerLogin,
+  onOpenResearcherCard,
   onPlayAgain,
   onMainMenu,
 }) => {
   const [copied, setCopied] = useState(false);
+  const [shareModalOpen, setShareModalOpen] = useState(false);
+  const [cardLoading, setCardLoading] = useState(false);
+  const [cardError, setCardError] = useState<string | null>(null);
+  const [renderedCard, setRenderedCard] = useState<RenderedShareCard | null>(null);
+  const [shareFeedback, setShareFeedback] = useState<string | null>(null);
+  const [xpBarAnimated, setXpBarAnimated] = useState(false);
+
   const th = language === 'th';
-  const overallTier = getOverallQuantumTier(totalPoints, results.length);
+  const rank = getQuantumRank(totalPoints, results.length);
   const zone = getQuantumZone(scaleExponent);
   const formatted = formatQuantumScale(scaleExponent);
 
-  const handleCopyShare = async () => {
+  const prevLevelState = xpSummary ? getLevelStateFromTotalXp(xpSummary.prevXp) : null;
+  const nextLevelState = xpSummary ? getLevelStateFromTotalXp(xpSummary.nextXp) : null;
+
+  useEffect(() => {
+    setXpBarAnimated(false);
+    const id = window.setTimeout(() => setXpBarAnimated(true), 120);
+    return () => window.clearTimeout(id);
+  }, [xpSummary?.nextXp]);
+
+  const buildShareText = () => {
     const emojis = results.map((r) => TIER_META[r.tier].emoji).join('');
     const comparisonText = th ? formatted.comparisonTh : formatted.comparisonEn;
-    const text = [
+    return [
       `SUBATOMIC: UNLIMITED (${mode === 'classic' ? 'Classic 7' : 'Quantum Foam Survival'})`,
       `Size: ${formatted.fullText} (${comparisonText}) · ${totalPoints} pts`,
       `Band: ${th ? zone.nameTh : zone.nameEn}`,
-      `Rank: ${TIER_META[overallTier].labelEn}`,
+      `Rank: ${rank.titleEn} ${rank.emoji}`,
       emojis,
     ].join('\n');
+  };
 
+  const handleCopyShare = async () => {
     try {
-      await navigator.clipboard.writeText(text);
+      await navigator.clipboard.writeText(buildShareText());
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2000);
     } catch {
@@ -115,46 +177,307 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
     }
   };
 
+  useEffect(() => {
+    if (!shareModalOpen) return;
+    let cancelled = false;
+    let createdUrl: string | null = null;
+
+    setCardLoading(true);
+    setCardError(null);
+    setShareFeedback(null);
+
+    renderQuantumShareCard({
+      language,
+      mode,
+      category,
+      results,
+      scaleExponent,
+      totalPoints,
+    })
+      .then((card) => {
+        if (cancelled) {
+          URL.revokeObjectURL(card.objectUrl);
+          return;
+        }
+        createdUrl = card.objectUrl;
+        setRenderedCard((prev) => {
+          if (prev) URL.revokeObjectURL(prev.objectUrl);
+          return card;
+        });
+        setCardLoading(false);
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setCardError(
+            th
+              ? 'ไม่สามารถสร้างการ์ดภาพได้ กรุณาลองใหม่อีกครั้ง'
+              : 'Could not render the share card. Please try again.'
+          );
+          setCardLoading(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+      if (createdUrl) {
+        URL.revokeObjectURL(createdUrl);
+      }
+    };
+  }, [shareModalOpen, language, mode, category, results, scaleExponent, totalPoints, th]);
+
+  const handleCloseShareModal = () => {
+    setShareModalOpen(false);
+    setShareFeedback(null);
+    setRenderedCard((prev) => {
+      if (prev) URL.revokeObjectURL(prev.objectUrl);
+      return null;
+    });
+  };
+
+  const handleDownloadPng = () => {
+    if (!renderedCard) return;
+    soundEngine.playTierSound('krillion');
+    const link = document.createElement('a');
+    link.href = renderedCard.objectUrl;
+    link.download = renderedCard.filename;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    setShareFeedback(th ? 'บันทึกรูปภาพ PNG แล้ว!' : 'Saved PNG image!');
+    window.setTimeout(() => setShareFeedback(null), 2600);
+  };
+
+  const handleShareOrCopyImage = async () => {
+    if (!renderedCard) return;
+
+    const file = new File([renderedCard.blob], renderedCard.filename, {
+      type: 'image/png',
+    });
+    const shareText = buildShareText();
+    const isCoarsePointer =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(pointer: coarse)').matches;
+
+    const tryNavigatorShare = async (): Promise<'shared' | 'aborted' | 'unavailable'> => {
+      if (typeof navigator === 'undefined' || typeof navigator.share !== 'function') {
+        return 'unavailable';
+      }
+      try {
+        if (typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] })) {
+          await navigator.share({
+            files: [file],
+            title: `SUBATOMIC · ${rank.titleEn}`,
+            text: shareText,
+          });
+          return 'shared';
+        }
+      } catch (err) {
+        if (err instanceof Error && err.name === 'AbortError') {
+          return 'aborted';
+        }
+      }
+      return 'unavailable';
+    };
+
+    const tryCopyClipboardImage = async (): Promise<boolean> => {
+      if (
+        typeof navigator === 'undefined' ||
+        !navigator.clipboard ||
+        typeof navigator.clipboard.write !== 'function' ||
+        typeof ClipboardItem === 'undefined'
+      ) {
+        return false;
+      }
+      try {
+        await navigator.clipboard.write([
+          new ClipboardItem({ 'image/png': renderedCard.blob }),
+        ]);
+        return true;
+      } catch {
+        return false;
+      }
+    };
+
+    if (isCoarsePointer) {
+      const shareResult = await tryNavigatorShare();
+      if (shareResult === 'shared') {
+        setShareFeedback(th ? 'แชร์การ์ดสำเร็จ!' : 'Shared card!');
+        window.setTimeout(() => setShareFeedback(null), 2600);
+        return;
+      }
+      if (shareResult === 'aborted') return;
+    }
+
+    const copiedImg = await tryCopyClipboardImage();
+    if (copiedImg) {
+      soundEngine.playTierSound('rare');
+      setShareFeedback(
+        th
+          ? 'คัดลอกรูปภาพแล้ว! กด Ctrl+V วางในแชทได้เลย'
+          : 'Image copied! Paste directly into chat.'
+      );
+      window.setTimeout(() => setShareFeedback(null), 3000);
+      return;
+    }
+
+    if (!isCoarsePointer) {
+      const shareResult = await tryNavigatorShare();
+      if (shareResult === 'shared') {
+        setShareFeedback(th ? 'แชร์การ์ดสำเร็จ!' : 'Shared card!');
+        window.setTimeout(() => setShareFeedback(null), 2600);
+        return;
+      }
+      if (shareResult === 'aborted') return;
+    }
+
+    try {
+      await navigator.clipboard.writeText(shareText);
+      setShareFeedback(
+        th
+          ? 'เบราว์เซอร์ไม่รองรับการคัดลอกภาพ — คัดลอกข้อความสรุปผลแล้ว!'
+          : 'Image clipboard unsupported — copied text summary!'
+      );
+      window.setTimeout(() => setShareFeedback(null), 3000);
+    } catch {
+      setShareFeedback(
+        th ? 'กรุณากดปุ่มบันทึกรูปภาพ PNG แทน' : 'Please use Download PNG instead.'
+      );
+      window.setTimeout(() => setShareFeedback(null), 3000);
+    }
+  };
+
   return (
-    <div className="fixed inset-0 z-40 flex items-center justify-center bg-slate-950/85 px-4 py-6">
-      <div className="w-full max-w-2xl bg-[#071122] border-2 border-[#38BDF8] p-6 sm:p-7 pixel-cta-glow space-y-5 max-h-[90dvh] flex flex-col">
-        {/* Top Summary */}
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4 border-b-2 border-slate-700/70">
-          <div className="space-y-1.5">
-            <div className="font-pixel text-[11px] text-[#38BDF8]">
-              {mode === 'classic'
-                ? th
-                  ? 'สรุปผล CLASSIC SCALE'
-                  : 'CLASSIC SCALE COMPLETE'
-                : th
-                ? 'สรุปผล QUANTUM FOAM'
-                : 'QUANTUM FOAM COMPLETE'}
-              {isNewBest && (th ? ' · สถิติใหม่!' : ' · NEW BEST!')}
-            </div>
-            <div className="font-mono-num text-2xl sm:text-4xl font-bold text-white">
-              {formatted.fullText}
-            </div>
-            <div className="flex items-center gap-2.5 text-xs sm:text-sm text-slate-300">
-              <ScaleReferenceIcon unit={formatted.unit} className="w-7 h-7 shrink-0" />
-              <div className="min-w-0">
-                <span className="text-slate-400">{th ? 'เทียบขนาด: ' : 'Scale: '}</span>
-                <span className="font-semibold text-[#38BDF8]">
-                  {th ? formatted.comparisonTh : formatted.comparisonEn}
-                </span>{' '}
-                · {th ? zone.nameTh : zone.nameEn} ·{' '}
-                <span className="font-mono-num">{totalPoints} pts</span> ·{' '}
-                <span className="font-mono-num">
-                  {results.length} {th ? 'ข้อ' : 'prompts'}
-                </span>
-              </div>
+    <div className="fixed inset-0 z-40 flex items-center justify-center bg-slate-950/85 px-4 py-4 sm:py-6">
+      <div
+        className="w-full max-w-2xl bg-[#071122] border-2 p-5 sm:p-7 pixel-cta-glow space-y-4 max-h-[92dvh] flex flex-col"
+        style={{ borderColor: rank.id === 'singularity' ? '#FACC15' : '#38BDF8' }}
+      >
+        {/* Top Rank Trophy Showcase */}
+        <div className="shrink-0 flex flex-col items-center text-center pb-4 border-b-2 border-slate-700/70 space-y-2.5">
+          <div className="font-pixel text-[11px] text-[#38BDF8] tracking-wide">
+            {mode === 'classic'
+              ? th
+                ? 'สรุปผล CLASSIC SCALE'
+                : 'CLASSIC SCALE COMPLETE'
+              : th
+              ? 'สรุปผล QUANTUM FOAM'
+              : 'QUANTUM FOAM COMPLETE'}
+            {isNewBest && (
+              <span className="text-[#FACC15] font-bold">
+                {th ? ' · สถิติใหม่!' : ' · NEW BEST!'}
+              </span>
+            )}
+          </div>
+
+          <QuantumTrophy rankId={rank.id} className="w-24 h-24" />
+
+          <div className="space-y-0.5">
+            <h3
+              className={`font-pixel text-xl sm:text-2xl font-bold tracking-wider ${
+                rank.id === 'singularity'
+                  ? 'bg-gradient-to-r from-[#FACC15] via-[#FEF08A] to-[#C084FC] bg-clip-text text-transparent'
+                  : ''
+              }`}
+              style={rank.id === 'singularity' ? undefined : { color: rank.color }}
+            >
+              {rank.titleEn}
+            </h3>
+            <div className="font-sans text-sm font-semibold text-slate-200">
+              {rank.titleTh}
             </div>
           </div>
 
-          <TierBadge tier={overallTier} language={language} showPoints={false} />
+          {/* Final Scale + Reference Icon + Points */}
+          <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs sm:text-sm text-slate-300">
+            <span className="font-mono-num text-base sm:text-lg font-bold text-white">
+              {formatted.fullText}
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <ScaleReferenceIcon unit={formatted.unit} className="w-5 h-5 shrink-0" />
+              <span className="font-semibold text-[#38BDF8]">
+                {th ? formatted.comparisonTh : formatted.comparisonEn}
+              </span>
+            </span>
+            <span className="font-mono-num text-slate-300">
+              · {totalPoints} pts · {results.length} {th ? 'ข้อ' : 'prompts'}
+            </span>
+          </div>
+
+          {/* Praise / Consolation Message */}
+          <div className="w-full max-w-lg bg-[#0B172B]/90 border border-slate-700/80 px-4 py-2 text-xs sm:text-sm text-slate-200 leading-relaxed font-sans">
+            {th ? rank.messageTh : rank.messageEn}
+          </div>
+
+          {/* Quantum XP Progress & Level Up Strip */}
+          {xpSummary && prevLevelState && nextLevelState && (
+            <div className="w-full max-w-lg bg-[#091529] border border-[#38BDF8]/40 px-3.5 py-2.5 text-left space-y-1.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div className="flex items-center gap-2">
+                  <span className="font-pixel text-[#FACC15] font-bold">
+                    LV. {nextLevelState.level} / {MAX_RESEARCHER_LEVEL}
+                  </span>
+                  {xpSummary.leveledUp && (
+                    <span className="px-1.5 py-0.5 bg-amber-400/20 border border-[#FACC15] font-pixel text-[10px] text-[#FEF08A] animate-pulse">
+                      ⚡ LEVEL UP!
+                    </span>
+                  )}
+                </div>
+                <span className="font-mono-num font-bold text-[#38BDF8]">
+                  +{xpSummary.earnedXp.toLocaleString()} XP
+                </span>
+              </div>
+
+              <div className="w-full h-2.5 bg-[#050814] border border-slate-700 overflow-hidden">
+                <div
+                  className="h-full bg-gradient-to-r from-[#38BDF8] via-[#A855F7] to-[#FACC15] transition-all duration-700 ease-out"
+                  style={{
+                    width: `${Math.max(
+                      2,
+                      xpBarAnimated
+                        ? nextLevelState.progressPct
+                        : xpSummary.leveledUp
+                        ? 0
+                        : prevLevelState.progressPct
+                    )}%`,
+                  }}
+                />
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-sans">
+                <span className="font-mono-num text-slate-400">
+                  {nextLevelState.isMaxLevel
+                    ? 'MAX LEVEL 333 REACHED'
+                    : `${nextLevelState.currentLevelXp.toLocaleString()} / ${nextLevelState.requiredForNext.toLocaleString()} XP`}
+                </span>
+                {isLoggedIn ? (
+                  <button
+                    type="button"
+                    onClick={onOpenResearcherCard}
+                    className="text-emerald-300 hover:text-emerald-200 underline cursor-pointer"
+                  >
+                    {th ? 'ซิงค์ลงบัตรนักวิจัยแล้ว ✓' : 'Synced to Researcher ID ✓'}
+                  </button>
+                ) : (
+                  onPlayerLogin && (
+                    <button
+                      type="button"
+                      onClick={onPlayerLogin}
+                      className="text-[#C084FC] hover:text-purple-200 underline cursor-pointer"
+                    >
+                      {th
+                        ? 'ล็อกอิน Google เพื่อเก็บเลเวลถาวร'
+                        : 'Sign in with Google to save XP'}
+                    </button>
+                  )
+                )}
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Prompt-by-Prompt Log */}
-        <div className="flex-1 overflow-y-auto space-y-2 pr-1">
+        <div className="flex-1 min-h-[110px] overflow-y-auto space-y-2 pr-1">
           {results.map((res, idx) => {
             const meta = TIER_META[res.tier];
             const deepSample =
@@ -205,12 +528,12 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
         </div>
 
         {/* Actions */}
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t-2 border-slate-700/70">
-          <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2.5 pt-2 border-t-2 border-slate-700/70">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={handleCopyShare}
-              className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#0A172D] hover:bg-[#13264A] border-2 border-slate-600 text-xs font-pixel text-slate-100 transition-colors cursor-pointer"
+              className="inline-flex items-center gap-2 px-3.5 py-2.5 bg-[#0A172D] hover:bg-[#13264A] border-2 border-slate-600 text-xs font-pixel text-slate-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               {copied ? (
                 <Check className="w-4 h-4 text-emerald-400" />
@@ -230,23 +553,121 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
             <button
               type="button"
               onClick={onMainMenu}
-              className="inline-flex items-center gap-2 px-4 py-2.5 bg-transparent hover:bg-slate-800/60 border-2 border-slate-700 text-xs font-pixel text-slate-300 transition-colors cursor-pointer"
+              className="inline-flex items-center gap-2 px-3.5 py-2.5 bg-transparent hover:bg-slate-800/60 border-2 border-slate-700 text-xs font-pixel text-slate-300 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Home className="w-4 h-4" />
               <span>{th ? 'หน้าหลัก' : 'MENU'}</span>
             </button>
           </div>
 
-          <button
-            type="button"
-            onClick={onPlayAgain}
-            className="inline-flex items-center gap-2 px-6 py-3 bg-[#091326] hover:bg-[#10213F] border-2 border-[#38BDF8] text-white font-pixel font-bold text-xs sm:text-sm tracking-wider transition-colors whitespace-nowrap shrink-0 cursor-pointer pixel-cta-glow"
-          >
-            <RotateCcw className="w-4 h-4" />
-            <span>{th ? 'เล่นรอบใหม่' : 'PLAY AGAIN'}</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2.5 ml-auto">
+            <button
+              type="button"
+              onClick={() => setShareModalOpen(true)}
+              className="inline-flex items-center gap-2 px-4 py-2.5 bg-gradient-to-r from-cyan-500 via-sky-500 to-purple-600 hover:from-cyan-400 hover:via-sky-400 hover:to-purple-500 border-2 border-cyan-300 text-white font-pixel font-bold text-xs tracking-wide shadow-[0_0_18px_rgba(56,189,248,0.4)] transition-all whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <ImageIcon className="w-4 h-4" />
+              <span>{th ? 'สร้างการ์ดอวดเพื่อน' : 'SHARE CARD'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onPlayAgain}
+              className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#091326] hover:bg-[#10213F] border-2 border-[#38BDF8] text-white font-pixel font-bold text-xs sm:text-sm tracking-wider transition-colors whitespace-nowrap shrink-0 cursor-pointer pixel-cta-glow"
+            >
+              <RotateCcw className="w-4 h-4" />
+              <span>{th ? 'เล่นรอบใหม่' : 'PLAY AGAIN'}</span>
+            </button>
+          </div>
         </div>
       </div>
+
+      {/* Shareable Quantum Result Card Preview Modal */}
+      {shareModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/90 backdrop-blur-xs px-4 py-4">
+          <div className="w-full max-w-lg bg-[#071122] border-2 border-[#38BDF8] p-4 sm:p-5 pixel-cta-glow flex flex-col gap-4 max-h-[94dvh]">
+            <div className="flex items-center justify-between gap-3 shrink-0">
+              <div>
+                <h4 className="font-pixel text-sm sm:text-base font-bold text-white tracking-wide">
+                  {th ? 'การ์ดสรุปผลงานควอนตัม' : 'QUANTUM RESULT CARD'}
+                </h4>
+                <p className="text-xs text-slate-400 font-sans mt-0.5">
+                  {th ? 'ภาพความละเอียด HD 1080 × 1350 px' : 'HD 1080 × 1350 px PNG export'}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={handleCloseShareModal}
+                aria-label="Close"
+                className="p-1.5 text-slate-400 hover:text-white transition-colors cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Card Preview Area */}
+            <div className="flex-1 min-h-[240px] flex items-center justify-center bg-[#040814] border border-slate-800 p-2 overflow-hidden">
+              {cardLoading ? (
+                <div className="flex flex-col items-center gap-3 py-16 text-slate-300">
+                  <div className="w-8 h-8 border-2 border-[#38BDF8] border-t-transparent rounded-full animate-spin" />
+                  <span className="font-sans text-xs text-slate-400">
+                    {th ? 'กำลังเรนเดอร์การ์ดความละเอียดสูง...' : 'Rendering HD card...'}
+                  </span>
+                </div>
+              ) : cardError ? (
+                <div className="text-center space-y-3 py-12 px-4">
+                  <p className="font-sans text-sm text-rose-300">{cardError}</p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShareModalOpen(false);
+                      window.setTimeout(() => setShareModalOpen(true), 20);
+                    }}
+                    className="px-4 py-2 bg-[#0A172D] border border-[#38BDF8] text-xs font-pixel text-white cursor-pointer"
+                  >
+                    {th ? 'ลองใหม่' : 'RETRY'}
+                  </button>
+                </div>
+              ) : renderedCard ? (
+                <img
+                  src={renderedCard.objectUrl}
+                  alt={`SUBATOMIC ${rank.titleEn} Result Card`}
+                  className="max-h-[58dvh] w-auto object-contain border border-slate-700/80 shadow-[0_0_24px_rgba(56,189,248,0.2)]"
+                />
+              ) : null}
+            </div>
+
+            {shareFeedback && (
+              <div className="text-center font-sans text-xs font-medium text-emerald-300 bg-emerald-950/60 border border-emerald-500/40 px-3 py-2 shrink-0">
+                {shareFeedback}
+              </div>
+            )}
+
+            {/* Download & Share Buttons */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 shrink-0">
+              <button
+                type="button"
+                disabled={!renderedCard || cardLoading}
+                onClick={handleDownloadPng}
+                className="inline-flex items-center justify-center gap-2 px-4 py-3 bg-gradient-to-r from-cyan-500 to-purple-600 hover:from-cyan-400 hover:to-purple-500 disabled:opacity-50 border-2 border-cyan-300 text-white font-sans font-bold text-xs sm:text-sm transition-all whitespace-nowrap cursor-pointer"
+              >
+                <Download className="w-4 h-4 shrink-0" />
+                <span>{th ? 'บันทึกรูปภาพ (Download PNG)' : 'Download PNG'}</span>
+              </button>
+
+              <button
+                type="button"
+                disabled={!renderedCard || cardLoading}
+                onClick={handleShareOrCopyImage}
+                className="inline-flex items-center justify-center gap-2 px-4 py-3 bg-[#0A172D] hover:bg-[#13264A] disabled:opacity-50 border-2 border-[#38BDF8] text-slate-100 font-sans font-bold text-xs sm:text-sm transition-colors whitespace-nowrap cursor-pointer"
+              >
+                <Share2 className="w-4 h-4 text-[#38BDF8] shrink-0" />
+                <span>{th ? 'แชร์ / คัดลอกรูปภาพ' : 'Share / Copy Image'}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

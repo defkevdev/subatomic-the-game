@@ -4,14 +4,22 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { onAuthStateChanged } from 'firebase/auth';
 import { QuantumCanvas } from './components/QuantumCanvas';
 import { TitleScreen } from './components/TitleScreen';
 import { PlayView } from './components/PlayView';
 import { QuantumShrinkOverlay } from './components/QuantumShrinkOverlay';
-import { GameOverModal, LogbookModal, PauseModal } from './components/Modals';
+import { GameOverModal, GameOverXpSummary, LogbookModal, PauseModal } from './components/Modals';
 import { AdminModal } from './components/AdminModal';
+import { ResearcherIdModal } from './components/ResearcherIdModal';
 import { SupportCreatorButton } from './components/SupportCreatorButton';
 import { getOverallQuantumTier, selectQuantumPrompts, TIER_META } from './data/prompts';
+import { auth, signInWithGoogle, signOutGoogle } from './firebase';
+import {
+  loadOrCreateResearcherProfile,
+  resetCloudSeenPrompts,
+  syncResearcherRunProgress,
+} from './services/researcherService';
 import {
   AnswerEntry,
   GameMode,
@@ -21,11 +29,18 @@ import {
   QuantumRunRecord,
   QuantumStats,
   RarityTier,
+  ResearcherProfile,
   RoundResult,
   TimerSetting,
   TriviaPrompt,
 } from './types/game';
 import { matchAnswerWithCorrection } from './utils/matcher';
+import { getQuantumRank } from './utils/quantumRank';
+import {
+  applyRunToResearcherProfile,
+  calculateRunXpBreakdown,
+  getLevelStateFromTotalXp,
+} from './utils/researcherProfile';
 import { soundEngine } from './utils/sound';
 import {
   appendSeenIdsOrdered,
@@ -55,6 +70,11 @@ export default function App() {
   const [gameState, setGameState] = useState<GameState>('TITLE_MENU');
   const [logbookOpen, setLogbookOpen] = useState(false);
   const [adminOpen, setAdminOpen] = useState(false);
+  const [researcherCardOpen, setResearcherCardOpen] = useState(false);
+  const [researcherProfile, setResearcherProfile] = useState<ResearcherProfile | null>(null);
+  const [authBusy, setAuthBusy] = useState(false);
+  const [guestXp, setGuestXp] = useState(0);
+  const [lastXpSummary, setLastXpSummary] = useState<GameOverXpSummary | null>(null);
 
   // Active quantum shrinkage state
   const [promptQueue, setPromptQueue] = useState<TriviaPrompt[]>([]);
@@ -75,6 +95,74 @@ export default function App() {
 
   const roundLockedRef = useRef(false);
   const shrinkHandledRef = useRef(false);
+  const statsRef = useRef(stats);
+  statsRef.current = stats;
+
+  // Sync Firebase Google Auth Player Session & Cloud Save Profile
+  useEffect(() => {
+    const unsub = onAuthStateChanged(auth, async (user) => {
+      if (!user || !user.emailVerified) {
+        setResearcherProfile(null);
+        setResearcherCardOpen(false);
+        return;
+      }
+      setAuthBusy(true);
+      try {
+        const cloudProfile = await loadOrCreateResearcherProfile(user, statsRef.current);
+        setResearcherProfile(cloudProfile);
+        setStats((prev) => ({
+          totalRuns: Math.max(prev.totalRuns, cloudProfile.stats.totalRuns),
+          bestClassicExponent: Math.max(
+            prev.bestClassicExponent,
+            cloudProfile.stats.bestClassicExponent
+          ),
+          bestEndlessExponent: Math.max(
+            prev.bestEndlessExponent,
+            cloudProfile.stats.bestEndlessExponent
+          ),
+          totalPlanckHits: Math.max(prev.totalPlanckHits, cloudProfile.stats.totalPlanckHits),
+          totalQuarkCuts: Math.max(prev.totalQuarkCuts, cloudProfile.stats.totalQuarkCuts),
+          seenPromptIds: appendSeenIdsOrdered(
+            prev.seenPromptIds,
+            cloudProfile.seenPromptIds
+          ),
+          recentRuns:
+            cloudProfile.recentRuns.length > 0 ? cloudProfile.recentRuns : prev.recentRuns,
+        }));
+      } catch (err) {
+        console.error('Failed to load Researcher Profile:', err);
+      } finally {
+        setAuthBusy(false);
+      }
+    });
+    return unsub;
+  }, []);
+
+  const handlePlayerLogin = useCallback(async () => {
+    setAuthBusy(true);
+    try {
+      await signInWithGoogle();
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : '';
+      if (!msg.includes('popup-closed-by-user')) {
+        console.error('Player sign-in error:', err);
+      }
+    } finally {
+      setAuthBusy(false);
+    }
+  }, []);
+
+  const handlePlayerSignOut = useCallback(async () => {
+    setAuthBusy(true);
+    try {
+      await signOutGoogle();
+      setResearcherProfile(null);
+      setResearcherCardOpen(false);
+      setStats(loadStats());
+    } finally {
+      setAuthBusy(false);
+    }
+  }, []);
 
   // Sync mute state to audio synth
   useEffect(() => {
@@ -220,6 +308,10 @@ export default function App() {
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
+      if (researcherCardOpen) {
+        setResearcherCardOpen(false);
+        return;
+      }
       if (adminOpen) {
         setAdminOpen(false);
         return;
@@ -236,7 +328,7 @@ export default function App() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [gameState, logbookOpen, adminOpen]);
+  }, [gameState, logbookOpen, adminOpen, researcherCardOpen]);
 
   const handleSubmitGuess = (guess: string) => {
     if (gameState !== 'PLAYING' || roundLockedRef.current) return;
@@ -269,6 +361,7 @@ export default function App() {
     (finalResults: RoundResult[], finalScaleExp: number, finalPoints: number) => {
       const planckHits = finalResults.filter((r) => r.tier === 'krillion').length;
       const overallTier = getOverallQuantumTier(finalPoints, finalResults.length);
+      const earnedRank = getQuantumRank(finalPoints, finalResults.length);
 
       const previousBest =
         mode === 'classic' ? stats.bestClassicExponent : stats.bestEndlessExponent;
@@ -287,10 +380,55 @@ export default function App() {
       };
 
       const seenIds = finalResults.map((r) => r.prompt.id);
-      setStats((prev) => saveRunResult(prev, record, seenIds));
+      const updatedLocalStats = saveRunResult(stats, record, seenIds);
+      setStats(updatedLocalStats);
+
+      if (researcherProfile) {
+        const mergedSeen = appendSeenIdsOrdered(researcherProfile.seenPromptIds, seenIds);
+        const applied = applyRunToResearcherProfile(researcherProfile, {
+          mode,
+          category,
+          results: finalResults,
+          totalPoints: finalPoints,
+          scaleExponent: finalScaleExp,
+          earnedRankId: earnedRank.id,
+          runRecord: record,
+          seenPromptIdsMerged: mergedSeen,
+        });
+        setLastXpSummary({
+          prevXp: researcherProfile.xp,
+          nextXp: applied.nextProfile.xp,
+          earnedXp: applied.xpBreakdown.totalEarnedXp,
+          prevLevel: applied.prevLevel,
+          newLevel: applied.newLevel,
+          leveledUp: applied.leveledUp,
+        });
+        setResearcherProfile(applied.nextProfile);
+        if (applied.leveledUp) {
+          soundEngine.playStreakActivate(4);
+        }
+        void syncResearcherRunProgress(applied.nextProfile).catch((err) => {
+          console.error('Cloud Save sync error:', err);
+        });
+      } else {
+        const xpBreakdown = calculateRunXpBreakdown(finalResults, finalPoints, finalScaleExp);
+        const prevState = getLevelStateFromTotalXp(guestXp);
+        const nextXp = guestXp + xpBreakdown.totalEarnedXp;
+        const nextState = getLevelStateFromTotalXp(nextXp);
+        setGuestXp(nextXp);
+        setLastXpSummary({
+          prevXp: guestXp,
+          nextXp,
+          earnedXp: xpBreakdown.totalEarnedXp,
+          prevLevel: prevState.level,
+          newLevel: nextState.level,
+          leveledUp: nextState.level > prevState.level,
+        });
+      }
+
       setGameState('GAME_OVER');
     },
-    [mode, category, stats.bestClassicExponent, stats.bestEndlessExponent]
+    [mode, category, stats, researcherProfile, guestXp]
   );
 
   const currentPrompt = promptQueue[promptIndex];
@@ -366,6 +504,8 @@ export default function App() {
           category={category}
           timerSetting={timerSetting}
           stats={stats}
+          researcherProfile={researcherProfile}
+          authBusy={authBusy}
           onToggleLanguage={() => setLanguage((l) => (l === 'th' ? 'en' : 'th'))}
           onToggleMute={() => setMuted((m) => !m)}
           onChangeMode={setMode}
@@ -374,6 +514,8 @@ export default function App() {
           onStartRun={() => startNewRun()}
           onOpenLogbook={() => setLogbookOpen(true)}
           onOpenAdmin={() => setAdminOpen(true)}
+          onPlayerLogin={() => void handlePlayerLogin()}
+          onOpenResearcherCard={() => setResearcherCardOpen(true)}
         />
       )}
 
@@ -433,10 +575,15 @@ export default function App() {
         <GameOverModal
           language={language}
           mode={mode}
+          category={category}
           results={results}
           scaleExponent={scaleExponent}
           totalPoints={totalPoints}
           isNewBest={isNewBest}
+          xpSummary={lastXpSummary}
+          isLoggedIn={Boolean(researcherProfile)}
+          onPlayerLogin={() => void handlePlayerLogin()}
+          onOpenResearcherCard={() => setResearcherCardOpen(true)}
           onPlayAgain={() => startNewRun()}
           onMainMenu={() => setGameState('TITLE_MENU')}
         />
@@ -446,8 +593,28 @@ export default function App() {
         <LogbookModal
           language={language}
           stats={stats}
-          onResetSeen={() => setStats((prev) => resetSeenPrompts(prev))}
+          onResetSeen={() => {
+            setStats((prev) => resetSeenPrompts(prev));
+            if (researcherProfile) {
+              setResearcherProfile((prev) =>
+                prev ? { ...prev, seenPromptIds: [] } : null
+              );
+              void resetCloudSeenPrompts(researcherProfile.uid).catch((err) => {
+                console.error('Reset cloud seen error:', err);
+              });
+            }
+          }}
           onClose={() => setLogbookOpen(false)}
+        />
+      )}
+
+      {researcherCardOpen && researcherProfile && (
+        <ResearcherIdModal
+          language={language}
+          profile={researcherProfile}
+          onProfileUpdated={(next) => setResearcherProfile(next)}
+          onSignOut={() => void handlePlayerSignOut()}
+          onClose={() => setResearcherCardOpen(false)}
         />
       )}
 

@@ -4,7 +4,7 @@ export const CULTURE_HISTORY_PROMPTS: TriviaPrompt[] = [
   // POP CULTURE, FILM & MUSIC (15 prompts)
   {
     id: 'cul-studio-ghibli',
-    category: 'culture',
+    category: 'movies',
     prompt: 'Name a Studio Ghibli film',
     promptTh: 'ชื่อภาพยนตร์แอนิเมชันของ Studio Ghibli',
     answers: [
@@ -32,7 +32,7 @@ export const CULTURE_HISTORY_PROMPTS: TriviaPrompt[] = [
   },
   {
     id: 'cul-orchestra-instruments',
-    category: 'culture',
+    category: 'music',
     prompt: 'Name a musical instrument in a symphony orchestra',
     promptTh: 'ชื่อเครื่องดนตรีในวงซิมโฟนีออร์เคสตรา',
     answers: [
@@ -63,7 +63,7 @@ export const CULTURE_HISTORY_PROMPTS: TriviaPrompt[] = [
   },
   {
     id: 'cul-pixar-films',
-    category: 'culture',
+    category: 'movies',
     prompt: 'Name a Pixar animated feature film',
     promptTh: 'ชื่อภาพยนตร์แอนิเมชันของค่าย Pixar',
     answers: [
@@ -91,7 +91,7 @@ export const CULTURE_HISTORY_PROMPTS: TriviaPrompt[] = [
   },
   {
     id: 'cul-best-picture',
-    category: 'culture',
+    category: 'movies',
     prompt: 'Name an Academy Award (Oscar) Best Picture winner',
     promptTh: 'ชื่อภาพยนตร์ที่ชนะรางวัลออสการ์สาขาภาพยนตร์ยอดเยี่ยม',
     answers: [
@@ -124,7 +124,7 @@ export const CULTURE_HISTORY_PROMPTS: TriviaPrompt[] = [
   },
   {
     id: 'cul-mario-characters',
-    category: 'culture',
+    category: 'games',
     prompt: 'Name a recurring character from the Super Mario universe',
     promptTh: 'ชื่อตัวละครจากจักรวาลเกม Super Mario',
     answers: [
@@ -154,7 +154,7 @@ export const CULTURE_HISTORY_PROMPTS: TriviaPrompt[] = [
   },
   {
     id: 'cul-beatles-songs',
-    category: 'culture',
+    category: 'music',
     prompt: 'Name a song by The Beatles',
     promptTh: 'ชื่อเพลงของวง The Beatles',
     answers: [
@@ -186,7 +186,7 @@ export const CULTURE_HISTORY_PROMPTS: TriviaPrompt[] = [
   },
   {
     id: 'cul-board-games',
-    category: 'culture',
+    category: 'games',
     prompt: 'Name a tabletop or board game',
     promptTh: 'ชื่อบอร์ดเกมหรือเกมกระดาน',
     answers: [
@@ -218,7 +218,7 @@ export const CULTURE_HISTORY_PROMPTS: TriviaPrompt[] = [
   },
   {
     id: 'cul-tarantino-films',
-    category: 'culture',
+    category: 'movies',
     prompt: 'Name a feature film directed by Quentin Tarantino',
     promptTh: 'ชื่อภาพยนตร์ที่กำกับโดย Quentin Tarantino',
     answers: [
@@ -235,7 +235,7 @@ export const CULTURE_HISTORY_PROMPTS: TriviaPrompt[] = [
   },
   {
     id: 'cul-shakespeare-plays',
-    category: 'culture',
+    category: 'history',
     prompt: 'Name a play written by William Shakespeare',
     promptTh: 'ชื่อบทละครของ William Shakespeare',
     answers: [
@@ -261,7 +261,7 @@ export const CULTURE_HISTORY_PROMPTS: TriviaPrompt[] = [
   },
   {
     id: 'cul-james-bond-actors',
-    category: 'culture',
+    category: 'movies',
     prompt: 'Name an actor who played James Bond in an official Eon film',
     promptTh: 'ชื่อนักแสดงที่รับบท James Bond ในภาพยนตร์หลัก',
     answers: [
@@ -275,7 +275,7 @@ export const CULTURE_HISTORY_PROMPTS: TriviaPrompt[] = [
   },
   {
     id: 'cul-pokemon-gen1',
-    category: 'culture',
+    category: 'games',
     prompt: 'Name an original Gen 1 Pokémon (Kanto #1–151)',
     promptTh: 'ชื่อโปเกมอนรุ่นแรก (Kanto #1–151)',
     answers: [
@@ -307,7 +307,7 @@ export const CULTURE_HISTORY_PROMPTS: TriviaPrompt[] = [
   },
   {
     id: 'cul-music-genres',
-    category: 'culture',
+    category: 'music',
     prompt: 'Name a musical genre',
     promptTh: 'ชื่อแนวเพลง',
     answers: [
@@ -338,7 +338,7 @@ export const CULTURE_HISTORY_PROMPTS: TriviaPrompt[] = [
   },
   {
     id: 'cul-colors-rainbow',
-    category: 'culture',
+    category: 'art',
     prompt: 'Name a shade of blue (not plain "Blue")',
     promptTh: 'ชื่อเฉดสีฟ้าหรือสีน้ำเงิน (ที่ไม่ใช่คำว่า Blue เฉยๆ)',
     answers: [
@@ -366,7 +366,7 @@ export const CULTURE_HISTORY_PROMPTS: TriviaPrompt[] = [
   },
   {
     id: 'cul-disney-princess',
-    category: 'culture',
+    category: 'movies',
     prompt: 'Name an official Disney Princess',
     promptTh: 'ชื่อเจ้าหญิงดิสนีย์อย่างเป็นทางการ',
     answers: [
@@ -387,7 +387,7 @@ export const CULTURE_HISTORY_PROMPTS: TriviaPrompt[] = [
   },
   {
     id: 'cul-harry-potter-houses',
-    category: 'culture',
+    category: 'movies',
     prompt: 'Name a spell or charm from Harry Potter',
     promptTh: 'ชื่อคาถาในเรื่อง Harry Potter',
     answers: [
@@ -712,7 +712,7 @@ export const CULTURE_HISTORY_PROMPTS: TriviaPrompt[] = [
   },
   {
     id: 'his-card-games',
-    category: 'history',
+    category: 'games',
     prompt: 'Name a game played with a standard 52-card deck',
     promptTh: 'ชื่อเกมไพ่ที่ใช้ไพ่มาตรฐาน 52 ใบ',
     answers: [

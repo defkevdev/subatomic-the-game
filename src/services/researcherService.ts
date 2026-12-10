@@ -1,0 +1,300 @@
+import {
+  doc,
+  getDoc,
+  serverTimestamp,
+  setDoc,
+  updateDoc,
+} from 'firebase/firestore';
+import { User } from 'firebase/auth';
+import { db, handleFirestoreError, OperationType } from '../firebase';
+import {
+  PixelAvatarId,
+  PixelFrameId,
+  PromptCategory,
+  QuantumStats,
+  RarityTier,
+  ResearcherProfile,
+  ResearcherTitleId,
+} from '../types/game';
+import {
+  createDefaultResearcherProfile,
+  getHighestUnlockedTitle,
+  getLevelStateFromTotalXp,
+  MAX_RESEARCHER_LEVEL,
+  pickHigherTier,
+} from '../utils/researcherProfile';
+import { appendSeenIdsOrdered } from '../utils/storage';
+
+const USERS_COLLECTION = 'users';
+
+const VALID_AVATARS = new Set<PixelAvatarId>([
+  'scientist_01',
+  'scientist_02',
+  'scientist_03',
+  'scientist_04',
+  'scientist_05',
+  'scientist_06',
+  'scientist_07',
+  'scientist_08',
+  'scientist_09',
+  'quantum_entity_10',
+]);
+
+const VALID_FRAMES = new Set<PixelFrameId>([
+  'standard_steel',
+  'cyan_grid',
+  'emerald_lab',
+  'amber_warning',
+  'amethyst_orbit',
+  'neon_glitch',
+  'plasma_fire',
+  'void_horizon',
+  'golden_planck',
+  'transcendent_333',
+]);
+
+const VALID_TITLES = new Set<ResearcherTitleId>([
+  'lab_intern',
+  'particle_analyst',
+  'subatomic_specialist',
+  'quark_architect_role',
+  'singularity_director',
+  'grand_overseer',
+]);
+
+const VALID_TIERS = new Set<RarityTier>([
+  'miss',
+  'plankton',
+  'too_clever',
+  'schooler',
+  'rare',
+  'deep_cut',
+  'krillion',
+]);
+
+function sanitizeCategoryStats(
+  raw: unknown
+): ResearcherProfile['categoryStats'] {
+  if (!raw || typeof raw !== 'object') return {};
+  const result: ResearcherProfile['categoryStats'] = {};
+  const entries = Object.entries(raw as Record<string, unknown>).slice(0, 20);
+  for (const [key, val] of entries) {
+    if (!val || typeof val !== 'object') continue;
+    const item = val as Record<string, unknown>;
+    result[key as PromptCategory] = {
+      runs: Math.max(0, Math.floor(Number(item.runs ?? 0))),
+      prompts: Math.max(0, Math.floor(Number(item.prompts ?? 0))),
+      totalPoints: Math.max(0, Math.floor(Number(item.totalPoints ?? 0))),
+      bestExponent: Math.max(0, Number(item.bestExponent ?? 0)),
+    };
+  }
+  return result;
+}
+
+function hydrateProfileFromDoc(
+  uid: string,
+  fallbackName: string,
+  data: Record<string, unknown>
+): ResearcherProfile {
+  const xp = Math.max(0, Math.min(100000000, Math.floor(Number(data.xp ?? 0))));
+  const levelState = getLevelStateFromTotalXp(xp);
+  const rawAvatar = String(data.selectedAvatar ?? 'scientist_01') as PixelAvatarId;
+  const rawFrame = String(data.selectedFrame ?? 'standard_steel') as PixelFrameId;
+  const rawTitle = String(data.equippedTitle ?? 'lab_intern') as ResearcherTitleId;
+  const rawTier = String(data.highestTier ?? 'miss') as RarityTier;
+  const rawStats = (data.stats && typeof data.stats === 'object' ? data.stats : {}) as Record<
+    string,
+    unknown
+  >;
+
+  return {
+    uid,
+    displayName: String(data.displayName ?? fallbackName).slice(0, 40) || fallbackName,
+    xp,
+    level: Math.max(1, Math.min(MAX_RESEARCHER_LEVEL, levelState.level)),
+    selectedAvatar: VALID_AVATARS.has(rawAvatar) ? rawAvatar : 'scientist_01',
+    selectedFrame: VALID_FRAMES.has(rawFrame) ? rawFrame : 'standard_steel',
+    equippedTitle: VALID_TITLES.has(rawTitle) ? rawTitle : 'lab_intern',
+    highestTier: VALID_TIERS.has(rawTier) ? rawTier : 'miss',
+    unlockedRanks: Array.isArray(data.unlockedRanks)
+      ? data.unlockedRanks.map(String).slice(0, 7)
+      : [],
+    seenPromptIds: Array.isArray(data.seenPromptIds)
+      ? data.seenPromptIds.map(String).slice(-500)
+      : [],
+    stats: {
+      totalRuns: Math.max(0, Math.floor(Number(rawStats.totalRuns ?? 0))),
+      bestClassicExponent: Math.max(0, Number(rawStats.bestClassicExponent ?? 0)),
+      bestEndlessExponent: Math.max(0, Number(rawStats.bestEndlessExponent ?? 0)),
+      totalPlanckHits: Math.max(0, Math.floor(Number(rawStats.totalPlanckHits ?? 0))),
+      totalQuarkCuts: Math.max(0, Math.floor(Number(rawStats.totalQuarkCuts ?? 0))),
+      totalCorrect: Math.max(0, Math.floor(Number(rawStats.totalCorrect ?? 0))),
+    },
+    categoryStats: sanitizeCategoryStats(data.categoryStats),
+    rarestAnswers: Array.isArray(data.rarestAnswers)
+      ? (data.rarestAnswers as ResearcherProfile['rarestAnswers']).slice(0, 60)
+      : [],
+    recentRuns: Array.isArray(data.recentRuns)
+      ? (data.recentRuns as ResearcherProfile['recentRuns']).slice(0, 12)
+      : [],
+  };
+}
+
+function buildCreatePayload(profile: ResearcherProfile) {
+  return {
+    uid: profile.uid,
+    displayName: (profile.displayName.trim() || 'Quantum Researcher').slice(0, 40),
+    xp: Math.max(0, Math.floor(profile.xp)),
+    level: Math.max(1, Math.min(MAX_RESEARCHER_LEVEL, Math.floor(profile.level))),
+    selectedAvatar: profile.selectedAvatar,
+    selectedFrame: profile.selectedFrame,
+    equippedTitle: profile.equippedTitle,
+    highestTier: profile.highestTier,
+    unlockedRanks: profile.unlockedRanks.slice(0, 7),
+    seenPromptIds: profile.seenPromptIds.slice(-500),
+    stats: {
+      totalRuns: Math.max(0, Math.floor(profile.stats.totalRuns)),
+      bestClassicExponent: Number(profile.stats.bestClassicExponent.toFixed(4)),
+      bestEndlessExponent: Number(profile.stats.bestEndlessExponent.toFixed(4)),
+      totalPlanckHits: Math.max(0, Math.floor(profile.stats.totalPlanckHits)),
+      totalQuarkCuts: Math.max(0, Math.floor(profile.stats.totalQuarkCuts)),
+      totalCorrect: Math.max(0, Math.floor(profile.stats.totalCorrect)),
+    },
+    categoryStats: sanitizeCategoryStats(profile.categoryStats),
+    rarestAnswers: profile.rarestAnswers.slice(0, 60),
+    recentRuns: profile.recentRuns.slice(0, 12),
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  };
+}
+
+/**
+ * Loads the authenticated user's profile from Firestore `users/{uid}`,
+ * creating one (seeded with local guest stats if any) on first sign-in.
+ */
+export async function loadOrCreateResearcherProfile(
+  user: User,
+  localGuestStats: QuantumStats
+): Promise<ResearcherProfile> {
+  const path = `${USERS_COLLECTION}/${user.uid}`;
+  const docRef = doc(db, USERS_COLLECTION, user.uid);
+  const defaultName = (user.displayName?.trim() || 'Quantum Researcher').slice(0, 40);
+
+  let snap;
+  try {
+    snap = await getDoc(docRef);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, path);
+  }
+
+  if (snap.exists()) {
+    const existing = hydrateProfileFromDoc(
+      user.uid,
+      defaultName,
+      snap.data() as Record<string, unknown>
+    );
+    return existing;
+  }
+
+  // Seed first-time cloud profile with any local guest progress so nothing is lost
+  const base = createDefaultResearcherProfile(user.uid, defaultName);
+  let seedHighestTier: RarityTier = 'miss';
+  for (const run of localGuestStats.recentRuns) {
+    seedHighestTier = pickHigherTier(seedHighestTier, run.overallTier);
+  }
+  const seedXp = Math.max(0, localGuestStats.totalRuns * 120 + localGuestStats.totalPlanckHits * 65);
+  const seedLevelState = getLevelStateFromTotalXp(seedXp);
+
+  const initialProfile: ResearcherProfile = {
+    ...base,
+    xp: seedXp,
+    level: seedLevelState.level,
+    highestTier: seedHighestTier,
+    equippedTitle: getHighestUnlockedTitle({
+      highestTier: seedHighestTier,
+      level: seedLevelState.level,
+    }),
+    seenPromptIds: localGuestStats.seenPromptIds.slice(-500),
+    stats: {
+      totalRuns: localGuestStats.totalRuns,
+      bestClassicExponent: localGuestStats.bestClassicExponent,
+      bestEndlessExponent: localGuestStats.bestEndlessExponent,
+      totalPlanckHits: localGuestStats.totalPlanckHits,
+      totalQuarkCuts: localGuestStats.totalQuarkCuts,
+      totalCorrect: 0,
+    },
+    recentRuns: localGuestStats.recentRuns.slice(0, 12),
+  };
+
+  try {
+    await setDoc(docRef, buildCreatePayload(initialProfile));
+    return initialProfile;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, path);
+  }
+}
+
+export async function saveResearcherCustomization(
+  uid: string,
+  updates: {
+    displayName: string;
+    selectedAvatar: PixelAvatarId;
+    selectedFrame: PixelFrameId;
+    equippedTitle: ResearcherTitleId;
+  }
+): Promise<void> {
+  const path = `${USERS_COLLECTION}/${uid}`;
+  try {
+    await updateDoc(doc(db, USERS_COLLECTION, uid), {
+      displayName: (updates.displayName.trim() || 'Quantum Researcher').slice(0, 40),
+      selectedAvatar: updates.selectedAvatar,
+      selectedFrame: updates.selectedFrame,
+      equippedTitle: updates.equippedTitle,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+export async function syncResearcherRunProgress(
+  profile: ResearcherProfile
+): Promise<void> {
+  const path = `${USERS_COLLECTION}/${profile.uid}`;
+  try {
+    await updateDoc(doc(db, USERS_COLLECTION, profile.uid), {
+      xp: Math.max(0, Math.floor(profile.xp)),
+      level: Math.max(1, Math.min(MAX_RESEARCHER_LEVEL, Math.floor(profile.level))),
+      equippedTitle: profile.equippedTitle,
+      highestTier: profile.highestTier,
+      unlockedRanks: profile.unlockedRanks.slice(0, 7),
+      seenPromptIds: appendSeenIdsOrdered([], profile.seenPromptIds).slice(-500),
+      stats: {
+        totalRuns: Math.max(0, Math.floor(profile.stats.totalRuns)),
+        bestClassicExponent: Number(profile.stats.bestClassicExponent.toFixed(4)),
+        bestEndlessExponent: Number(profile.stats.bestEndlessExponent.toFixed(4)),
+        totalPlanckHits: Math.max(0, Math.floor(profile.stats.totalPlanckHits)),
+        totalQuarkCuts: Math.max(0, Math.floor(profile.stats.totalQuarkCuts)),
+        totalCorrect: Math.max(0, Math.floor(profile.stats.totalCorrect)),
+      },
+      categoryStats: sanitizeCategoryStats(profile.categoryStats),
+      rarestAnswers: profile.rarestAnswers.slice(0, 60),
+      recentRuns: profile.recentRuns.slice(0, 12),
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+export async function resetCloudSeenPrompts(uid: string): Promise<void> {
+  const path = `${USERS_COLLECTION}/${uid}`;
+  try {
+    await updateDoc(doc(db, USERS_COLLECTION, uid), {
+      seenPromptIds: [],
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}

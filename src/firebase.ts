@@ -22,13 +22,16 @@ export function isVerifiedAdminUser(user: User | null): boolean {
   return Boolean(user && user.emailVerified && user.email?.toLowerCase() === ADMIN_EMAIL);
 }
 
-export async function signInAdminWithGoogle() {
+export async function signInWithGoogle() {
   return signInWithPopup(auth, googleProvider);
 }
 
-export async function signOutAdmin() {
+export async function signOutGoogle() {
   return signOut(auth);
 }
+
+export const signInAdminWithGoogle = signInWithGoogle;
+export const signOutAdmin = signOutGoogle;
 
 export enum OperationType {
   CREATE = 'create',
