@@ -31,6 +31,7 @@ import {
   syncResearcherRunProgress,
   updateCloudSeenPrompts,
 } from './services/researcherService';
+import { recordGameVisit } from './services/supportService';
 import {
   AnswerEntry,
   DiveDirection,
@@ -130,6 +131,10 @@ export default function App() {
   const statsRef = useRef(stats);
   statsRef.current = stats;
 
+  useEffect(() => {
+    void recordGameVisit();
+  }, []);
+
   // Sync Firebase Google Auth Player Session & Cloud Save Profile
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, async (user) => {
@@ -218,6 +223,7 @@ export default function App() {
 
   const startNewRun = useCallback(
     (overrideMode?: GameMode, overrideCategory?: PromptCategory, overrideTimer?: TimerSetting) => {
+      void recordGameVisit();
       const activeMode = overrideMode ?? mode;
       const activeCat = overrideCategory ?? category;
       const activeTimer = overrideTimer ?? timerSetting;

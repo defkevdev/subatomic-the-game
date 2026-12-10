@@ -206,3 +206,99 @@ export async function deleteDonationRecord(donationId: string): Promise<void> {
     handleFirestoreError(error, OperationType.DELETE, `${DONATIONS_COLLECTION}/${donationId}`);
   }
 }
+
+const VISITS_COLLECTION = 'game_visits';
+const USERS_COLLECTION = 'users';
+
+export interface UserAccountAdminDoc {
+  uid: string;
+  displayName: string;
+  level: number;
+  xp: number;
+  totalRuns: number;
+  bestClassicExponent: number;
+  bestEndlessExponent: number;
+  createdAtMs: number;
+  updatedAtMs: number;
+}
+
+export interface GameTelemetryStats {
+  totalPlays: number;
+  uniquePlayers: number;
+  registeredAccountsCount: number;
+  usersList: UserAccountAdminDoc[];
+}
+
+export async function recordGameVisit(uid?: string | null): Promise<void> {
+  try {
+    const VISIT_KEY = 'subatomic_last_visit_recorded';
+    const now = Date.now();
+    const lastRecorded = Number(localStorage.getItem(VISIT_KEY) || 0);
+    if (now - lastRecorded < 10 * 60 * 1000) {
+      return;
+    }
+    localStorage.setItem(VISIT_KEY, String(now));
+
+    let visitorId = localStorage.getItem('subatomic_visitor_id');
+    if (!visitorId) {
+      visitorId = 'v_' + Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
+      localStorage.setItem('subatomic_visitor_id', visitorId);
+    }
+
+    const ref = doc(collection(db, VISITS_COLLECTION));
+    await setDoc(ref, {
+      visitorId,
+      userId: uid || null,
+      createdAt: serverTimestamp(),
+    });
+  } catch (err) {
+    console.warn('Failed to record game visit:', err);
+  }
+}
+
+export async function fetchAdminGameTelemetry(): Promise<GameTelemetryStats> {
+  if (!isVerifiedAdminUser(auth.currentUser)) {
+    return { totalPlays: 0, uniquePlayers: 0, registeredAccountsCount: 0, usersList: [] };
+  }
+  try {
+    const [visitsSnap, usersSnap] = await Promise.all([
+      getDocs(collection(db, VISITS_COLLECTION)),
+      getDocs(collection(db, USERS_COLLECTION)),
+    ]);
+
+    const totalPlays = visitsSnap.size;
+    const uniqueVisitorSet = new Set<string>();
+    visitsSnap.docs.forEach((d) => {
+      const data = d.data();
+      if (data.visitorId) uniqueVisitorSet.add(String(data.visitorId));
+      if (data.userId) uniqueVisitorSet.add(String(data.userId));
+    });
+
+    const usersList: UserAccountAdminDoc[] = usersSnap.docs.map((d) => {
+      const data = d.data();
+      const stats = (data.stats && typeof data.stats === 'object' ? data.stats : {}) as Record<string, unknown>;
+      return {
+        uid: d.id,
+        displayName: String(data.displayName ?? 'Quantum Researcher'),
+        level: Number(data.level ?? 1),
+        xp: Number(data.xp ?? 0),
+        totalRuns: Number(stats.totalRuns ?? 0),
+        bestClassicExponent: Number(stats.bestClassicExponent ?? 0),
+        bestEndlessExponent: Number(stats.bestEndlessExponent ?? 0),
+        createdAtMs: toMillis(data.createdAt),
+        updatedAtMs: toMillis(data.updatedAt),
+      };
+    });
+
+    usersList.sort((a, b) => b.createdAtMs - a.createdAtMs);
+
+    return {
+      totalPlays,
+      uniquePlayers: Math.max(uniqueVisitorSet.size, usersSnap.size),
+      registeredAccountsCount: usersSnap.size,
+      usersList,
+    };
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, VISITS_COLLECTION);
+  }
+}

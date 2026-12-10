@@ -334,6 +334,31 @@
         "bestScaleLabel",
         "updatedAt"
       ]
+    },
+    "GameVisit": {
+      "title": "GameVisit",
+      "description": "Telemetry record of a game visit or round start for tracking total plays and unique players.",
+      "type": "object",
+      "properties": {
+        "visitorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "Persistent anonymous visitor identifier."
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "Optional Firebase Auth UID if signed in."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of visit."
+        }
+      },
+      "required": ["visitorId", "createdAt"]
     }
   },
   "firestore": {
@@ -347,11 +372,15 @@
     },
     "/users/{userId}": {
       "schema": { "$ref": "#/entities/UserProfile" },
-      "description": "Private cloud save profile for an authenticated Google player; owner-only read/write, no public list."
+      "description": "Private cloud save profile for an authenticated Google player; owner read/write, admin read/list."
     },
     "/leaderboards/{entryId}": {
       "schema": { "$ref": "#/entities/LeaderboardEntry" },
       "description": "Publicly readable Global & Category Top 50 rankings (no PII); writable only by verified non-admin owner at doc ID `${uid}_${mode}_${category}`."
+    },
+    "/game_visits/{visitId}": {
+      "schema": { "$ref": "#/entities/GameVisit" },
+      "description": "Telemetry collection for game visits and plays; publicly creatable by any visitor, strictly admin-only read/list/delete."
     }
   }
 }

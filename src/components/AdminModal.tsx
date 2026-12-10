@@ -7,6 +7,7 @@ import {
   RefreshCw,
   ShieldCheck,
   Trash2,
+  Users,
   X,
 } from 'lucide-react';
 import {
@@ -25,6 +26,8 @@ import {
   FeedbackStatus,
   fetchAdminDonations,
   fetchAdminFeedbackReports,
+  fetchAdminGameTelemetry,
+  GameTelemetryStats,
   updateDonationStatus,
   updateFeedbackStatus,
 } from '../services/supportService';
@@ -40,6 +43,7 @@ function formatDateTime(ms: number): string {
     return new Date(ms).toLocaleString('th-TH', {
       day: '2-digit',
       month: 'short',
+      year: '2-digit',
       hour: '2-digit',
       minute: '2-digit',
     });
@@ -55,9 +59,15 @@ export const AdminModal: React.FC<AdminModalProps> = ({ language, onClose }) => 
   const [authLoading, setAuthLoading] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
 
-  const [activeTab, setActiveTab] = useState<'donations' | 'feedback'>('donations');
+  const [activeTab, setActiveTab] = useState<'donations' | 'feedback' | 'users'>('donations');
   const [donations, setDonations] = useState<DonationRecordDoc[]>([]);
   const [feedbacks, setFeedbacks] = useState<FeedbackReportDoc[]>([]);
+  const [telemetry, setTelemetry] = useState<GameTelemetryStats>({
+    totalPlays: 0,
+    uniquePlayers: 0,
+    registeredAccountsCount: 0,
+    usersList: [],
+  });
   const [loadingData, setLoadingData] = useState(false);
   const [dataError, setDataError] = useState<string | null>(null);
 
@@ -76,12 +86,14 @@ export const AdminModal: React.FC<AdminModalProps> = ({ language, onClose }) => 
     setLoadingData(true);
     setDataError(null);
     try {
-      const [donList, fbList] = await Promise.all([
+      const [donList, fbList, telStats] = await Promise.all([
         fetchAdminDonations(100),
         fetchAdminFeedbackReports(100),
+        fetchAdminGameTelemetry(),
       ]);
       setDonations(donList);
       setFeedbacks(fbList);
+      setTelemetry(telStats);
     } catch (err) {
       setDataError(err instanceof Error ? err.message : 'Failed to load admin records.');
     } finally {
@@ -116,6 +128,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({ language, onClose }) => 
       await signOutAdmin();
       setDonations([]);
       setFeedbacks([]);
+      setTelemetry({ totalPlays: 0, uniquePlayers: 0, registeredAccountsCount: 0, usersList: [] });
     } finally {
       setAuthLoading(false);
     }
@@ -168,7 +181,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({ language, onClose }) => 
 
   return (
     <div className="fixed inset-0 z-40 flex items-center justify-center bg-slate-950/88 backdrop-blur-xs px-4 py-6">
-      <div className="w-full max-w-3xl bg-[#071122]/98 border-2 border-[#38BDF8]/70 pixel-cta-glow p-5 sm:p-7 space-y-5 max-h-[90dvh] flex flex-col font-sans">
+      <div className="w-full max-w-4xl bg-[#071122]/98 border-2 border-[#38BDF8]/70 pixel-cta-glow p-5 sm:p-7 space-y-5 max-h-[90dvh] flex flex-col font-sans">
         {/* Header */}
         <div className="flex items-center justify-between gap-3 pb-3 border-b border-slate-800">
           <div className="flex items-center gap-2.5 min-w-0">
@@ -233,8 +246,8 @@ export const AdminModal: React.FC<AdminModalProps> = ({ language, onClose }) => 
               </div>
               <p className="text-xs text-slate-400 max-w-md mx-auto">
                 {th
-                  ? `เฉพาะบัญชี ${ADMIN_EMAIL} เท่านั้นที่สามารถเข้าดูสถิติยอดโอนสนับสนุนและรายการแจ้งบัคได้`
-                  : `Restricted to ${ADMIN_EMAIL} to view donations, bugs, and player feedback.`}
+                  ? `เฉพาะบัญชี ${ADMIN_EMAIL} เท่านั้นที่สามารถเข้าดูสถิติยอดโอนสนับสนุน รายการแจ้งบัค และข้อมูลผู้เข้าเล่น`
+                  : `Restricted to ${ADMIN_EMAIL} to view donations, bug reports, and player telemetry.`}
               </p>
             </div>
             {authError && (
@@ -275,36 +288,52 @@ export const AdminModal: React.FC<AdminModalProps> = ({ language, onClose }) => 
         ) : (
           <>
             {/* KPI Stats Strip */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-              <div className="bg-[#0B172B]/85 border border-slate-800 px-3.5 py-2.5">
-                <div className="text-[11px] text-slate-400">
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2.5">
+              <div className="bg-[#0B172B]/85 border border-slate-800 px-3 py-2.5">
+                <div className="text-[10px] text-slate-400">
                   {th ? 'ยอดโอนยืนยันแล้ว' : 'Verified THB'}
                 </div>
-                <div className="font-mono-num text-lg font-bold text-emerald-400 mt-0.5">
+                <div className="font-mono-num text-base font-bold text-emerald-400 mt-0.5 truncate">
                   ฿{verifiedTotalThb.toLocaleString()}
                 </div>
               </div>
-              <div className="bg-[#0B172B]/85 border border-slate-800 px-3.5 py-2.5">
-                <div className="text-[11px] text-slate-400">
+              <div className="bg-[#0B172B]/85 border border-slate-800 px-3 py-2.5">
+                <div className="text-[10px] text-slate-400">
                   {th ? 'รอยืนยันยอด' : 'Pending THB'}
                 </div>
-                <div className="font-mono-num text-lg font-bold text-amber-300 mt-0.5">
+                <div className="font-mono-num text-base font-bold text-amber-300 mt-0.5 truncate">
                   ฿{pendingTotalThb.toLocaleString()}
                 </div>
               </div>
-              <div className="bg-[#0B172B]/85 border border-slate-800 px-3.5 py-2.5">
-                <div className="text-[11px] text-slate-400">
-                  {th ? 'จำนวนผู้สนับสนุน' : 'Verified Donors'}
+              <div className="bg-[#0B172B]/85 border border-slate-800 px-3 py-2.5">
+                <div className="text-[10px] text-slate-400">
+                  {th ? 'จำนวนครั้งเข้าเล่น' : 'Total Plays'}
                 </div>
-                <div className="font-mono-num text-lg font-bold text-[#38BDF8] mt-0.5">
-                  {verifiedDonorsCount} / {donations.length}
+                <div className="font-mono-num text-base font-bold text-[#38BDF8] mt-0.5 truncate">
+                  {telemetry.totalPlays.toLocaleString()}
                 </div>
               </div>
-              <div className="bg-[#0B172B]/85 border border-slate-800 px-3.5 py-2.5">
-                <div className="text-[11px] text-slate-400">
-                  {th ? 'บัครอแก้ไข / ทั้งหมด' : 'Open Bugs / Total'}
+              <div className="bg-[#0B172B]/85 border border-slate-800 px-3 py-2.5">
+                <div className="text-[10px] text-slate-400">
+                  {th ? 'ผู้เล่นไม่ซ้ำราย' : 'Unique Players'}
                 </div>
-                <div className="font-mono-num text-lg font-bold text-[#F472B6] mt-0.5">
+                <div className="font-mono-num text-base font-bold text-cyan-300 mt-0.5 truncate">
+                  {telemetry.uniquePlayers.toLocaleString()}
+                </div>
+              </div>
+              <div className="bg-[#0B172B]/85 border border-slate-800 px-3 py-2.5">
+                <div className="text-[10px] text-slate-400">
+                  {th ? 'บัญชีสมัครทั้งหมด' : 'Registered Accts'}
+                </div>
+                <div className="font-mono-num text-base font-bold text-purple-400 mt-0.5 truncate">
+                  {telemetry.registeredAccountsCount.toLocaleString()}
+                </div>
+              </div>
+              <div className="bg-[#0B172B]/85 border border-slate-800 px-3 py-2.5">
+                <div className="text-[10px] text-slate-400">
+                  {th ? 'บัครอแก้ไข / ทั้งหมด' : 'Open Bugs'}
+                </div>
+                <div className="font-mono-num text-base font-bold text-[#F472B6] mt-0.5 truncate">
                   {openBugsCount} / {feedbacks.length}
                 </div>
               </div>
@@ -317,11 +346,11 @@ export const AdminModal: React.FC<AdminModalProps> = ({ language, onClose }) => 
             )}
 
             {/* Tab Switcher */}
-            <div className="inline-flex p-1 bg-[#0B172B] border border-slate-700/70 gap-1 self-start">
+            <div className="flex flex-wrap p-1 bg-[#0B172B] border border-slate-700/70 gap-1 self-start">
               <button
                 type="button"
                 onClick={() => setActiveTab('donations')}
-                className={`px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                className={`px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
                   activeTab === 'donations'
                     ? 'bg-[#38BDF8]/18 text-[#38BDF8] border border-[#38BDF8]/50'
                     : 'text-slate-400 hover:text-slate-200 border border-transparent'
@@ -331,8 +360,19 @@ export const AdminModal: React.FC<AdminModalProps> = ({ language, onClose }) => 
               </button>
               <button
                 type="button"
+                onClick={() => setActiveTab('users')}
+                className={`px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                  activeTab === 'users'
+                    ? 'bg-[#38BDF8]/18 text-[#38BDF8] border border-[#38BDF8]/50'
+                    : 'text-slate-400 hover:text-slate-200 border border-transparent'
+                }`}
+              >
+                {th ? `บัญชีผู้สมัคร (${telemetry.usersList.length})` : `Accounts (${telemetry.usersList.length})`}
+              </button>
+              <button
+                type="button"
                 onClick={() => setActiveTab('feedback')}
-                className={`px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                className={`px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
                   activeTab === 'feedback'
                     ? 'bg-[#38BDF8]/18 text-[#38BDF8] border border-[#38BDF8]/50'
                     : 'text-slate-400 hover:text-slate-200 border border-transparent'
@@ -422,6 +462,37 @@ export const AdminModal: React.FC<AdminModalProps> = ({ language, onClose }) => 
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
+                      </div>
+                    </div>
+                  ))
+                )
+              ) : activeTab === 'users' ? (
+                telemetry.usersList.length === 0 ? (
+                  <div className="py-10 text-center text-xs text-slate-400 border border-slate-800 bg-[#0B172B]/40">
+                    {th ? 'ยังไม่มีบัญชีผู้สมัครในระบบ' : 'No registered accounts found.'}
+                  </div>
+                ) : (
+                  telemetry.usersList.map((u) => (
+                    <div
+                      key={u.uid}
+                      className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#0B172B] border border-slate-800 px-3.5 py-2.5"
+                    >
+                      <div className="min-w-0 space-y-1">
+                        <div className="flex flex-wrap items-center gap-2 text-sm">
+                          <Users className="w-4 h-4 text-purple-400 shrink-0" />
+                          <span className="font-bold text-white">{u.displayName}</span>
+                          <span className="px-2 py-0.5 bg-purple-950/60 border border-purple-500/40 text-purple-200 text-[10px] font-mono-num">
+                            Lvl {u.level}
+                          </span>
+                          <span className="text-xs text-[#38BDF8] font-mono-num">
+                            {u.xp.toLocaleString()} XP
+                          </span>
+                        </div>
+                        <div className="text-xs text-slate-400 font-mono-num flex flex-wrap gap-3">
+                          <span>{th ? `เล่นไปแล้ว: ${u.totalRuns} รอบ` : `Runs: ${u.totalRuns}`}</span>
+                          <span>{th ? `สมัครเมื่อ: ${formatDateTime(u.createdAtMs)}` : `Joined: ${formatDateTime(u.createdAtMs)}`}</span>
+                          <span className="truncate text-slate-500">ID: {u.uid.slice(0, 12)}...</span>
+                        </div>
                       </div>
                     </div>
                   ))
