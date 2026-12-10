@@ -1,4 +1,5 @@
 import { AnswerEntry, TriviaPrompt } from '../types/game';
+import { cachedAnswerToEntry, getCachedAnswersForPrompt } from './answerCache';
 
 const THAI_TONE_AND_KARAN = /[\u0E47-\u0E4E]/g;
 
@@ -7,13 +8,17 @@ export function normalizeText(input: string): string {
     .toLowerCase()
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '') // strip Latin accents/diacritics (preserves Thai combining marks!)
-    .replace(/[’'`]/g, '')
+    .replace(/[’'`"“”«»]/g, '')
+    .replace(/[()[\]{}<>,;:!?~*^%$#@+=_\\/|]/g, ' ')
     .replace(/(?<=[a-z0-9])-(?=[a-z0-9])/g, ' ')
-    .replace(/[_./]/g, ' ')
     .replace(/[^a-z0-9\u0E00-\u0E7F+\-#\s]/g, ' ')
     .replace(/\b(the|a|an)\b/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
+}
+
+export function stripSpaces(str: string): string {
+  return str.replace(/\s+/g, '');
 }
 
 /**
@@ -72,16 +77,28 @@ function getCandidateStrings(entry: AnswerEntry): string[] {
     if (/^[a-z0-9\s]+$/.test(norm) && norm.length > 4 && norm.endsWith('s') && !norm.endsWith('ss')) {
       expanded.push(norm.slice(0, -1));
     }
+    // Also include space-free compact version for Thai multi-word strings
+    const noSpace = stripSpaces(norm);
+    if (noSpace && noSpace !== norm) {
+      expanded.push(noSpace);
+    }
   }
-  return expanded;
+  return Array.from(new Set(expanded));
 }
 
 export interface MatchOutcome {
   matched: AnswerEntry | null;
   autoCorrected: boolean;
   suggestions: AnswerEntry[];
+  isFromCache?: boolean;
 }
 
+/**
+ * Level 1 Local Answer Verification:
+ * Checks prompt's preset answers + aliases AND all auto-cached verified answers
+ * using Normalization, compact Thai space matching, phonetic skeletons,
+ * and tight Damerau-Levenshtein fuzzy auto-correction.
+ */
 export function matchAnswerWithCorrection(
   prompt: TriviaPrompt,
   rawInput: string
@@ -100,13 +117,25 @@ export function matchAnswerWithCorrection(
   ) {
     inputVariants.push(normalizedInput.slice(0, -1));
   }
+  const compactInput = stripSpaces(normalizedInput);
+  if (compactInput && compactInput !== normalizedInput) {
+    inputVariants.push(compactInput);
+  }
+
+  // 1. Combine preset prompt answers with any Auto-Cached verified answers
+  const cachedList = getCachedAnswersForPrompt(prompt.id).map(cachedAnswerToEntry);
+  const presetCount = prompt.answers.length;
+  const allEntries: Array<{ entry: AnswerEntry; fromCache: boolean }> = [
+    ...prompt.answers.map((e) => ({ entry: e, fromCache: false })),
+    ...cachedList.map((e) => ({ entry: e, fromCache: true })),
+  ];
 
   // 1. Exact normalized match (English or Thai)
-  for (const entry of prompt.answers) {
+  for (const { entry, fromCache } of allEntries) {
     const candidates = getCandidateStrings(entry);
     for (const variant of inputVariants) {
       if (candidates.includes(variant)) {
-        return { matched: entry, autoCorrected: false, suggestions: [] };
+        return { matched: entry, autoCorrected: false, suggestions: [], isFromCache: fromCache };
       }
     }
   }
@@ -116,11 +145,15 @@ export function matchAnswerWithCorrection(
   const minPhoneticLen = hasThai ? 3 : 5;
   if (normalizedInput.length >= minPhoneticLen) {
     const inputPhonetic = phoneticSkeleton(normalizedInput);
-    for (const entry of prompt.answers) {
+    const compactPhonetic = phoneticSkeleton(compactInput);
+    for (const { entry, fromCache } of allEntries) {
       const candidates = getCandidateStrings(entry);
       for (const candidate of candidates) {
-        if (candidate.length >= minPhoneticLen && phoneticSkeleton(candidate) === inputPhonetic) {
-          return { matched: entry, autoCorrected: true, suggestions: [] };
+        if (candidate.length >= minPhoneticLen) {
+          const candPhon = phoneticSkeleton(candidate);
+          if (candPhon === inputPhonetic || candPhon === compactPhonetic) {
+            return { matched: entry, autoCorrected: true, suggestions: [], isFromCache: fromCache };
+          }
         }
       }
     }
@@ -129,9 +162,10 @@ export function matchAnswerWithCorrection(
   // 3. Tight Damerau-Levenshtein auto-correct (4-7 chars -> 1 edit, 8+ chars -> 2 edits)
   if (normalizedInput.length >= 4) {
     let bestEntry: AnswerEntry | null = null;
+    let bestFromCache = false;
     let bestScore = Infinity;
 
-    for (const entry of prompt.answers) {
+    for (const { entry, fromCache } of allEntries) {
       const candidates = getCandidateStrings(entry);
       for (const candidate of candidates) {
         if (candidate.length < 4) continue;
@@ -149,13 +183,14 @@ export function matchAnswerWithCorrection(
           if (effDist < bestScore) {
             bestScore = effDist;
             bestEntry = entry;
+            bestFromCache = fromCache;
           }
         }
       }
     }
 
     if (bestEntry) {
-      return { matched: bestEntry, autoCorrected: true, suggestions: [] };
+      return { matched: bestEntry, autoCorrected: true, suggestions: [], isFromCache: bestFromCache };
     }
   }
 

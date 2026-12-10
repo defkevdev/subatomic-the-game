@@ -29,6 +29,7 @@ interface PlayViewProps {
   spellingSuggestions: AnswerEntry[];
   shakeTrigger: number;
   quantumStreak: number;
+  isVerifying?: boolean;
   onSubmitGuess: (guess: string) => void;
   onPassPrompt: () => void;
   onTogglePause: () => void;
@@ -52,6 +53,7 @@ export const PlayView: React.FC<PlayViewProps> = ({
   spellingSuggestions,
   shakeTrigger,
   quantumStreak,
+  isVerifying = false,
   onSubmitGuess,
   onPassPrompt,
   onTogglePause,
@@ -298,6 +300,7 @@ export const PlayView: React.FC<PlayViewProps> = ({
                   type="text"
                   value={inputValue}
                   onChange={(e) => setInputValue(e.target.value)}
+                  disabled={isVerifying}
                   placeholder={
                     th
                       ? 'พิมพ์คำตอบ (ภาษาไทย หรือ English)...'
@@ -306,14 +309,18 @@ export const PlayView: React.FC<PlayViewProps> = ({
                   autoComplete="off"
                   autoCorrect="off"
                   spellCheck={false}
-                  className="flex-1 px-4 py-3.5 bg-[#0B172B] border-2 border-[#38BDF8]/45 focus:border-[#38BDF8] focus:outline-none text-white placeholder:text-slate-400 text-base font-mono-num"
+                  className="flex-1 px-4 py-3.5 bg-[#0B172B] border-2 border-[#38BDF8]/45 focus:border-[#38BDF8] focus:outline-none text-white placeholder:text-slate-400 text-base font-mono-num disabled:opacity-70 disabled:cursor-wait"
                 />
                 <button
                   type="submit"
-                  disabled={!inputValue.trim()}
+                  disabled={!inputValue.trim() || isVerifying}
                   className="px-6 py-3.5 bg-[#38BDF8] hover:bg-cyan-300 disabled:bg-slate-800 disabled:text-slate-500 border-2 border-[#38BDF8] disabled:border-slate-700 text-slate-950 font-pixel font-bold text-sm tracking-wider transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:cursor-not-allowed"
                 >
-                  {th ? 'ส่งคำตอบ' : 'SUBMIT'}
+                  {isVerifying ? (
+                    <span className="animate-pulse">{th ? 'กำลังตรวจสอบ...' : 'VERIFYING...'}</span>
+                  ) : (
+                    <span>{th ? 'ส่งคำตอบ' : 'SUBMIT'}</span>
+                  )}
                 </button>
               </div>
 

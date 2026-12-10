@@ -1,7 +1,10 @@
 import { TriviaPrompt } from '../types/game';
+import { SCIENCE_HARD_PROMPTS } from './promptsScienceHard';
 
 export const SCIENCE_FOOD_PROMPTS: TriviaPrompt[] = [
-  // SCIENCE & SPACE (15 prompts)
+  // SCIENCE & SPACE (45 prompts: 15 base + 30 hard depth expansion -> 60 science total across game)
+  ...SCIENCE_HARD_PROMPTS,
+
   {
     id: 'sci-one-letter-elements',
     category: 'science',

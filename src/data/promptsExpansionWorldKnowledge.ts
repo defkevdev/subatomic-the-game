@@ -576,7 +576,7 @@ export const EXPANSION_WORLD_KNOWLEDGE: TriviaPrompt[] = [
   },
 
   // =========================================================================
-  // SCIENCE (5 new prompts -> 30 total)
+  // SCIENCE (5 new prompts -> 60 science total across game)
   // =========================================================================
   {
     id: 'sci-ai-models-tech',

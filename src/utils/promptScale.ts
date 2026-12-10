@@ -119,7 +119,7 @@ export const SCALE_TAG_META: Record<MetricScaleTag, ScaleTagMeta> = {
 };
 
 /**
- * Explicit scale mapping for all 194 prompts in SUBATOMIC,
+ * Explicit scale mapping for prompts in SUBATOMIC (483 total prompts in database),
  * establishing a scientifically coherent depth hierarchy.
  */
 export const PROMPT_SCALE_MAP: Record<string, MetricScaleTag> = {
@@ -160,7 +160,38 @@ export const PROMPT_SCALE_MAP: Record<string, MetricScaleTag> = {
   'nat-gemstones': 'cm',
   'nat-insects': 'mm',
 
-  // === Science (25 prompts) ===
+  // === Science (55 prompts: 25 base/custom + 30 hard expansion) ===
+  'sci_hard_01': 'km', // asteroids/comets visited by spacecraft
+  'sci_hard_02': 'km', // pulsars, magnetars & neutron stars
+  'sci_hard_03': 'km', // hypervelocity impact craters & astroblemes
+  'sci_hard_04': 'km', // extraterrestrial volcanoes & cryovolcanoes
+  'sci_hard_05': 'km', // deep oceanic trenches & subduction zones
+  'sci_hard_06': 'm',  // particle detectors & underground caverns
+  'sci_hard_07': 'm',  // telescope dishes & radio arrays
+  'sci_hard_08': 'm',  // giant prehistoric animals exceeding 18m
+  'sci_hard_09': 'm',  // space station pressurized modules (ISS/Mir)
+  'sci_hard_10': 'm',  // hydrothermal vent fields & sulfide spires
+  'sci_hard_11': 'cm', // classified meteorite fall specimens
+  'sci_hard_12': 'cm', // laser crystals & polarizing prisms
+  'sci_hard_13': 'cm', // human endocrine & neuroendocrine glands
+  'sci_hard_14': 'cm', // natural radioactive uranium/thorium minerals
+  'sci_hard_15': 'cm', // deep brain nuclei & cerebral chambers
+  'sci_hard_16': 'mm', // micro-invertebrates under 4mm (tardigrades)
+  'sci_hard_17': 'mm', // semiconductor integrated circuit die elements
+  'sci_hard_18': 'mm', // auditory ossicles & acoustic inner ear structures
+  'sci_hard_19': 'mm', // meteorite chondrules & primitive inclusions
+  'sci_hard_20': 'mm', // physics detector sensor crystals & pixel pads
+  'sci_hard_21': 'µm', // giant viruses (NCLDVs) > 0.3 µm
+  'sci_hard_22': 'µm', // eukaryotic organelle sub-compartments (cristae, thylakoids)
+  'sci_hard_23': 'µm', // polyextremophile bacteria & archaea
+  'sci_hard_24': 'µm', // specialized CNS & retinal neurons
+  'sci_hard_25': 'µm', // microscopic atmospheric aerosols & cosmic dust
+  'sci_hard_26': 'nm', // multi-subunit macromolecular nanomachines
+  'sci_hard_27': 'nm', // viral capsids under 90 nm
+  'sci_hard_28': 'nm', // carbon allotropes & synthetic 2D nanomaterials
+  'sci_hard_29': 'nm', // nucleic acid geometric dimensions & motifs
+  'sci_hard_30': 'nm', // crystal systems & Bravais space lattices
+
   'sci_custom_02': 'km', // galaxies, nebulae, deep space
   'sci-constellations': 'km',
   'sci-planets-dwarf': 'km',

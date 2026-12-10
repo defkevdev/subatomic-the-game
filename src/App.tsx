@@ -47,6 +47,7 @@ import {
   TriviaPrompt,
 } from './types/game';
 import { matchAnswerWithCorrection } from './utils/matcher';
+import { verifyAnswerTwoLevels } from './services/answerJudgeService';
 import { getAnswerVisualTheme } from './utils/answerTheme';
 import { getQuantumRank } from './utils/quantumRank';
 import { formatQuantumScale } from './utils/quantumScale';
@@ -120,6 +121,8 @@ export default function App() {
     return () => window.clearTimeout(timer);
   }, [poolResetNotice]);
 
+  const [isVerifyingAnswer, setIsVerifyingAnswer] = useState(false);
+  const verifyingRef = useRef(false);
   const roundLockedRef = useRef(false);
   const diveHandledRef = useRef(false);
   const shrinkHandledRef = useRef(false);
@@ -254,6 +257,8 @@ export default function App() {
       }
 
       roundLockedRef.current = false;
+      verifyingRef.current = false;
+      setIsVerifyingAnswer(false);
       diveHandledRef.current = false;
       setPromptQueue(selection.prompts);
       setPromptIndex(0);
@@ -294,6 +299,8 @@ export default function App() {
     ) => {
       if (roundLockedRef.current) return;
       roundLockedRef.current = true;
+      verifyingRef.current = false;
+      setIsVerifyingAnswer(false);
 
       const currentPrompt = promptQueue[promptIndex];
       if (!currentPrompt) return;
@@ -421,28 +428,64 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [gameState, logbookOpen, leaderboardOpen, adminOpen, researcherCardOpen]);
 
-  const handleSubmitGuess = (guess: string) => {
-    if (gameState !== 'PLAYING' || roundLockedRef.current) return;
+  const handleSubmitGuess = async (guess: string) => {
+    if (gameState !== 'PLAYING' || roundLockedRef.current || verifyingRef.current) return;
     const currentPrompt = promptQueue[promptIndex];
     if (!currentPrompt) return;
 
-    const outcome = matchAnswerWithCorrection(currentPrompt, guess);
-    if (outcome.matched) {
+    // Level 1: Immediate in-device normalization and fuzzy matching against presets & cached rare answers
+    const quickOutcome = matchAnswerWithCorrection(currentPrompt, guess);
+    if (quickOutcome.matched) {
       setSpellingSuggestions([]);
       finishRound(
-        outcome.matched.tier,
+        quickOutcome.matched.tier,
         guess,
-        outcome.matched,
-        outcome.autoCorrected ? guess : undefined
+        quickOutcome.matched,
+        quickOutcome.autoCorrected ? guess : undefined
       );
-    } else {
+      return;
+    }
+
+    // Level 2: AI Semantic Judge (gemini-flash-lite-latest)
+    verifyingRef.current = true;
+    setIsVerifyingAnswer(true);
+
+    try {
+      const outcome = await verifyAnswerTwoLevels(currentPrompt, guess);
+
+      // Verify the round is still active and prompt hasn't changed during evaluation
+      if (
+        roundLockedRef.current ||
+        promptQueue[promptIndex]?.id !== currentPrompt.id
+      ) {
+        return;
+      }
+
+      if (outcome.isCorrect && outcome.matched) {
+        setSpellingSuggestions([]);
+        finishRound(
+          outcome.matched.tier,
+          guess,
+          outcome.matched,
+          outcome.autoCorrected ? guess : undefined
+        );
+      } else {
+        soundEngine.playReject();
+        setWrongAttempts((prev) => (prev.includes(guess) ? prev : [...prev, guess]));
+        setSpellingSuggestions(outcome.suggestions);
+        setShakeTrigger((prev) => prev + 1);
+        if (mode === 'endless') {
+          setFoamGlitchPulse((prev) => prev + 1);
+        }
+      }
+    } catch (err) {
+      console.error('[AI Verification Error]:', err);
       soundEngine.playReject();
       setWrongAttempts((prev) => (prev.includes(guess) ? prev : [...prev, guess]));
-      setSpellingSuggestions(outcome.suggestions);
       setShakeTrigger((prev) => prev + 1);
-      if (mode === 'endless') {
-        setFoamGlitchPulse((prev) => prev + 1);
-      }
+    } finally {
+      verifyingRef.current = false;
+      setIsVerifyingAnswer(false);
     }
   };
 
@@ -625,6 +668,8 @@ export default function App() {
     }
 
     roundLockedRef.current = false;
+    verifyingRef.current = false;
+    setIsVerifyingAnswer(false);
     setPromptIndex(nextIdx);
     setTimeLeft(timerSetting);
     setWrongAttempts([]);
@@ -741,6 +786,7 @@ export default function App() {
           spellingSuggestions={spellingSuggestions}
           shakeTrigger={shakeTrigger}
           quantumStreak={quantumStreak}
+          isVerifying={isVerifyingAnswer}
           onSubmitGuess={handleSubmitGuess}
           onPassPrompt={handlePassPrompt}
           onTogglePause={() => {
