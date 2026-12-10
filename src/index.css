@@ -73,6 +73,57 @@
     4px 4px 0 rgba(2, 6, 23, 0.92);
 }
 
+@keyframes rainbow-border-cycle {
+  0% {
+    border-color: #ef4444;
+    box-shadow: 0 0 28px rgba(239, 68, 68, 0.55), 4px 4px 0 rgba(2, 6, 23, 0.92);
+  }
+  17% {
+    border-color: #f97316;
+    box-shadow: 0 0 28px rgba(249, 115, 22, 0.55), 4px 4px 0 rgba(2, 6, 23, 0.92);
+  }
+  33% {
+    border-color: #facc15;
+    box-shadow: 0 0 28px rgba(250, 204, 21, 0.55), 4px 4px 0 rgba(2, 6, 23, 0.92);
+  }
+  50% {
+    border-color: #22c55e;
+    box-shadow: 0 0 28px rgba(34, 197, 94, 0.55), 4px 4px 0 rgba(2, 6, 23, 0.92);
+  }
+  67% {
+    border-color: #38bdf8;
+    box-shadow: 0 0 28px rgba(56, 189, 248, 0.55), 4px 4px 0 rgba(2, 6, 23, 0.92);
+  }
+  83% {
+    border-color: #a855f7;
+    box-shadow: 0 0 28px rgba(168, 85, 247, 0.55), 4px 4px 0 rgba(2, 6, 23, 0.92);
+  }
+  100% {
+    border-color: #ec4899;
+    box-shadow: 0 0 28px rgba(236, 72, 153, 0.55), 4px 4px 0 rgba(2, 6, 23, 0.92);
+  }
+}
+
+.pixel-rainbow-glow {
+  border-radius: 0;
+  border-width: 2px;
+  animation: rainbow-border-cycle 900ms steps(7, end) infinite;
+}
+
+@keyframes rainbow-text-cycle {
+  0% { color: #ef4444; }
+  17% { color: #f97316; }
+  33% { color: #facc15; }
+  50% { color: #22c55e; }
+  67% { color: #38bdf8; }
+  83% { color: #a855f7; }
+  100% { color: #ec4899; }
+}
+
+.animate-rainbow-text {
+  animation: rainbow-text-cycle 900ms steps(7, end) infinite;
+}
+
 @keyframes input-shake {
   0%, 100% { transform: translateX(0); }
   20% { transform: translateX(-8px); }

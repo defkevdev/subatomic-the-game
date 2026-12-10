@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { DiveDirection } from '../types/game';
+import { AnswerColorKey, getAnswerThemeByKey } from '../utils/answerTheme';
 import { formatMetricTick } from '../utils/quantumScale';
 
 interface QuantumCanvasProps {
@@ -7,6 +8,7 @@ interface QuantumCanvasProps {
   isShrinking?: boolean;
   isTitleMenu?: boolean;
   accentColor?: string;
+  ambienceTheme?: AnswerColorKey;
   diveDirection?: DiveDirection;
   hideRuler?: boolean;
 }
@@ -60,22 +62,33 @@ const SCALE_PALETTES: Array<{
   { exp: 14, inner: [6, 4, 16], outer: [1, 1, 6] },
 ];
 
-function getQuantumColors(exp: number): { inner: string; outer: string } {
+function getQuantumColors(exp: number): {
+  innerRgb: [number, number, number];
+  outerRgb: [number, number, number];
+} {
   for (let i = 0; i < SCALE_PALETTES.length - 1; i++) {
     const curr = SCALE_PALETTES[i];
     const next = SCALE_PALETTES[i + 1];
     if (exp >= curr.exp && exp <= next.exp) {
       const t = (exp - curr.exp) / (next.exp - curr.exp);
       return {
-        inner: lerpColor(curr.inner, next.inner, t),
-        outer: lerpColor(curr.outer, next.outer, t),
+        innerRgb: [
+          Math.round(lerp(curr.inner[0], next.inner[0], t)),
+          Math.round(lerp(curr.inner[1], next.inner[1], t)),
+          Math.round(lerp(curr.inner[2], next.inner[2], t)),
+        ],
+        outerRgb: [
+          Math.round(lerp(curr.outer[0], next.outer[0], t)),
+          Math.round(lerp(curr.outer[1], next.outer[1], t)),
+          Math.round(lerp(curr.outer[2], next.outer[2], t)),
+        ],
       };
     }
   }
   const last = SCALE_PALETTES[SCALE_PALETTES.length - 1];
   return {
-    inner: `rgb(${last.inner[0]}, ${last.inner[1]}, ${last.inner[2]})`,
-    outer: `rgb(${last.outer[0]}, ${last.outer[1]}, ${last.outer[2]})`,
+    innerRgb: last.inner,
+    outerRgb: last.outer,
   };
 }
 
@@ -112,6 +125,7 @@ export const QuantumCanvas: React.FC<QuantumCanvasProps> = React.memo(
     isShrinking = false,
     isTitleMenu = false,
     accentColor = '#38BDF8',
+    ambienceTheme = 'default',
     diveDirection = 'idle',
     hideRuler = false,
   }) => {
@@ -120,6 +134,7 @@ export const QuantumCanvas: React.FC<QuantumCanvasProps> = React.memo(
     const isShrinkingRef = useRef<boolean>(isShrinking);
     const isTitleRef = useRef<boolean>(isTitleMenu);
     const accentColorRef = useRef<string>(accentColor);
+    const ambienceThemeRef = useRef<AnswerColorKey>(ambienceTheme);
     const diveDirectionRef = useRef<DiveDirection>(diveDirection);
     const hideRulerRef = useRef<boolean>(hideRuler);
 
@@ -138,6 +153,10 @@ export const QuantumCanvas: React.FC<QuantumCanvasProps> = React.memo(
     useEffect(() => {
       accentColorRef.current = accentColor;
     }, [accentColor]);
+
+    useEffect(() => {
+      ambienceThemeRef.current = ambienceTheme;
+    }, [ambienceTheme]);
 
     useEffect(() => {
       diveDirectionRef.current = diveDirection;
@@ -172,7 +191,7 @@ export const QuantumCanvas: React.FC<QuantumCanvasProps> = React.memo(
       resize();
       window.addEventListener('resize', resize);
 
-      const particles: QuantumParticle[] = Array.from({ length: 85 }, () => {
+      const particles: QuantumParticle[] = Array.from({ length: 85 }, (_, idx) => {
         const isWave = Math.random() < 0.45;
         return {
           angle: Math.random() * Math.PI * 2,
@@ -182,7 +201,7 @@ export const QuantumCanvas: React.FC<QuantumCanvasProps> = React.memo(
           alpha: 0.26 + Math.random() * 0.54,
           wavePhase: Math.random() * Math.PI * 2,
           isWave,
-          hue: Math.random() < 0.56 ? 194 : Math.random() < 0.78 ? 332 : 46,
+          hue: (idx * 37) % 360,
           xNorm: Math.random(),
           yNorm: Math.random(),
           vy: 0.015 + Math.random() * 0.035,
@@ -207,12 +226,17 @@ export const QuantumCanvas: React.FC<QuantumCanvasProps> = React.memo(
         }
 
         const inTitle = isTitleRef.current;
+        const theme = getAnswerThemeByKey(inTitle ? 'default' : ambienceThemeRef.current);
+        const isRainbow = !inTitle && theme.isRainbow;
+        const isCustomAmbience = !inTitle && theme.key !== 'default';
+        const rainbowHue = prefersReducedMotion ? 310 : (now * 0.09) % 360;
+        const [tr, tg, tb] = theme.rgb;
+
         const cx = snap(width * 0.5, PIXEL);
         const cy = snap(isShrinkingRef.current ? height * 0.26 : height * 0.5, PIXEL);
         const maxRadius = Math.hypot(width, height) * 0.72;
 
-        // 1. Dark Quantum Void Full-Screen Background (#050814 -> #0B1124)
-        const { inner, outer } = getQuantumColors(inTitle ? 0 : currentExp);
+        // 1. Dark Quantum Void Full-Screen Background with Answer-Score Ambience
         if (inTitle) {
           const bgGrad = ctx.createLinearGradient(0, 0, 0, height);
           bgGrad.addColorStop(0, '#050814');
@@ -222,23 +246,42 @@ export const QuantumCanvas: React.FC<QuantumCanvasProps> = React.memo(
           ctx.fillRect(0, 0, width, height);
         } else {
           const bgGrad = ctx.createRadialGradient(cx, cy, 12, cx, cy, maxRadius * 1.1);
-          bgGrad.addColorStop(0, inner);
-          bgGrad.addColorStop(1, outer);
+          if (isRainbow) {
+            bgGrad.addColorStop(0, `hsl(${rainbowHue}, 62%, 15%)`);
+            bgGrad.addColorStop(0.5, `hsl(${(rainbowHue + 90) % 360}, 55%, 9%)`);
+            bgGrad.addColorStop(1, `hsl(${(rainbowHue + 180) % 360}, 55%, 4%)`);
+          } else if (isCustomAmbience) {
+            const { innerRgb, outerRgb } = getQuantumColors(currentExp);
+            bgGrad.addColorStop(0, lerpColor(innerRgb, theme.voidInner, 0.85));
+            bgGrad.addColorStop(1, lerpColor(outerRgb, theme.voidOuter, 0.85));
+          } else {
+            const { innerRgb, outerRgb } = getQuantumColors(currentExp);
+            bgGrad.addColorStop(0, `rgb(${innerRgb[0]}, ${innerRgb[1]}, ${innerRgb[2]})`);
+            bgGrad.addColorStop(1, `rgb(${outerRgb[0]}, ${outerRgb[1]}, ${outerRgb[2]})`);
+          }
           ctx.fillStyle = bgGrad;
           ctx.fillRect(0, 0, width, height);
         }
 
-        // 2. Subtle Quantum Blueprint / Coordinate Grid
+        // 2. Subtle Quantum Blueprint / Coordinate Grid tinted by Ambience
         ctx.save();
         const gridStep = 48;
-        ctx.fillStyle = 'rgba(56, 189, 248, 0.045)';
+        ctx.fillStyle = isRainbow
+          ? `hsla(${rainbowHue}, 85%, 65%, 0.06)`
+          : isCustomAmbience
+          ? `rgba(${tr}, ${tg}, ${tb}, 0.065)`
+          : 'rgba(56, 189, 248, 0.045)';
         for (let x = 0; x < width; x += gridStep) {
           ctx.fillRect(x, 0, 1, height);
         }
         for (let y = 0; y < height; y += gridStep) {
           ctx.fillRect(0, y, width, 1);
         }
-        ctx.fillStyle = 'rgba(56, 189, 248, 0.14)';
+        ctx.fillStyle = isRainbow
+          ? `hsla(${(rainbowHue + 45) % 360}, 90%, 68%, 0.18)`
+          : isCustomAmbience
+          ? `rgba(${tr}, ${tg}, ${tb}, 0.18)`
+          : 'rgba(56, 189, 248, 0.14)';
         for (let x = 0; x < width; x += gridStep * 4) {
           for (let y = 0; y < height; y += gridStep * 4) {
             ctx.fillRect(x - 3, y, 7, 1);
@@ -362,8 +405,9 @@ export const QuantumCanvas: React.FC<QuantumCanvasProps> = React.memo(
             }
             const px = snap(p.xNorm * width + Math.sin(p.wavePhase) * 6, p.blockSize);
             const py = snap(p.yNorm * height, p.blockSize);
+            const titleHue = p.hue % 3 === 0 ? 194 : p.hue % 3 === 1 ? 332 : 46;
             ctx.fillStyle = p.isWave
-              ? `hsla(${p.hue}, 95%, 72%, ${p.alpha * 0.75})`
+              ? `hsla(${titleHue}, 95%, 72%, ${p.alpha * 0.75})`
               : `rgba(186, 230, 253, ${p.alpha * 0.55})`;
             ctx.fillRect(px, py, p.blockSize, p.blockSize);
           }
@@ -383,14 +427,17 @@ export const QuantumCanvas: React.FC<QuantumCanvasProps> = React.memo(
             const isMajor = e % 3 === 0 || e === 13 || e === 14;
             const fadeIn = Math.min(1, (ringRadius - 20) / 55);
             const fadeOut = Math.max(0, 1 - ringRadius / (maxRadius * 1.08));
-            const alpha = fadeIn * fadeOut * (isMajor ? 0.54 : 0.22);
+            const alpha = fadeIn * fadeOut * (isMajor ? 0.58 : 0.28);
 
-            const ringColor =
-              e >= 13
-                ? `rgba(250, 204, 21, ${Math.min(0.85, alpha * 1.6)})`
-                : isMajor
-                ? `rgba(56, 189, 248, ${alpha})`
-                : `rgba(244, 114, 182, ${alpha * 0.85})`;
+            const ringColor = isRainbow
+              ? `hsla(${(rainbowHue + e * 44) % 360}, 92%, 65%, ${Math.min(0.85, alpha * 1.35)})`
+              : isCustomAmbience
+              ? `rgba(${tr}, ${tg}, ${tb}, ${isMajor ? Math.min(0.82, alpha * 1.25) : alpha * 0.8})`
+              : e >= 13
+              ? `rgba(250, 204, 21, ${Math.min(0.85, alpha * 1.6)})`
+              : isMajor
+              ? `rgba(56, 189, 248, ${alpha})`
+              : `rgba(244, 114, 182, ${alpha * 0.85})`;
 
             drawPixelRing(ctx, cx, cy, ringRadius, isMajor ? 3 : 2, ringColor);
 
@@ -399,10 +446,13 @@ export const QuantumCanvas: React.FC<QuantumCanvasProps> = React.memo(
               const lx = snap(cx + Math.cos(labelAngle) * (ringRadius + 8), 2);
               const ly = snap(cy + Math.sin(labelAngle) * (ringRadius + 8), 2);
               const labelText = formatMetricTick(e);
-              ctx.fillStyle =
-                e >= 13
-                  ? `rgba(253, 224, 71, ${Math.min(0.95, alpha * 2)})`
-                  : `rgba(125, 211, 252, ${Math.min(0.85, alpha * 1.9)})`;
+              ctx.fillStyle = isRainbow
+                ? `hsla(${(rainbowHue + e * 44) % 360}, 95%, 74%, ${Math.min(0.95, alpha * 1.8)})`
+                : isCustomAmbience
+                ? `rgba(${tr}, ${tg}, ${tb}, ${Math.min(0.9, alpha * 1.8)})`
+                : e >= 13
+                ? `rgba(253, 224, 71, ${Math.min(0.95, alpha * 2)})`
+                : `rgba(125, 211, 252, ${Math.min(0.85, alpha * 1.9)})`;
               ctx.fillText(labelText, lx, ly);
             }
           }
@@ -431,9 +481,19 @@ export const QuantumCanvas: React.FC<QuantumCanvasProps> = React.memo(
             const py = snap(rawY, p.blockSize);
             const proximityAlpha = Math.min(1, p.distNorm * 3.5) * p.alpha;
 
-            const baseColor = p.isWave
-              ? `hsla(${p.hue}, 95%, 72%, ${proximityAlpha})`
-              : `rgba(186, 230, 253, ${proximityAlpha * 0.8})`;
+            let baseColor: string;
+            if (isRainbow) {
+              baseColor = `hsla(${(p.hue + rainbowHue) % 360}, 95%, 68%, ${proximityAlpha})`;
+            } else if (isCustomAmbience) {
+              baseColor = p.isWave
+                ? `rgba(${tr}, ${tg}, ${tb}, ${proximityAlpha})`
+                : `rgba(${Math.min(255, tr + 55)}, ${Math.min(255, tg + 55)}, ${Math.min(255, tb + 55)}, ${proximityAlpha * 0.8})`;
+            } else {
+              const defHue = p.hue % 3 === 0 ? 194 : p.hue % 3 === 1 ? 332 : 46;
+              baseColor = p.isWave
+                ? `hsla(${defHue}, 95%, 72%, ${proximityAlpha})`
+                : `rgba(186, 230, 253, ${proximityAlpha * 0.8})`;
+            }
 
             if (streakSteps > 1) {
               ctx.fillStyle = baseColor;
@@ -450,16 +510,26 @@ export const QuantumCanvas: React.FC<QuantumCanvasProps> = React.memo(
 
           // Pixel-Art Quantum Nano-Probe plunging through Portal Rings during SHRINKING (hidden during full-screen DIVING)
           if (isShrinkingRef.current && diveDirectionRef.current === 'idle') {
-            const coreColor = accentColorRef.current;
+            const coreColor = isRainbow
+              ? `hsl(${rainbowHue}, 95%, 64%)`
+              : isCustomAmbience
+              ? theme.primary
+              : accentColorRef.current;
+            const trailRgba = isRainbow
+              ? `hsla(${(rainbowHue + 60) % 360}, 95%, 64%, 0.55)`
+              : `rgba(${tr}, ${tg}, ${tb}, 0.55)`;
             const t = prefersReducedMotion ? 0 : now * 0.003;
             const pUnit = 4;
 
             ctx.save();
-            ctx.fillStyle = `${coreColor}88`;
-            for (let tr = 1; tr <= 5; tr++) {
-              const w = Math.max(4, 16 - tr * 2);
-              const jitter = prefersReducedMotion ? 0 : snap(Math.sin(t * 8 + tr) * 4, pUnit);
-              ctx.fillRect(cx - w / 2 + jitter, cy - 14 - tr * 8, w, 4);
+            ctx.fillStyle = trailRgba;
+            for (let trIdx = 1; trIdx <= 5; trIdx++) {
+              const w = Math.max(4, 16 - trIdx * 2);
+              const jitter = prefersReducedMotion ? 0 : snap(Math.sin(t * 8 + trIdx) * 4, pUnit);
+              if (isRainbow) {
+                ctx.fillStyle = `hsla(${(rainbowHue + trIdx * 45) % 360}, 95%, 64%, 0.65)`;
+              }
+              ctx.fillRect(cx - w / 2 + jitter, cy - 14 - trIdx * 8, w, 4);
             }
 
             for (let ring = 0; ring < 2; ring++) {
@@ -473,7 +543,11 @@ export const QuantumCanvas: React.FC<QuantumCanvasProps> = React.memo(
                 const ly = Math.sin(a) * ry;
                 const wx = cx + lx * Math.cos(rot) - ly * Math.sin(rot);
                 const wy = cy + lx * Math.sin(rot) + ly * Math.cos(rot);
-                ctx.fillStyle = dot % 3 === 0 ? coreColor : 'rgba(186, 230, 253, 0.42)';
+                ctx.fillStyle = isRainbow
+                  ? `hsl(${(rainbowHue + dot * 20) % 360}, 95%, 68%)`
+                  : dot % 3 === 0
+                  ? coreColor
+                  : `rgba(${tr}, ${tg}, ${tb}, 0.45)`;
                 ctx.fillRect(snap(wx, pUnit), snap(wy, pUnit), pUnit, pUnit);
               }
 
@@ -490,7 +564,9 @@ export const QuantumCanvas: React.FC<QuantumCanvasProps> = React.memo(
             ctx.fillRect(cx - 12, cy - 12, 24, 24);
             ctx.fillStyle = '#FFFFFF';
             ctx.fillRect(cx - 6, cy - 6, 12, 12);
-            ctx.fillStyle = '#F472B6';
+            ctx.fillStyle = isRainbow
+              ? `hsl(${(rainbowHue + 180) % 360}, 95%, 65%)`
+              : theme.light;
             ctx.fillRect(cx - 2, cy - 2, 4, 4);
             ctx.restore();
           }
@@ -529,7 +605,11 @@ export const QuantumCanvas: React.FC<QuantumCanvasProps> = React.memo(
           for (const m of milestones) {
             if (m.orders > maxRulerExp) continue;
             const ty = snap(rulerTop + (rulerH * m.orders) / maxRulerExp, 2);
-            ctx.fillStyle = 'rgba(56, 189, 248, 0.5)';
+            ctx.fillStyle = isRainbow
+              ? `hsla(${(rainbowHue + m.orders * 25) % 360}, 90%, 65%, 0.65)`
+              : isCustomAmbience
+              ? `rgba(${tr}, ${tg}, ${tb}, 0.55)`
+              : 'rgba(56, 189, 248, 0.5)';
             ctx.fillRect(rulerX - 10, ty, 10, 2);
 
             if (ty - lastLabelY >= 14) {
@@ -543,7 +623,13 @@ export const QuantumCanvas: React.FC<QuantumCanvasProps> = React.memo(
           // Active scale marker on ruler
           const activePct = inTitle ? 0 : Math.min(1, Math.max(0, currentExp / maxRulerExp));
           const activeY = snap(rulerTop + rulerH * activePct, 2);
-          ctx.fillStyle = inTitle ? '#38BDF8' : accentColorRef.current;
+          ctx.fillStyle = inTitle
+            ? '#38BDF8'
+            : isRainbow
+            ? `hsl(${rainbowHue}, 95%, 64%)`
+            : isCustomAmbience
+            ? theme.primary
+            : accentColorRef.current;
           ctx.fillRect(rulerX - 12, activeY - 2, 14, 4);
           ctx.restore();
         }

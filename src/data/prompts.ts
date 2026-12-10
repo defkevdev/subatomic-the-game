@@ -6,6 +6,10 @@ import { ANIME_MUSIC_ART_PROMPTS } from './promptsAnimeMusicArt';
 import { CREATORS_PSYCHOLOGY_PROMPTS } from './promptsCreatorsPsychology';
 import { POKER_GAMBLING_PROMPTS } from './promptsPokerGambling';
 import { CUSTOM_PACK_PROMPTS } from './promptsCustomPack';
+import { EXPANSION_ANIME_GAMES_MOVIES } from './promptsExpansionAnimeGamesMovies';
+import { EXPANSION_MUSIC_ART_CREATORS } from './promptsExpansionMusicArtCreators';
+import { EXPANSION_WORLD_KNOWLEDGE } from './promptsExpansionWorldKnowledge';
+import { EXPANSION_SOCIETY_MIND_GAMBLING } from './promptsExpansionSocietyMindGambling';
 import { THAI_ALIASES } from './thaiAliases';
 import { AnswerEntry, PromptCategory, RarityTier, TriviaPrompt } from '../types/game';
 import {
@@ -24,6 +28,10 @@ const RAW_PROMPTS: TriviaPrompt[] = [
   ...CREATORS_PSYCHOLOGY_PROMPTS,
   ...POKER_GAMBLING_PROMPTS,
   ...CUSTOM_PACK_PROMPTS,
+  ...EXPANSION_ANIME_GAMES_MOVIES,
+  ...EXPANSION_MUSIC_ART_CREATORS,
+  ...EXPANSION_WORLD_KNOWLEDGE,
+  ...EXPANSION_SOCIETY_MIND_GAMBLING,
 ];
 
 export const ALL_PROMPTS: TriviaPrompt[] = RAW_PROMPTS.map((prompt) => ({
@@ -198,11 +206,36 @@ export interface StrictPromptSelection {
   updatedSeenIds: string[];
 }
 
+function popPromptFromBucket(
+  bucket: TriviaPrompt[],
+  pickedCategories: Set<string>,
+  preferCategoryDiversity: boolean
+): TriviaPrompt | undefined {
+  if (bucket.length === 0) return undefined;
+  if (preferCategoryDiversity) {
+    const diverseIdx = bucket.findIndex((p) => !pickedCategories.has(p.category));
+    if (diverseIdx !== -1) {
+      const [picked] = bucket.splice(diverseIdx, 1);
+      pickedCategories.add(picked.category);
+      return picked;
+    }
+  }
+  const picked = bucket.pop();
+  if (picked) {
+    pickedCategories.add(picked.category);
+  }
+  return picked;
+}
+
 /**
  * Distributes unseen prompts across available depth tiers and sorts them
  * to form a realistic macro-to-micro scale progression (km -> m -> cm -> mm -> µm -> nm -> subatomic).
  */
-function pickPromptsWithScaleProgression(unseenPool: TriviaPrompt[], count: number): TriviaPrompt[] {
+function pickPromptsWithScaleProgression(
+  unseenPool: TriviaPrompt[],
+  count: number,
+  preferCategoryDiversity = false
+): TriviaPrompt[] {
   if (unseenPool.length <= count) {
     return sortPromptsByScaleProgression(unseenPool);
   }
@@ -229,11 +262,12 @@ function pickPromptsWithScaleProgression(unseenPool: TriviaPrompt[], count: numb
   const distinctDepths = [0, 1, 2, 3, 4, 5, 6].filter((d) => byDepth[d].length > 0);
   const selected: TriviaPrompt[] = [];
   const selectedIds = new Set<string>();
+  const pickedCategories = new Set<string>();
 
   // If count is 7 and we have prompts across all 7 depths, take exactly one from each
   if (count === 7 && distinctDepths.length >= 7) {
     for (let d = 0; d <= 6; d++) {
-      const p = byDepth[d].pop();
+      const p = popPromptFromBucket(byDepth[d], pickedCategories, preferCategoryDiversity);
       if (p) {
         selected.push(p);
         selectedIds.add(p.id);
@@ -246,8 +280,8 @@ function pickPromptsWithScaleProgression(unseenPool: TriviaPrompt[], count: numb
       let foundAny = false;
       for (let i = 0; i < distinctDepths.length && selected.length < count; i++) {
         const d = distinctDepths[(depthPointer + i) % distinctDepths.length];
-        if (byDepth[d].length > 0) {
-          const p = byDepth[d].pop()!;
+        const p = popPromptFromBucket(byDepth[d], pickedCategories, preferCategoryDiversity);
+        if (p) {
           selected.push(p);
           selectedIds.add(p.id);
           foundAny = true;
@@ -262,7 +296,9 @@ function pickPromptsWithScaleProgression(unseenPool: TriviaPrompt[], count: numb
   if (selected.length < count) {
     const remaining = shufflePrompts(unseenPool.filter((p) => !selectedIds.has(p.id)));
     while (selected.length < count && remaining.length > 0) {
-      selected.push(remaining.pop()!);
+      const next = remaining.pop()!;
+      selected.push(next);
+      selectedIds.add(next.id);
     }
   }
 
@@ -312,6 +348,7 @@ export function selectQuantumPromptsStrict(
     availableUnseen = [...categoryPool];
   }
 
+  const preferDiversity = category === 'all';
   const selectedPrompts: TriviaPrompt[] = [];
 
   // 2. If available unseen is less than requested count:
@@ -332,19 +369,19 @@ export function selectQuantumPromptsStrict(
     }
 
     const needed = count - selectedPrompts.length;
-    const extra = pickPromptsWithScaleProgression(freshPool, needed);
+    const extra = pickPromptsWithScaleProgression(freshPool, needed, preferDiversity);
     selectedPrompts.push(...extra);
   } else {
     // 3. Normal path: availableUnseen has enough questions
     if (count <= 7) {
-      const picked = pickPromptsWithScaleProgression(availableUnseen, count);
+      const picked = pickPromptsWithScaleProgression(availableUnseen, count, preferDiversity);
       selectedPrompts.push(...picked);
     } else {
-      // Endless mode: multi-wave generation in waves of 7
+      // Multi-wave generation in waves of 7
       const remainingUnseen = [...availableUnseen];
       while (selectedPrompts.length < count && remainingUnseen.length > 0) {
         const chunkSize = Math.min(7, count - selectedPrompts.length);
-        const wave = pickPromptsWithScaleProgression(remainingUnseen, chunkSize);
+        const wave = pickPromptsWithScaleProgression(remainingUnseen, chunkSize, preferDiversity);
         selectedPrompts.push(...wave);
         const waveIds = new Set(wave.map((p) => p.id));
         for (let i = remainingUnseen.length - 1; i >= 0; i--) {
@@ -359,8 +396,14 @@ export function selectQuantumPromptsStrict(
         poolResetTriggered = true;
         categoryReset = category;
         currentSeenIds = currentSeenIds.filter((id) => !categoryIds.has(id));
+        const pickedIds = new Set(selectedPrompts.map((p) => p.id));
+        const freshPool = categoryPool.filter((p) => !pickedIds.has(p.id));
         const needed = count - selectedPrompts.length;
-        const extra = pickPromptsWithScaleProgression(categoryPool, needed);
+        const extra = pickPromptsWithScaleProgression(
+          freshPool.length > 0 ? freshPool : categoryPool,
+          needed,
+          preferDiversity
+        );
         selectedPrompts.push(...extra);
       }
     }

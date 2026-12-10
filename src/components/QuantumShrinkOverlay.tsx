@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowRight, Minimize2, Zap } from 'lucide-react';
 import { getDeepestSampleAnswer, TIER_META } from '../data/prompts';
 import { Language, RoundResult } from '../types/game';
+import { getAnswerVisualTheme } from '../utils/answerTheme';
 import {
   formatMetricTick,
   formatOrdersDelta,
@@ -50,6 +51,7 @@ export const QuantumShrinkOverlay: React.FC<QuantumShrinkOverlayProps> = ({
   const endZone = getQuantumZone(endExponent);
   const isRecoil = endExponent < startExponent;
   const crossedNewZone = endZone.unitTag !== startZone.unitTag && endExponent > startExponent;
+  const theme = getAnswerVisualTheme(result.tier, isRecoil);
 
   // ScaleDiveOverlay already played the full 1.1s vertical dive animation, so settle swiftly here
   const animDurationMs = isRecoil ? 360 : result.ordersShrunk > 0 ? 380 : 320;
@@ -112,10 +114,18 @@ export const QuantumShrinkOverlay: React.FC<QuantumShrinkOverlayProps> = ({
         className={`w-full max-w-xl bg-[#071122]/94 border-2 p-6 sm:p-7 space-y-5 ${
           isRecoil
             ? 'border-[#EF4444] shadow-[0_0_24px_rgba(239,68,68,0.35),4px_4px_0_rgba(2,6,23,0.9)]'
-            : hasStreak
-            ? 'border-[#FACC15] pixel-streak-glow'
-            : 'border-[#38BDF8] pixel-cta-glow'
+            : theme.isRainbow
+            ? 'pixel-rainbow-glow'
+            : ''
         }`}
+        style={
+          isRecoil || theme.isRainbow
+            ? undefined
+            : {
+                borderColor: theme.primary,
+                boxShadow: `0 0 24px ${theme.glowRgba}, 4px 4px 0 rgba(2, 6, 23, 0.9)`,
+              }
+        }
       >
         {/* Top Answer + Tier */}
         <div className="flex flex-wrap items-start justify-between gap-3">
@@ -188,8 +198,14 @@ export const QuantumShrinkOverlay: React.FC<QuantumShrinkOverlayProps> = ({
 
             <div className="flex flex-wrap items-center gap-2.5">
               <span
-                className="inline-flex items-center gap-1.5 font-pixel text-sm font-bold"
-                style={{ color: isRecoil ? '#F87171' : hasStreak ? '#FACC15' : meta.color }}
+                className={`inline-flex items-center gap-1.5 font-pixel text-sm font-bold ${
+                  theme.isRainbow && !isRecoil ? 'animate-rainbow-text' : ''
+                }`}
+                style={
+                  theme.isRainbow && !isRecoil
+                    ? undefined
+                    : { color: isRecoil ? '#F87171' : theme.primary }
+                }
               >
                 <Minimize2
                   className="w-4 h-4 transition-transform"
@@ -231,8 +247,11 @@ export const QuantumShrinkOverlay: React.FC<QuantumShrinkOverlayProps> = ({
               ))}
 
               <div
-                className="absolute top-0 left-0 right-0 bg-cyan-500/40"
-                style={{ height: `${Math.min(startPct, currentPct)}%` }}
+                className="absolute top-0 left-0 right-0"
+                style={{
+                  height: `${Math.min(startPct, currentPct)}%`,
+                  backgroundColor: `rgba(${theme.rgb[0]}, ${theme.rgb[1]}, ${theme.rgb[2]}, 0.35)`,
+                }}
               />
 
               <div
@@ -240,7 +259,12 @@ export const QuantumShrinkOverlay: React.FC<QuantumShrinkOverlayProps> = ({
                 style={{
                   top: `${Math.min(startPct, currentPct)}%`,
                   height: `${Math.abs(currentPct - startPct)}%`,
-                  backgroundColor: isRecoil ? '#EF4444' : hasStreak ? '#FACC15' : meta.color,
+                  background:
+                    theme.isRainbow && !isRecoil
+                      ? 'linear-gradient(to bottom, #EF4444, #F97316, #FACC15, #22C55E, #38BDF8, #A855F7, #EC4899)'
+                      : isRecoil
+                      ? '#EF4444'
+                      : theme.primary,
                 }}
               />
 

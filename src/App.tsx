@@ -47,6 +47,7 @@ import {
   TriviaPrompt,
 } from './types/game';
 import { matchAnswerWithCorrection } from './utils/matcher';
+import { getAnswerVisualTheme } from './utils/answerTheme';
 import { getQuantumRank } from './utils/quantumRank';
 import { formatQuantumScale } from './utils/quantumScale';
 import {
@@ -225,7 +226,8 @@ export default function App() {
       const effectiveSeen = appendSeenIdsOrdered(baseSeenIds, activeShownIds);
 
       // 2. Strict non-repeating sampling with realistic scale progression (km -> m -> cm -> mm -> µm -> nm -> subatomic)
-      const count = activeMode === 'classic' ? CLASSIC_COUNT : 35;
+      // Always draw 7 prompts per wave (1 full scale progression) so Endless mode never exhausts a category upfront
+      const count = CLASSIC_COUNT;
       const selection = selectQuantumPromptsStrict(activeCat, count, effectiveSeen);
 
       // 3. If pool reached 100% completion in this category, notify & reset this category's seen IDs
@@ -549,12 +551,11 @@ export default function App() {
 
   const currentPrompt = promptQueue[promptIndex];
   const latestResult = results[results.length - 1] ?? null;
-  const latestAccent =
+  const latestTheme = getAnswerVisualTheme(
+    latestResult?.tier,
     diveDirection === 'recoil_up'
-      ? '#EF4444'
-      : latestResult
-      ? TIER_META[latestResult.tier].color
-      : '#22D3EE';
+  );
+  const latestAccent = latestTheme.primary;
 
   const handleDiveComplete = useCallback(() => {
     if (gameState !== 'DIVING' || diveHandledRef.current) return;
@@ -579,14 +580,17 @@ export default function App() {
 
     const nextIdx = promptIndex + 1;
     let nextQueue = promptQueue;
-    // Replenish queue seamlessly in Quantum Foam Survival without repeating recent prompts
-    if (mode === 'endless' && nextIdx >= promptQueue.length - 3) {
+    const currentBaseSeen = researcherProfile
+      ? researcherProfile.seenPromptIds
+      : stats.seenPromptIds;
+    let latestSeenIds = currentBaseSeen;
+    let seenModified = false;
+
+    // Replenish queue seamlessly in Quantum Foam Survival in 7-prompt waves without repeating recent prompts
+    if (mode === 'endless' && nextIdx >= promptQueue.length - 2) {
       const usedIds = promptQueue.map((p) => p.id);
-      const baseSeenIds = researcherProfile
-        ? researcherProfile.seenPromptIds
-        : stats.seenPromptIds;
-      const effectiveSeen = appendSeenIdsOrdered(baseSeenIds, usedIds);
-      const replenishment = selectQuantumPromptsStrict(category, 21, effectiveSeen);
+      const effectiveSeen = appendSeenIdsOrdered(latestSeenIds, usedIds);
+      const replenishment = selectQuantumPromptsStrict(category, CLASSIC_COUNT, effectiveSeen);
       if (replenishment.poolResetTriggered) {
         const msg =
           language === 'th'
@@ -595,33 +599,26 @@ export default function App() {
         setPoolResetNotice({ message: msg, key: Date.now() });
         soundEngine.playStreakActivate(2);
       }
-      setStats((prev) => setCustomSeenPrompts(prev, replenishment.updatedSeenIds));
-      if (researcherProfile) {
-        setResearcherProfile((prev) =>
-          prev ? { ...prev, seenPromptIds: replenishment.updatedSeenIds } : null
-        );
-        void updateCloudSeenPrompts(researcherProfile.uid, replenishment.updatedSeenIds).catch(
-          (err) => {
-            console.error('Cloud seen prompts update error:', err);
-          }
-        );
-      }
-      nextQueue = [...promptQueue, ...replenishment.prompts];
+      const upcomingIds = new Set(promptQueue.slice(nextIdx).map((p) => p.id));
+      const uniqueReplenishment = replenishment.prompts.filter((p) => !upcomingIds.has(p.id));
+      latestSeenIds = replenishment.updatedSeenIds;
+      seenModified = true;
+      nextQueue = [...promptQueue, ...uniqueReplenishment];
       setPromptQueue(nextQueue);
     }
 
     const nextPrompt = nextQueue[nextIdx];
-    if (nextPrompt) {
-      const currentBaseSeen = researcherProfile
-        ? researcherProfile.seenPromptIds
-        : stats.seenPromptIds;
-      const nextSeen = appendSeenIdsOrdered(currentBaseSeen, [nextPrompt.id]);
-      setStats((prev) => setCustomSeenPrompts(prev, nextSeen));
+    const finalSeenIds = nextPrompt
+      ? appendSeenIdsOrdered(latestSeenIds, [nextPrompt.id])
+      : latestSeenIds;
+
+    if (seenModified || nextPrompt) {
+      setStats((prev) => setCustomSeenPrompts(prev, finalSeenIds));
       if (researcherProfile) {
         setResearcherProfile((prev) =>
-          prev ? { ...prev, seenPromptIds: nextSeen } : null
+          prev ? { ...prev, seenPromptIds: finalSeenIds } : null
         );
-        void updateCloudSeenPrompts(researcherProfile.uid, nextSeen).catch((err) => {
+        void updateCloudSeenPrompts(researcherProfile.uid, finalSeenIds).catch((err) => {
           console.error('Cloud seen prompts update error:', err);
         });
       }
@@ -659,6 +656,7 @@ export default function App() {
         isShrinking={gameState === 'SHRINKING' || gameState === 'DIVING'}
         isTitleMenu={gameState === 'TITLE_MENU'}
         accentColor={latestAccent}
+        ambienceTheme={latestTheme.key}
         diveDirection={diveDirection}
         hideRuler={gameState === 'DIVING'}
       />
