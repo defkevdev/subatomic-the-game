@@ -143,3 +143,40 @@ export function savePrefs(prefs: UserPrefs) {
     // ignore
   }
 }
+
+const LOOK_KEY_PREFIX = 'subatomic_researcher_look_v1_';
+
+export interface StoredResearcherLook {
+  avatarId: string;
+  frameId: string;
+}
+
+export function saveLocalResearcherLook(
+  uid: string,
+  avatarId: string,
+  frameId: string
+): void {
+  try {
+    localStorage.setItem(
+      `${LOOK_KEY_PREFIX}${uid}`,
+      JSON.stringify({ avatarId, frameId })
+    );
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+export function loadLocalResearcherLook(uid: string): StoredResearcherLook | null {
+  try {
+    const raw = localStorage.getItem(`${LOOK_KEY_PREFIX}${uid}`);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<StoredResearcherLook>;
+    if (typeof parsed.avatarId === 'string' && typeof parsed.frameId === 'string') {
+      return { avatarId: parsed.avatarId, frameId: parsed.frameId };
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+

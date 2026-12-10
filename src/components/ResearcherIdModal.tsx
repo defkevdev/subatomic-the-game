@@ -3,11 +3,14 @@ import {
   Check,
   Download,
   Edit3,
+  Frame,
   Lock,
   LogOut,
+  Palette,
   Sparkles,
   Trophy,
   UserCheck,
+  Users,
   X,
 } from 'lucide-react';
 import { ALL_PROMPTS, CATEGORIES } from '../data/prompts';
@@ -48,7 +51,8 @@ interface ResearcherIdModalProps {
   onClose: () => void;
 }
 
-type ModalTab = 'overview' | 'vault' | 'customize';
+type ProfileMainTab = 'overview' | 'vault';
+type CustomizerTab = 'avatars' | 'frames';
 
 export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
   language,
@@ -58,14 +62,17 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
   onClose,
 }) => {
   const th = language === 'th';
-  const [activeTab, setActiveTab] = useState<ModalTab>('overview');
+  const [activeTab, setActiveTab] = useState<ProfileMainTab>('overview');
+
+  // Dedicated Avatar & Frame Customizer Dialog State
+  const [customizerOpen, setCustomizerOpen] = useState(false);
+  const [customizerTab, setCustomizerTab] = useState<CustomizerTab>('avatars');
+  const [draftAvatar, setDraftAvatar] = useState<PixelAvatarId>(profile.selectedAvatar);
+  const [draftFrame, setDraftFrame] = useState<PixelFrameId>(profile.selectedFrame);
 
   // Editable Profile State
   const [editingName, setEditingName] = useState(false);
   const [nameInput, setNameInput] = useState(profile.displayName);
-  const [draftAvatar, setDraftAvatar] = useState<PixelAvatarId>(profile.selectedAvatar);
-  const [draftFrame, setDraftFrame] = useState<PixelFrameId>(profile.selectedFrame);
-  const [draftTitle, setDraftTitle] = useState<ResearcherTitleId>(profile.equippedTitle);
   const [saving, setSaving] = useState(false);
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
   const [downloadingPng, setDownloadingPng] = useState(false);
@@ -79,16 +86,31 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
   );
   const bestScaleFmt = formatQuantumScale(bestExponent);
 
-  const persistCustomization = async (overrides?: {
-    displayName?: string;
-    selectedAvatar?: PixelAvatarId;
-    selectedFrame?: PixelFrameId;
-    equippedTitle?: ResearcherTitleId;
-  }) => {
-    const nextName = (overrides?.displayName ?? nameInput).trim() || profile.displayName;
-    const nextAvatar = overrides?.selectedAvatar ?? draftAvatar;
-    const nextFrame = overrides?.selectedFrame ?? draftFrame;
-    const nextTitle = overrides?.equippedTitle ?? draftTitle;
+  const activeDraftAvatarMeta =
+    PIXEL_AVATARS.find((a) => a.id === draftAvatar) ?? PIXEL_AVATARS[0];
+  const activeDraftFrameMeta =
+    PIXEL_FRAMES.find((f) => f.id === draftFrame) ?? PIXEL_FRAMES[0];
+
+  const openCustomizer = (initialTab: CustomizerTab = 'avatars') => {
+    setDraftAvatar(profile.selectedAvatar);
+    setDraftFrame(profile.selectedFrame);
+    setCustomizerTab(initialTab);
+    setCustomizerOpen(true);
+  };
+
+  const persistCustomization = async (
+    overrides?: {
+      displayName?: string;
+      selectedAvatar?: PixelAvatarId;
+      selectedFrame?: PixelFrameId;
+      equippedTitle?: ResearcherTitleId;
+    },
+    closeCustomizerOnSuccess = false
+  ) => {
+    const nextName = (overrides?.displayName ?? profile.displayName).trim() || profile.displayName;
+    const nextAvatar = overrides?.selectedAvatar ?? profile.selectedAvatar;
+    const nextFrame = overrides?.selectedFrame ?? profile.selectedFrame;
+    const nextTitle = overrides?.equippedTitle ?? profile.equippedTitle;
 
     setSaving(true);
     setSaveMessage(null);
@@ -107,9 +129,12 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
         equippedTitle: nextTitle,
       });
       setEditingName(false);
+      if (closeCustomizerOnSuccess) {
+        setCustomizerOpen(false);
+      }
       soundEngine.playTierSound('rare');
-      setSaveMessage(th ? 'บันทึกข้อมูลลง Cloud แล้ว ✓' : 'Saved to Cloud ✓');
-      window.setTimeout(() => setSaveMessage(null), 2500);
+      setSaveMessage(th ? 'บันทึกการเปลี่ยนแปลงแล้ว ✓' : 'Changes saved ✓');
+      window.setTimeout(() => setSaveMessage(null), 2600);
     } catch {
       setSaveMessage(th ? 'บันทึกไม่สำเร็จ กรุณาลองใหม่' : 'Save failed, please retry.');
     } finally {
@@ -148,10 +173,7 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
     })
     .sort((a, b) => b.totalPoints - a.totalPoints);
 
-  const maxCategoryPoints = Math.max(
-    100,
-    ...masteryEntries.map((m) => m.totalPoints)
-  );
+  const maxCategoryPoints = Math.max(100, ...masteryEntries.map((m) => m.totalPoints));
 
   return (
     <div
@@ -159,6 +181,7 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
       aria-modal="true"
       className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/90 backdrop-blur-xs px-3 sm:px-4 py-4"
     >
+      {/* Main Researcher ID Card Dialog */}
       <div
         className="w-full max-w-3xl bg-[#071122] border-2 p-4 sm:p-6 pixel-cta-glow flex flex-col gap-4 max-h-[93dvh] font-sans"
         style={{ borderColor: titleMeta.accentColor }}
@@ -199,18 +222,19 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
 
         {/* Hero Researcher Card Identity Strip */}
         <div className="flex flex-col sm:flex-row items-center sm:items-start gap-4 bg-[#0B172B]/85 border border-slate-700/80 p-4 shrink-0">
-          <div className="flex flex-col items-center gap-2 shrink-0">
+          <div className="flex flex-col items-center gap-2.5 shrink-0">
             <PixelFrame
-              frameId={activeTab === 'customize' ? draftFrame : profile.selectedFrame}
-              avatarId={activeTab === 'customize' ? draftAvatar : profile.selectedAvatar}
+              frameId={profile.selectedFrame}
+              avatarId={profile.selectedAvatar}
               sizeClass="w-24 h-24"
             />
             <button
               type="button"
-              onClick={() => setActiveTab('customize')}
-              className="text-[11px] font-medium text-[#38BDF8] hover:text-cyan-300 underline cursor-pointer"
+              onClick={() => openCustomizer('avatars')}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#0A1A34] hover:bg-[#13294D] border border-[#38BDF8]/80 text-[11px] font-semibold text-cyan-200 hover:text-white transition-colors whitespace-nowrap cursor-pointer shadow-[0_0_12px_rgba(56,189,248,0.2)]"
             >
-              {th ? 'เปลี่ยน Avatar / กรอบ' : 'Customize Look'}
+              <Palette className="w-3.5 h-3.5 text-[#38BDF8] shrink-0" />
+              <span>{th ? 'ปรับแต่ง Avatar / กรอบรูป' : 'Customize Avatar / Frame'}</span>
             </button>
           </div>
 
@@ -279,10 +303,7 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
                       type="button"
                       disabled={!unlocked || saving}
                       title={th ? t.unlockHintTh : t.unlockHintEn}
-                      onClick={() => {
-                        setDraftTitle(t.id);
-                        void persistCustomization({ equippedTitle: t.id });
-                      }}
+                      onClick={() => void persistCustomization({ equippedTitle: t.id })}
                       className={`px-2 py-0.5 border text-[10px] font-medium transition-colors ${
                         active
                           ? 'bg-cyan-500/20 border-[#38BDF8] text-white'
@@ -321,13 +342,13 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
           </div>
         </div>
 
-        {/* Sub-Tabs Navigation */}
+        {/* Main Card Tabs (Overview & Trophy Vault) */}
         <div className="flex flex-wrap items-center justify-between gap-2 shrink-0">
           <div className="inline-flex p-1 bg-[#0B172B] border border-slate-700/70 gap-1">
             <button
               type="button"
               onClick={() => setActiveTab('overview')}
-              className={`px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+              className={`px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                 activeTab === 'overview'
                   ? 'bg-[#38BDF8]/20 text-[#38BDF8] border border-[#38BDF8]/50'
                   : 'text-slate-400 hover:text-slate-200 border border-transparent'
@@ -338,7 +359,7 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
             <button
               type="button"
               onClick={() => setActiveTab('vault')}
-              className={`px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+              className={`px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                 activeTab === 'vault'
                   ? 'bg-[#38BDF8]/20 text-[#38BDF8] border border-[#38BDF8]/50'
                   : 'text-slate-400 hover:text-slate-200 border border-transparent'
@@ -348,17 +369,6 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
                 ? `ถ้วยรางวัล (${profile.unlockedRanks.length}/7) & คลังลึก`
                 : `Vault (${profile.unlockedRanks.length}/7)`}
             </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab('customize')}
-              className={`px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
-                activeTab === 'customize'
-                  ? 'bg-[#38BDF8]/20 text-[#38BDF8] border border-[#38BDF8]/50'
-                  : 'text-slate-400 hover:text-slate-200 border border-transparent'
-              }`}
-            >
-              {th ? 'ปรับแต่ง Avatar & กรอบ' : 'Avatars & Frames'}
-            </button>
           </div>
 
           {saveMessage && (
@@ -366,9 +376,9 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
           )}
         </div>
 
-        {/* Scrollable Tab Content */}
+        {/* Scrollable Main Content */}
         <div className="flex-1 min-h-[200px] overflow-y-auto pr-1 space-y-4">
-          {activeTab === 'overview' && (
+          {activeTab === 'overview' ? (
             <>
               {/* 4 Core Stat Cards */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
@@ -446,9 +456,7 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
                 </div>
               </div>
             </>
-          )}
-
-          {activeTab === 'vault' && (
+          ) : (
             <>
               {/* Trophy Vault */}
               <div className="space-y-2">
@@ -541,134 +549,6 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
               </div>
             </>
           )}
-
-          {activeTab === 'customize' && (
-            <div className="space-y-5">
-              {/* 10 Pixel Avatars */}
-              <div className="space-y-2">
-                <div className="text-xs font-semibold text-slate-200">
-                  {th
-                    ? 'เลือกอวาตาร์นักวิจัย (10 Pixel Avatars)'
-                    : 'Choose Researcher Avatar (10 Pixel Avatars)'}
-                </div>
-                <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
-                  {PIXEL_AVATARS.map((av) => {
-                    const unlocked = isAvatarUnlocked(av.id, profile);
-                    const selected = draftAvatar === av.id;
-                    return (
-                      <button
-                        key={av.id}
-                        type="button"
-                        disabled={!unlocked}
-                        title={unlocked ? (th ? av.descTh : av.descEn) : (th ? av.unlockHintTh : av.unlockHintEn)}
-                        onClick={() => setDraftAvatar(av.id)}
-                        className={`flex flex-col items-center p-2 border-2 text-center transition-colors ${
-                          selected
-                            ? 'bg-cyan-500/15 border-[#38BDF8]'
-                            : unlocked
-                            ? 'bg-[#0B172B] border-slate-700 hover:border-slate-500 cursor-pointer'
-                            : 'bg-[#050814] border-slate-800 opacity-55 cursor-not-allowed'
-                        }`}
-                      >
-                        <div className="relative">
-                          <PixelAvatar
-                            avatarId={av.id}
-                            className={`w-14 h-14 ${unlocked ? '' : 'grayscale opacity-40'}`}
-                          />
-                          {!unlocked && (
-                            <Lock className="w-4 h-4 text-amber-300 absolute inset-0 m-auto" />
-                          )}
-                        </div>
-                        <div className="text-[11px] font-bold text-white mt-1.5 truncate w-full">
-                          {av.code}
-                        </div>
-                        <div className="text-[10px] text-slate-400 truncate w-full">
-                          {unlocked
-                            ? th
-                              ? av.nameTh
-                              : av.nameEn
-                            : th
-                            ? av.unlockHintTh
-                            : av.unlockHintEn}
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* 10 Pixel Frames */}
-              <div className="space-y-2">
-                <div className="text-xs font-semibold text-slate-200">
-                  {th
-                    ? 'เลือกกรอบรูปโปรไฟล์ (10 Pixel Frames)'
-                    : 'Choose Profile Frame (10 Pixel Frames)'}
-                </div>
-                <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
-                  {PIXEL_FRAMES.map((fr) => {
-                    const unlocked = isFrameUnlocked(fr.id, profile);
-                    const selected = draftFrame === fr.id;
-                    return (
-                      <button
-                        key={fr.id}
-                        type="button"
-                        disabled={!unlocked}
-                        title={th ? fr.unlockHintTh : fr.unlockHintEn}
-                        onClick={() => setDraftFrame(fr.id)}
-                        className={`flex flex-col items-center p-2 border-2 text-center transition-colors ${
-                          selected
-                            ? 'bg-cyan-500/15 border-[#38BDF8]'
-                            : unlocked
-                            ? 'bg-[#0B172B] border-slate-700 hover:border-slate-500 cursor-pointer'
-                            : 'bg-[#050814] border-slate-800 opacity-55 cursor-not-allowed'
-                        }`}
-                      >
-                        <div className="relative">
-                          <PixelFrame
-                            frameId={fr.id}
-                            avatarId={draftAvatar}
-                            sizeClass={`w-14 h-14 ${unlocked ? '' : 'grayscale opacity-45'}`}
-                          />
-                          {!unlocked && (
-                            <Lock className="w-4 h-4 text-amber-300 absolute top-1 right-1 z-20" />
-                          )}
-                        </div>
-                        <div
-                          className="text-[11px] font-bold mt-1.5 truncate w-full"
-                          style={{ color: unlocked ? fr.accentColor : '#64748B' }}
-                        >
-                          {th ? fr.nameTh : fr.nameEn}
-                        </div>
-                        <div className="text-[10px] text-slate-400 truncate w-full">
-                          {th ? fr.unlockHintTh : fr.unlockHintEn}
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div className="flex justify-end pt-1">
-                <button
-                  type="button"
-                  disabled={saving}
-                  onClick={() => void persistCustomization()}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-cyan-500 to-purple-600 hover:from-cyan-400 hover:to-purple-500 disabled:opacity-50 border-2 border-cyan-300 text-white font-pixel font-bold text-xs cursor-pointer"
-                >
-                  <Check className="w-4 h-4" />
-                  <span>
-                    {saving
-                      ? th
-                        ? 'กำลังบันทึก...'
-                        : 'SAVING...'
-                      : th
-                      ? 'บันทึก Avatar & กรอบลง Cloud'
-                      : 'SAVE LOOK TO CLOUD'}
-                  </span>
-                </button>
-              </div>
-            </div>
-          )}
         </div>
 
         {/* Footer Action Bar */}
@@ -695,6 +575,252 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
           </button>
         </div>
       </div>
+
+      {/* Separate Dedicated Avatar & Frame Customizer Modal */}
+      {customizerOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/92 backdrop-blur-sm px-3 sm:px-4 py-4"
+        >
+          <div className="w-full max-w-2xl bg-[#071122] border-2 border-[#38BDF8] p-4 sm:p-6 pixel-cta-glow flex flex-col gap-4 max-h-[92dvh] font-sans">
+            {/* Customizer Header */}
+            <div className="flex items-center justify-between gap-3 pb-3 border-b border-slate-800 shrink-0">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <Palette className="w-5 h-5 text-[#38BDF8] shrink-0" />
+                <div className="min-w-0">
+                  <h4 className="font-pixel text-sm sm:text-base font-bold text-white truncate">
+                    {th ? 'ปรับแต่ง Avatar & กรอบรูป' : 'CUSTOMIZE AVATAR & FRAME'}
+                  </h4>
+                  <p className="text-xs text-slate-400">
+                    {th
+                      ? 'เลือกตัวละครนักวิจัยและกรอบรูปที่ปลดล็อกแล้ว'
+                      : 'Preview and equip unlocked pixel avatars & frames'}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setCustomizerOpen(false)}
+                aria-label="Close customizer"
+                className="p-1.5 text-slate-400 hover:text-white transition-colors cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Top Real-Time Preview Stage */}
+            <div className="flex flex-col sm:flex-row items-center gap-4 bg-[#0B172B] border border-slate-700/80 px-4 py-3.5 shrink-0">
+              <div
+                className="p-1.5 bg-[#050814] border border-slate-700/80 shrink-0"
+                style={{
+                  boxShadow: `0 0 22px ${activeDraftFrameMeta.accentColor}40`,
+                }}
+              >
+                <PixelFrame
+                  frameId={draftFrame}
+                  avatarId={draftAvatar}
+                  sizeClass="w-24 h-24 sm:w-28 sm:h-28"
+                />
+              </div>
+              <div className="flex-1 min-w-0 text-center sm:text-left space-y-1.5">
+                <div className="text-[11px] font-pixel text-[#38BDF8] tracking-wider">
+                  {th ? 'ตัวอย่างแบบเรียลไทม์' : 'LIVE PREVIEW'}
+                </div>
+                <div className="text-base font-bold text-white truncate">
+                  {activeDraftAvatarMeta.code} ·{' '}
+                  {th ? activeDraftAvatarMeta.nameTh : activeDraftAvatarMeta.nameEn}
+                </div>
+                <div className="text-xs text-slate-300">
+                  {th ? activeDraftAvatarMeta.descTh : activeDraftAvatarMeta.descEn}
+                </div>
+                <div className="text-xs font-medium pt-0.5">
+                  <span className="text-slate-400">{th ? 'กรอบที่เลือก: ' : 'Frame: '}</span>
+                  <span style={{ color: activeDraftFrameMeta.accentColor }}>
+                    {th ? activeDraftFrameMeta.nameTh : activeDraftFrameMeta.nameEn}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* 2 Clear Tabs: Avatars vs Frames */}
+            <div className="grid grid-cols-2 gap-2 p-1 bg-[#0B172B] border border-slate-700/80 shrink-0">
+              <button
+                type="button"
+                onClick={() => setCustomizerTab('avatars')}
+                className={`inline-flex items-center justify-center gap-2 py-2.5 px-3 text-xs sm:text-sm font-semibold transition-all cursor-pointer whitespace-nowrap ${
+                  customizerTab === 'avatars'
+                    ? 'bg-[#38BDF8]/20 border border-[#38BDF8] text-white shadow-[0_0_12px_rgba(56,189,248,0.28)]'
+                    : 'border border-transparent text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                <Users className="w-4 h-4 text-[#38BDF8] shrink-0" />
+                <span>{th ? 'เลือกนักวิจัย' : 'Avatars'}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setCustomizerTab('frames')}
+                className={`inline-flex items-center justify-center gap-2 py-2.5 px-3 text-xs sm:text-sm font-semibold transition-all cursor-pointer whitespace-nowrap ${
+                  customizerTab === 'frames'
+                    ? 'bg-[#A855F7]/25 border border-[#C084FC] text-white shadow-[0_0_12px_rgba(192,132,252,0.3)]'
+                    : 'border border-transparent text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                <Frame className="w-4 h-4 text-[#C084FC] shrink-0" />
+                <span>{th ? 'เลือกกรอบรูป' : 'Frames'}</span>
+              </button>
+            </div>
+
+            {/* Selection Grid */}
+            <div className="flex-1 min-h-[210px] overflow-y-auto pr-1">
+              {customizerTab === 'avatars' ? (
+                <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+                  {PIXEL_AVATARS.map((av) => {
+                    const unlocked = isAvatarUnlocked(av.id, profile);
+                    const selected = draftAvatar === av.id;
+                    return (
+                      <button
+                        key={av.id}
+                        type="button"
+                        disabled={!unlocked}
+                        title={
+                          unlocked
+                            ? th
+                              ? av.descTh
+                              : av.descEn
+                            : th
+                            ? av.unlockHintTh
+                            : av.unlockHintEn
+                        }
+                        onClick={() => setDraftAvatar(av.id)}
+                        className={`relative flex flex-col items-center p-2.5 border-2 text-center transition-all ${
+                          selected
+                            ? 'bg-cyan-500/20 border-[#38BDF8] shadow-[0_0_16px_rgba(56,189,248,0.45)]'
+                            : unlocked
+                            ? 'bg-[#0B172B] border-slate-700 hover:border-cyan-400/60 cursor-pointer'
+                            : 'bg-[#050814] border-slate-800 opacity-55 cursor-not-allowed'
+                        }`}
+                      >
+                        {selected && (
+                          <span className="absolute top-1.5 right-1.5 w-4 h-4 flex items-center justify-center bg-[#38BDF8] text-slate-950">
+                            <Check className="w-3 h-3 stroke-[3]" />
+                          </span>
+                        )}
+                        <div className="relative">
+                          <PixelAvatar
+                            avatarId={av.id}
+                            className={`w-16 h-16 ${unlocked ? '' : 'grayscale opacity-40'}`}
+                          />
+                          {!unlocked && (
+                            <Lock className="w-4 h-4 text-amber-300 absolute inset-0 m-auto" />
+                          )}
+                        </div>
+                        <div className="text-[11px] font-bold text-white mt-1.5 truncate w-full">
+                          {av.code}
+                        </div>
+                        <div className="text-[10px] text-slate-300 truncate w-full">
+                          {unlocked
+                            ? th
+                              ? av.nameTh
+                              : av.nameEn
+                            : th
+                            ? av.unlockHintTh
+                            : av.unlockHintEn}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+                  {PIXEL_FRAMES.map((fr) => {
+                    const unlocked = isFrameUnlocked(fr.id, profile);
+                    const selected = draftFrame === fr.id;
+                    return (
+                      <button
+                        key={fr.id}
+                        type="button"
+                        disabled={!unlocked}
+                        title={th ? fr.unlockHintTh : fr.unlockHintEn}
+                        onClick={() => setDraftFrame(fr.id)}
+                        className={`relative flex flex-col items-center p-2.5 border-2 text-center transition-all ${
+                          selected
+                            ? 'bg-purple-500/20 border-[#38BDF8] shadow-[0_0_16px_rgba(56,189,248,0.45)]'
+                            : unlocked
+                            ? 'bg-[#0B172B] border-slate-700 hover:border-purple-400/60 cursor-pointer'
+                            : 'bg-[#050814] border-slate-800 opacity-55 cursor-not-allowed'
+                        }`}
+                      >
+                        {selected && (
+                          <span className="absolute top-1.5 right-1.5 z-20 w-4 h-4 flex items-center justify-center bg-[#38BDF8] text-slate-950">
+                            <Check className="w-3 h-3 stroke-[3]" />
+                          </span>
+                        )}
+                        <div className="relative">
+                          <PixelFrame
+                            frameId={fr.id}
+                            sizeClass={`w-16 h-16 ${unlocked ? '' : 'grayscale opacity-45'}`}
+                          />
+                          {!unlocked && (
+                            <Lock className="w-4 h-4 text-amber-300 absolute bottom-1 right-1 z-20" />
+                          )}
+                        </div>
+                        <div
+                          className="text-[11px] font-bold mt-1.5 truncate w-full"
+                          style={{ color: unlocked ? fr.accentColor : '#64748B' }}
+                        >
+                          {th ? fr.nameTh : fr.nameEn}
+                        </div>
+                        <div className="text-[10px] text-slate-400 truncate w-full">
+                          {th ? fr.unlockHintTh : fr.unlockHintEn}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {/* Customizer Save / Cancel Actions */}
+            <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-800 shrink-0">
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => setCustomizerOpen(false)}
+                className="px-4 py-2.5 bg-transparent hover:bg-slate-800/70 border border-slate-700 text-xs font-semibold text-slate-300 transition-colors cursor-pointer"
+              >
+                {th ? 'ยกเลิก' : 'Cancel'}
+              </button>
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() =>
+                  void persistCustomization(
+                    {
+                      selectedAvatar: draftAvatar,
+                      selectedFrame: draftFrame,
+                    },
+                    true
+                  )
+                }
+                className="inline-flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-cyan-500 to-purple-600 hover:from-cyan-400 hover:to-purple-500 disabled:opacity-50 border-2 border-cyan-300 text-white font-sans font-bold text-xs sm:text-sm transition-all cursor-pointer"
+              >
+                <Check className="w-4 h-4" />
+                <span>
+                  {saving
+                    ? th
+                      ? 'กำลังบันทึก...'
+                      : 'Saving...'
+                    : th
+                    ? 'บันทึกการเปลี่ยนแปลง (Save)'
+                    : 'Save Changes'}
+                </span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

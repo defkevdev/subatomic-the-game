@@ -23,7 +23,7 @@ import {
   MAX_RESEARCHER_LEVEL,
   pickHigherTier,
 } from '../utils/researcherProfile';
-import { appendSeenIdsOrdered } from '../utils/storage';
+import { appendSeenIdsOrdered, saveLocalResearcherLook } from '../utils/storage';
 
 const USERS_COLLECTION = 'users';
 
@@ -244,6 +244,7 @@ export async function saveResearcherCustomization(
   }
 ): Promise<void> {
   const path = `${USERS_COLLECTION}/${uid}`;
+  saveLocalResearcherLook(uid, updates.selectedAvatar, updates.selectedFrame);
   try {
     await updateDoc(doc(db, USERS_COLLECTION, uid), {
       displayName: (updates.displayName.trim() || 'Quantum Researcher').slice(0, 40),

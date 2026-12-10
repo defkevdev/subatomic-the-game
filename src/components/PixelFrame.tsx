@@ -243,7 +243,7 @@ export function getPixelFrameSvgMarkup(frameId: PixelFrameId, pixelSize = 192): 
 
 interface PixelFrameProps {
   frameId: PixelFrameId;
-  avatarId: PixelAvatarId;
+  avatarId?: PixelAvatarId;
   sizeClass?: string;
 }
 
@@ -256,9 +256,11 @@ export const PixelFrame: React.FC<PixelFrameProps> = ({
   return (
     <div className={`relative inline-block shrink-0 ${sizeClass}`}>
       {/* Inner 24x24 Avatar fits seamlessly inside 4..28 of 32x32 frame (12.5% inset) */}
-      <div className="absolute inset-[12.5%]">
-        <PixelAvatar avatarId={avatarId} className="w-full h-full" />
-      </div>
+      {avatarId && (
+        <div className="absolute inset-[12.5%]">
+          <PixelAvatar avatarId={avatarId} className="w-full h-full" />
+        </div>
+      )}
       <svg
         viewBox="0 0 32 32"
         shapeRendering="crispEdges"
