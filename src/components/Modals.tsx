@@ -10,6 +10,7 @@ import {
   Download,
   Share2,
   Trophy,
+  BookOpen,
 } from 'lucide-react';
 import { ALL_PROMPTS, getDeepestSampleAnswer, TIER_META } from '../data/prompts';
 import {
@@ -692,78 +693,12 @@ interface LogbookModalProps {
   onClose: () => void;
 }
 
-const GUIDE_TIER_ROWS: Array<{
-  tier: RarityTier;
-  tagTh: string;
-  tagEn: string;
-  multTh: string;
-  multEn: string;
-}> = [
-  {
-    tier: 'krillion',
-    tagTh: 'หายากที่สุด',
-    tagEn: 'Rarest',
-    multTh: 'เล็กลง 100×',
-    multEn: '100× smaller',
-  },
-  {
-    tier: 'deep_cut',
-    tagTh: 'ลึกมาก',
-    tagEn: 'Ultra Deep',
-    multTh: 'เล็กลง 50×',
-    multEn: '50× smaller',
-  },
-  {
-    tier: 'rare',
-    tagTh: 'เฉพาะทาง',
-    tagEn: 'Uncommon',
-    multTh: 'เล็กลง 16×',
-    multEn: '16× smaller',
-  },
-  {
-    tier: 'schooler',
-    tagTh: 'ปานกลาง',
-    tagEn: 'Moderate',
-    multTh: 'เล็กลง 4×',
-    multEn: '4× smaller',
-  },
-  {
-    tier: 'too_clever',
-    tagTh: 'กับดักคำตอบฮิต',
-    tagEn: 'Clever Trap',
-    multTh: 'เล็กลง 2×',
-    multEn: '2× smaller',
-  },
-  {
-    tier: 'plankton',
-    tagTh: 'คำตอบทั่วไป',
-    tagEn: 'Obvious',
-    multTh: 'เล็กลง 1.6×',
-    multEn: '1.6× smaller',
-  },
-];
-
-const SCALE_STOPS: Array<{
-  unit: string;
-  labelTh: string;
-  labelEn: string;
-  dotColor: string;
-}> = [
-  { unit: '1 km', labelTh: 'เมือง', labelEn: 'City', dotColor: '#38BDF8' },
-  { unit: '1 m', labelTh: 'คน', labelEn: 'Human', dotColor: '#2DD4BF' },
-  { unit: '1 cm', labelTh: 'เล็บ', labelEn: 'Nail', dotColor: '#34D399' },
-  { unit: '1 mm', labelTh: 'เหรียญ', labelEn: 'Coin', dotColor: '#818CF8' },
-  { unit: '1 µm', labelTh: 'เซลล์', labelEn: 'Cell', dotColor: '#A78BFA' },
-  { unit: '1 nm', labelTh: 'อะตอม', labelEn: 'Atom', dotColor: '#F472B6' },
-];
-
 export const LogbookModal: React.FC<LogbookModalProps> = ({
   language,
   stats,
   onResetSeen,
   onClose,
 }) => {
-  const [activeTab, setActiveTab] = useState<'guide' | 'logbook'>('guide');
   const th = language === 'th';
 
   const bestClassicFmt = formatQuantumScale(stats.bestClassicExponent);
@@ -776,7 +711,7 @@ export const LogbookModal: React.FC<LogbookModalProps> = ({
         <div className="space-y-3.5">
           <div className="flex items-center justify-between">
             <h3 className="font-pixel text-lg sm:text-xl font-bold text-white tracking-wide">
-              {th ? 'คู่มือ & บันทึก' : 'GUIDE & LOGBOOK'}
+              {th ? 'สถิติ & ประวัติ' : 'STATS & HISTORY'}
             </h3>
             <button
               type="button"
@@ -791,192 +726,381 @@ export const LogbookModal: React.FC<LogbookModalProps> = ({
           <div className="inline-flex p-1 bg-[#0B172B] border border-slate-700/70 gap-1">
             <button
               type="button"
-              onClick={() => setActiveTab('guide')}
-              className={`px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
-                activeTab === 'guide'
-                  ? 'bg-[#38BDF8]/18 text-[#38BDF8] border border-[#38BDF8]/50'
-                  : 'text-slate-400 hover:text-slate-200 border border-transparent'
-              }`}
-            >
-              {th ? 'วิธีเล่น & ระดับคะแนน' : 'Guide & Tiers'}
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab('logbook')}
-              className={`px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
-                activeTab === 'logbook'
-                  ? 'bg-[#38BDF8]/18 text-[#38BDF8] border border-[#38BDF8]/50'
-                  : 'text-slate-400 hover:text-slate-200 border border-transparent'
-              }`}
+              className="px-3.5 py-1.5 text-xs font-semibold bg-[#38BDF8]/18 text-[#38BDF8] border border-[#38BDF8]/50 cursor-default"
             >
               {th ? 'สถิติ & ประวัติ' : 'Stats & History'}
             </button>
           </div>
         </div>
 
-        {activeTab === 'guide' ? (
-          <div className="space-y-5">
-            {/* 1-Line Core Rule */}
-            <p className="text-sm text-slate-200 leading-relaxed bg-[#0B172B]/80 border border-[#38BDF8]/30 px-3.5 py-2">
-              {th
-                ? 'ตอบคำตอบที่คนนึกไม่ถึง เพื่อย่อตัวจาก 1 km สู่ระดับอะตอม (< 0.1 nm)'
-                : 'Pick rarer answers to shrink from 1 km down to atomic scale (< 0.1 nm)'}
-            </p>
-
-            {/* 6-Row Single-Column Tier List */}
-            <div className="divide-y divide-slate-800/80 border border-slate-800 bg-[#0B172B]/70">
-              {GUIDE_TIER_ROWS.map((row) => {
-                const meta = TIER_META[row.tier];
-                return (
-                  <div
-                    key={row.tier}
-                    className="grid grid-cols-[minmax(175px,1.75fr)_minmax(85px,1fr)_auto] sm:grid-cols-[minmax(205px,1.8fr)_minmax(115px,1fr)_auto] items-center gap-2 sm:gap-4 px-3.5 py-2.5 text-xs sm:text-sm"
-                  >
-                    <div className="flex items-center gap-2 min-w-0">
-                      <TierIcon tier={row.tier} className={`w-4 h-4 shrink-0 ${meta.textClass}`} />
-                      <span className={`font-semibold tracking-normal whitespace-nowrap ${meta.textClass}`}>
-                        {meta.labelEn.toUpperCase()}
-                      </span>
-                    </div>
-                    <span className="text-slate-300 font-medium truncate">
-                      {th ? row.tagTh : row.tagEn}
-                    </span>
-                    <span className="font-mono-num text-xs text-slate-200 whitespace-nowrap text-right">
-                      +{meta.points} pts{' '}
-                      <span className="text-slate-400">({th ? row.multTh : row.multEn})</span>
-                    </span>
-                  </div>
-                );
-              })}
+        <div className="space-y-4 max-h-[58dvh] overflow-y-auto pr-1">
+          {/* Minimal Summary Stats */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <div className="bg-[#0B172B]/80 border border-slate-800 px-3 py-2.5">
+              <div className="text-[11px] text-slate-400">
+                {th ? 'จำนวนรอบ' : 'Total Runs'}
+              </div>
+              <div className="font-mono-num text-base font-bold text-white mt-0.5">
+                {stats.totalRuns}
+              </div>
             </div>
-
-            {/* Visual Scale Progress Bar (6 landmarks) */}
-            <div className="pt-1">
-              <div className="relative px-2 sm:px-4">
-                <div
-                  aria-hidden="true"
-                  className="absolute left-5 right-5 top-2.5 h-0.5 bg-gradient-to-r from-[#38BDF8] via-[#818CF8] to-[#F472B6] opacity-75"
-                />
-                <div className="relative grid grid-cols-6 gap-1">
-                  {SCALE_STOPS.map((stop) => (
-                    <div key={stop.unit} className="flex flex-col items-center text-center gap-1">
-                      <span
-                        className="w-3 h-3 rounded-full border-2 border-[#071122] ring-1 ring-white/25 z-10 mt-1"
-                        style={{ backgroundColor: stop.dotColor }}
-                      />
-                      <span className="font-mono-num text-[11px] sm:text-xs font-bold text-white leading-tight">
-                        {stop.unit}
-                      </span>
-                      <span className="text-[11px] text-slate-400 leading-none">
-                        {th ? stop.labelTh : stop.labelEn}
-                      </span>
-                    </div>
-                  ))}
-                </div>
+            <div className="bg-[#0B172B]/80 border border-slate-800 px-3 py-2.5">
+              <div className="text-[11px] text-slate-400">
+                {th ? 'สถิติ Classic' : 'Best Classic'}
+              </div>
+              <div className="font-mono-num text-base font-bold text-[#38BDF8] mt-0.5">
+                {bestClassicFmt.shortText}
+              </div>
+            </div>
+            <div className="bg-[#0B172B]/80 border border-slate-800 px-3 py-2.5">
+              <div className="text-[11px] text-slate-400">
+                {th ? 'สถิติ Foam' : 'Best Foam'}
+              </div>
+              <div className="font-mono-num text-base font-bold text-[#F472B6] mt-0.5">
+                {bestEndlessFmt.shortText}
+              </div>
+            </div>
+            <div className="bg-[#0B172B]/80 border border-slate-800 px-3 py-2.5">
+              <div className="text-[11px] text-slate-400">
+                {th ? 'ระดับพลังค์' : 'Planck Hits'}
+              </div>
+              <div className="font-mono-num text-base font-bold text-amber-300 mt-0.5">
+                {stats.totalPlanckHits}
               </div>
             </div>
           </div>
-        ) : (
-          <div className="space-y-4 max-h-[58dvh] overflow-y-auto pr-1">
-            {/* Minimal Summary Stats */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-              <div className="bg-[#0B172B]/80 border border-slate-800 px-3 py-2.5">
-                <div className="text-[11px] text-slate-400">
-                  {th ? 'จำนวนรอบ' : 'Total Runs'}
-                </div>
-                <div className="font-mono-num text-base font-bold text-white mt-0.5">
-                  {stats.totalRuns}
-                </div>
+
+          {/* Archive Progress + Reset */}
+          <div className="flex items-center justify-between bg-[#0B172B]/80 border border-slate-800 px-4 py-3">
+            <div>
+              <div className="text-xs font-semibold text-white">
+                {th ? 'คลังโจทย์ที่เล่นไปแล้ว' : 'Explored Prompts'}
               </div>
-              <div className="bg-[#0B172B]/80 border border-slate-800 px-3 py-2.5">
-                <div className="text-[11px] text-slate-400">
-                  {th ? 'สถิติ Classic' : 'Best Classic'}
-                </div>
-                <div className="font-mono-num text-base font-bold text-[#38BDF8] mt-0.5">
-                  {bestClassicFmt.shortText}
-                </div>
-              </div>
-              <div className="bg-[#0B172B]/80 border border-slate-800 px-3 py-2.5">
-                <div className="text-[11px] text-slate-400">
-                  {th ? 'สถิติ Foam' : 'Best Foam'}
-                </div>
-                <div className="font-mono-num text-base font-bold text-[#F472B6] mt-0.5">
-                  {bestEndlessFmt.shortText}
-                </div>
-              </div>
-              <div className="bg-[#0B172B]/80 border border-slate-800 px-3 py-2.5">
-                <div className="text-[11px] text-slate-400">
-                  {th ? 'ระดับพลังค์' : 'Planck Hits'}
-                </div>
-                <div className="font-mono-num text-base font-bold text-amber-300 mt-0.5">
-                  {stats.totalPlanckHits}
-                </div>
+              <div className="text-xs text-slate-400 font-mono-num mt-0.5">
+                {stats.seenPromptIds.length} / {ALL_PROMPTS.length}{' '}
+                {th ? 'ข้อ' : 'prompts'}
               </div>
             </div>
+            {stats.seenPromptIds.length > 0 && (
+              <button
+                type="button"
+                onClick={onResetSeen}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-800/90 hover:bg-slate-700 border border-slate-600 text-xs font-medium text-slate-200 transition-colors cursor-pointer"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>{th ? 'รีเซ็ตคำถาม' : 'Reset Seen'}</span>
+              </button>
+            )}
+          </div>
 
-            {/* Archive Progress + Reset */}
-            <div className="flex items-center justify-between bg-[#0B172B]/80 border border-slate-800 px-4 py-3">
-              <div>
-                <div className="text-xs font-semibold text-white">
-                  {th ? 'คลังโจทย์ที่เล่นไปแล้ว' : 'Explored Prompts'}
-                </div>
-                <div className="text-xs text-slate-400 font-mono-num mt-0.5">
-                  {stats.seenPromptIds.length} / {ALL_PROMPTS.length}{' '}
-                  {th ? 'ข้อ' : 'prompts'}
-                </div>
-              </div>
-              {stats.seenPromptIds.length > 0 && (
-                <button
-                  type="button"
-                  onClick={onResetSeen}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-800/90 hover:bg-slate-700 border border-slate-600 text-xs font-medium text-slate-200 transition-colors cursor-pointer"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                  <span>{th ? 'รีเซ็ตคำถาม' : 'Reset Seen'}</span>
-                </button>
-              )}
+          {/* Recent Runs */}
+          <div className="space-y-2">
+            <div className="text-xs font-semibold text-slate-300">
+              {th ? 'ประวัติรอบล่าสุด' : 'Recent Runs'}
             </div>
-
-            {/* Recent Runs */}
-            <div className="space-y-2">
-              <div className="text-xs font-semibold text-slate-300">
-                {th ? 'ประวัติรอบล่าสุด' : 'Recent Runs'}
+            {stats.recentRuns.length === 0 ? (
+              <div className="text-xs text-slate-400 py-5 text-center border border-slate-800/90 bg-[#0B172B]/40">
+                {th
+                  ? 'ยังไม่มีประวัติการเล่น ลองเริ่มรอบแรกเลย!'
+                  : 'No runs logged yet. Start your first run!'}
               </div>
-              {stats.recentRuns.length === 0 ? (
-                <div className="text-xs text-slate-400 py-5 text-center border border-slate-800/90 bg-[#0B172B]/40">
-                  {th
-                    ? 'ยังไม่มีประวัติการเล่น ลองเริ่มรอบแรกเลย!'
-                    : 'No runs logged yet. Start your first run!'}
-                </div>
-              ) : (
-                <div className="space-y-1.5">
-                  {stats.recentRuns.map((rec) => {
-                    const meta = TIER_META[rec.overallTier];
-                    const fmt = formatQuantumScale(rec.totalScaleExponent);
-                    return (
-                      <div
-                        key={rec.id}
-                        className="flex items-center justify-between bg-[#0B172B]/80 border border-slate-800 px-3.5 py-2 text-xs"
-                      >
-                        <div className="flex items-center gap-2.5">
-                          <span className={`font-semibold ${meta.textClass}`}>{meta.labelEn}</span>
-                          <span className="text-slate-400 font-mono-num">
-                            {rec.mode === 'classic' ? 'Classic' : 'Foam'} · {rec.promptsCount}{' '}
-                            {th ? 'ข้อ' : 'prompts'}
-                          </span>
-                        </div>
-                        <span className="font-mono-num font-bold text-[#38BDF8]">
-                          {fmt.shortText}
+            ) : (
+              <div className="space-y-1.5">
+                {stats.recentRuns.map((rec) => {
+                  const meta = TIER_META[rec.overallTier];
+                  const fmt = formatQuantumScale(rec.totalScaleExponent);
+                  return (
+                    <div
+                      key={rec.id}
+                      className="flex items-center justify-between bg-[#0B172B]/80 border border-slate-800 px-3.5 py-2 text-xs"
+                    >
+                      <div className="flex items-center gap-2.5">
+                        <span className={`font-semibold ${meta.textClass}`}>{meta.labelEn}</span>
+                        <span className="text-slate-400 font-mono-num">
+                          {rec.mode === 'classic' ? 'Classic' : 'Foam'} · {rec.promptsCount}{' '}
+                          {th ? 'ข้อ' : 'prompts'}
                         </span>
                       </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
+                      <span className="font-mono-num font-bold text-[#38BDF8]">
+                        {fmt.shortText}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
-        )}
+        </div>
       </div>
     </div>
   );
 };
+
+export interface GuideModalProps {
+  language: Language;
+  onClose: () => void;
+}
+
+const GUIDE_TIERS: Array<{
+  tier: RarityTier;
+  multTh: string;
+  multEn: string;
+  tagTh: string;
+  tagEn: string;
+  descTh: string;
+  descEn: string;
+}> = [
+  {
+    tier: 'krillion',
+    multTh: 'ย่อ 100×',
+    multEn: '100× shrink',
+    tagTh: 'หายากที่สุด (< 1%)',
+    tagEn: 'Rarest (< 1%)',
+    descTh: 'คำตอบเฉพาะทางระดับลึกพิเศษที่แทบไม่มีใครนึกถึง',
+    descEn: 'Ultra-obscure niche answer few players know',
+  },
+  {
+    tier: 'deep_cut',
+    multTh: 'ย่อ 50×',
+    multEn: '50× shrink',
+    tagTh: 'ลึกมาก',
+    tagEn: 'Deep Cut',
+    descTh: 'คำตอบที่ถูกต้องแต่ผู้คนมักมองข้าม',
+    descEn: 'Legitimate valid answer often overlooked',
+  },
+  {
+    tier: 'rare',
+    multTh: 'ย่อ 16×',
+    multEn: '16× shrink',
+    tagTh: 'เฉพาะทาง',
+    tagEn: 'Uncommon',
+    descTh: 'คำตอบที่ไม่ใช่ตัวเลือกแรกๆ ของคนส่วนใหญ่',
+    descEn: 'Not the top obvious choice of the crowd',
+  },
+  {
+    tier: 'schooler',
+    multTh: 'ย่อ 4×',
+    multEn: '4× shrink',
+    tagTh: 'ปานกลาง',
+    tagEn: 'Moderate',
+    descTh: 'คำตอบระดับความรู้รอบตัวมาตรฐานทั่วไป',
+    descEn: 'Standard general knowledge answer',
+  },
+  {
+    tier: 'too_clever',
+    multTh: 'ย่อ 2×',
+    multEn: '2× shrink',
+    tagTh: 'กับดักคำตอบฮิต',
+    tagEn: 'Clever Trap',
+    descTh: 'คำตอบที่คิดว่าลึกแต่คนเลือกซ้ำกันเยอะ',
+    descEn: 'Seems clever, but many players think of it too',
+  },
+  {
+    tier: 'plankton',
+    multTh: 'ย่อ 1.6×',
+    multEn: '1.6× shrink',
+    tagTh: 'คำตอบทั่วไป',
+    tagEn: 'Obvious',
+    descTh: 'คำตอบพื้นฐานอันดับ 1 ที่ทุกคนนึกถึง',
+    descEn: 'The #1 obvious answer, gives minimum points',
+  },
+];
+
+const SCALE_LANDMARKS: Array<{
+  unit: string;
+  labelTh: string;
+  labelEn: string;
+  dotColor: string;
+}> = [
+  { unit: '1 km', labelTh: 'เมือง', labelEn: 'City', dotColor: '#38BDF8' },
+  { unit: '1 m', labelTh: 'มนุษย์', labelEn: 'Human', dotColor: '#2DD4BF' },
+  { unit: '1 cm', labelTh: 'เล็บ', labelEn: 'Nail', dotColor: '#34D399' },
+  { unit: '1 mm', labelTh: 'เหรียญ', labelEn: 'Coin', dotColor: '#818CF8' },
+  { unit: '1 µm', labelTh: 'เซลล์', labelEn: 'Cell', dotColor: '#A78BFA' },
+  { unit: '1 nm', labelTh: 'อะตอม', labelEn: 'Atom', dotColor: '#F472B6' },
+  { unit: '< 0.1 nm', labelTh: 'พลังค์', labelEn: 'Planck', dotColor: '#FACC15' },
+];
+
+export const GuideModal: React.FC<GuideModalProps> = ({ language, onClose }) => {
+  const th = language === 'th';
+
+  return (
+    <div className="fixed inset-0 z-40 flex items-center justify-center bg-slate-950/85 backdrop-blur-xs px-4 py-6">
+      <div className="w-full max-w-2xl bg-[#071122]/98 border border-[#38BDF8]/50 shadow-[0_0_32px_rgba(56,189,248,0.22)] p-5 sm:p-7 space-y-4 sm:space-y-5 font-sans max-h-[92dvh] flex flex-col">
+        {/* Header */}
+        <div className="flex items-center justify-between pb-3 border-b border-slate-800 shrink-0">
+          <div className="flex items-center gap-2.5">
+            <BookOpen className="w-5 h-5 text-[#38BDF8]" />
+            <div>
+              <h3 className="font-pixel text-base sm:text-lg font-bold text-white tracking-wide">
+                {th ? 'คู่มือการเล่น & ตารางคะแนน' : 'GAME GUIDE & SCORE TIERS'}
+              </h3>
+              <p className="text-[11px] text-slate-400 mt-0.5">
+                {th
+                  ? 'กติกาการดำดิ่งสู่ระดับควอนตัม และตารางคะแนนตามความหายาก'
+                  : 'Rules for shrinking to quantum scale & rarity score tiers'}
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close"
+            className="p-1.5 text-slate-400 hover:text-white transition-colors cursor-pointer"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        {/* Scrollable Body */}
+        <div className="space-y-4 sm:space-y-5 overflow-y-auto pr-1">
+          {/* Section 1: Brief Rules Explanation */}
+          <div className="space-y-2.5">
+            <div className="flex items-center gap-2">
+              <span className="w-1.5 h-3.5 bg-[#38BDF8]" />
+              <h4 className="font-pixel text-xs sm:text-sm font-bold text-cyan-200">
+                {th ? 'กติกาเกมสั้นๆ (HOW TO PLAY)' : 'HOW TO PLAY'}
+              </h4>
+            </div>
+
+            {/* Core Idea */}
+            <div className="bg-[#0B172B]/90 border border-[#38BDF8]/35 p-3.5 text-xs sm:text-sm text-slate-200 leading-relaxed">
+              <p className="font-medium">
+                🎯 {th ? (
+                  <>
+                    พิมพ์คำตอบที่ <span className="text-[#38BDF8] font-bold">ถูกต้อง</span> และ{' '}
+                    <span className="text-[#FACC15] font-bold">คนนึกไม่ถึง</span>{' '}
+                    ยิ่งคำตอบหายากมากเท่าไร คุณจะยิ่งย่อส่วนเล็กลงจากระดับเมือง (1 km) ดำดิ่งสู่อะตอมและระดับพลังค์ (&lt; 0.1 nm) ได้เร็วขึ้น!
+                  </>
+                ) : (
+                  <>
+                    Submit answers that are <span className="text-[#38BDF8] font-bold">correct</span> and{' '}
+                    <span className="text-[#FACC15] font-bold">obscure</span>.{' '}
+                    The rarer your answer, the faster you shrink from city scale (1 km) down to atomic and Planck scale (&lt; 0.1 nm)!
+                  </>
+                )}
+              </p>
+            </div>
+
+            {/* 2 Modes */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+              <div className="bg-[#0B172B]/75 border border-slate-800 p-3">
+                <div className="font-pixel text-xs font-bold text-[#38BDF8] flex items-center gap-1.5">
+                  <span>🧪</span>
+                  <span>{th ? 'CLASSIC (10 ข้อ)' : 'CLASSIC MODE (10 Prompts)'}</span>
+                </div>
+                <p className="text-slate-300 mt-1 leading-normal">
+                  {th
+                    ? 'ตอบให้เฉพาะทางที่สุดเพื่อย่อตัวลงสู่ระดับพลังค์ก่อนครบ 10 ข้อ ยิ่งตัวเล็กยิ่งได้ระดับนักวิจัยสูง'
+                    : '10 prompts total. Pick the rarest answers to achieve maximum shrinkage before the run ends.'}
+                </p>
+              </div>
+
+              <div className="bg-[#0B172B]/75 border border-slate-800 p-3">
+                <div className="font-pixel text-xs font-bold text-[#F472B6] flex items-center gap-1.5">
+                  <span>⚛️</span>
+                  <span>{th ? 'QUANTUM FOAM (เอาชีวิตรอด)' : 'QUANTUM FOAM (Endless)'}</span>
+                </div>
+                <p className="text-slate-300 mt-1 leading-normal">
+                  {th
+                    ? 'เล่นต่อเนื่องไม่จำกัดข้อ ตอบถูกขยายเวลา ตอบผิด/หมดเวลา/ซ้ำจะเสียพลังงานความเสถียร'
+                    : 'Endless survival. Maintain quantum coherence; wrong answers and duplicates deplete stability.'}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* Section 2: Score Tier Table */}
+          <div className="space-y-2.5">
+            <div className="flex items-center gap-2">
+              <span className="w-1.5 h-3.5 bg-[#FACC15]" />
+              <h4 className="font-pixel text-xs sm:text-sm font-bold text-amber-200">
+                {th ? 'ตารางคะแนน & อัตราการย่อขนาด (SCORE TIERS)' : 'SCORE TIERS & SHRINKAGE'}
+              </h4>
+            </div>
+
+            <div className="divide-y divide-slate-800/90 border border-slate-800 bg-[#0B172B]/80 text-xs">
+              {GUIDE_TIERS.map((row) => {
+                const meta = TIER_META[row.tier];
+                return (
+                  <div
+                    key={row.tier}
+                    className="p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 hover:bg-[#101F38]/50 transition-colors"
+                  >
+                    <div className="flex items-center gap-2.5 min-w-[200px]">
+                      <TierIcon tier={row.tier} className={`w-4 h-4 shrink-0 ${meta.textClass}`} />
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span className={`font-pixel font-bold ${meta.textClass}`}>
+                            {meta.labelEn}
+                          </span>
+                          <span className="text-[10px] font-mono-num px-1.5 py-0.2 bg-slate-900 border border-slate-700 text-slate-300">
+                            {th ? row.tagTh : row.tagEn}
+                          </span>
+                        </div>
+                        <div className="text-[11px] text-slate-400 mt-0.5">
+                          {th ? row.descTh : row.descEn}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2 sm:gap-3 shrink-0 self-end sm:self-center font-mono-num text-xs">
+                      <span className="px-2 py-0.5 sm:py-1 bg-[#071122] border border-slate-700/80 text-slate-200">
+                        {th ? row.multTh : row.multEn}
+                      </span>
+                      <span className="font-bold text-[#FACC15] px-2 py-0.5 sm:py-1 bg-amber-950/40 border border-amber-500/30">
+                        +{meta.points} pts
+                      </span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Section 3: Visual Scale Progress Bar */}
+          <div className="space-y-2 pt-1 pb-1">
+            <div className="text-[11px] font-semibold text-slate-400 text-center">
+              {th ? 'หมุดหมายขนาดจากใหญ่สู่เล็ก (1 km ➔ < 0.1 nm)' : 'Scale Landmarks (1 km ➔ < 0.1 nm)'}
+            </div>
+            <div className="relative px-2 sm:px-4 pt-1">
+              <div
+                aria-hidden="true"
+                className="absolute left-6 right-6 top-3 h-0.5 bg-gradient-to-r from-[#38BDF8] via-[#818CF8] to-[#FACC15] opacity-75"
+              />
+              <div className="relative grid grid-cols-7 gap-1">
+                {SCALE_LANDMARKS.map((stop) => (
+                  <div key={stop.unit} className="flex flex-col items-center text-center gap-1">
+                    <span
+                      className="w-3 h-3 rounded-full border-2 border-[#071122] ring-1 ring-white/25 z-10 mt-1.5"
+                      style={{ backgroundColor: stop.dotColor }}
+                    />
+                    <span className="font-mono-num text-[10px] sm:text-xs font-bold text-white leading-tight">
+                      {stop.unit}
+                    </span>
+                    <span className="text-[10px] text-slate-400 leading-none">
+                      {th ? stop.labelTh : stop.labelEn}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Footer Button */}
+        <div className="pt-3 border-t border-slate-800 shrink-0 flex justify-end">
+          <button
+            type="button"
+            onClick={onClose}
+            className="w-full sm:w-auto px-5 py-2.5 bg-[#38BDF8] hover:bg-[#0284C7] text-slate-950 font-pixel text-xs font-bold transition-colors cursor-pointer shadow-[2px_2px_0_rgba(2,6,23,0.9)]"
+          >
+            {th ? 'เข้าใจแล้ว เริ่มเล่นเลย' : 'GOT IT, LET’S PLAY'}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+

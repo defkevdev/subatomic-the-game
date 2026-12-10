@@ -11,7 +11,7 @@ import { FoamGlitchPulseOverlay, ScaleDiveOverlay } from './components/ScaleDive
 import { TitleScreen } from './components/TitleScreen';
 import { PlayView } from './components/PlayView';
 import { QuantumShrinkOverlay } from './components/QuantumShrinkOverlay';
-import { GameOverModal, GameOverXpSummary, LogbookModal, PauseModal } from './components/Modals';
+import { GameOverModal, GameOverXpSummary, GuideModal, LogbookModal, PauseModal } from './components/Modals';
 import { RotateCcw } from 'lucide-react';
 import { AdminModal } from './components/AdminModal';
 import { ResearcherIdModal } from './components/ResearcherIdModal';
@@ -84,6 +84,7 @@ export default function App() {
   const [timerSetting, setTimerSetting] = useState<TimerSetting>(initialPrefs.current.timerSetting);
 
   const [gameState, setGameState] = useState<GameState>('TITLE_MENU');
+  const [guideOpen, setGuideOpen] = useState(false);
   const [logbookOpen, setLogbookOpen] = useState(false);
   const [leaderboardOpen, setLeaderboardOpen] = useState(false);
   const [adminOpen, setAdminOpen] = useState(false);
@@ -414,8 +415,9 @@ export default function App() {
         setAdminOpen(false);
         return;
       }
-      if (gameState === 'TITLE_MENU' && logbookOpen) {
+      if (gameState === 'TITLE_MENU' && (logbookOpen || guideOpen)) {
         setLogbookOpen(false);
+        setGuideOpen(false);
         return;
       }
       if (gameState === 'PLAYING') {
@@ -426,7 +428,7 @@ export default function App() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [gameState, logbookOpen, leaderboardOpen, adminOpen, researcherCardOpen]);
+  }, [gameState, guideOpen, logbookOpen, leaderboardOpen, adminOpen, researcherCardOpen]);
 
   const handleSubmitGuess = async (guess: string) => {
     if (gameState !== 'PLAYING' || roundLockedRef.current || verifyingRef.current) return;
@@ -735,7 +737,7 @@ export default function App() {
           onChangeCategory={setCategory}
           onChangeTimer={setTimerSetting}
           onStartRun={() => startNewRun()}
-          onOpenLogbook={() => setLogbookOpen(true)}
+          onOpenGuide={() => setGuideOpen(true)}
           onOpenLeaderboard={() => setLeaderboardOpen(true)}
           onOpenAdmin={() => setAdminOpen(true)}
           onPlayerLogin={() => void handlePlayerLogin()}
@@ -824,6 +826,13 @@ export default function App() {
           onOpenLeaderboard={() => setLeaderboardOpen(true)}
           onPlayAgain={() => startNewRun()}
           onMainMenu={() => setGameState('TITLE_MENU')}
+        />
+      )}
+
+      {guideOpen && gameState === 'TITLE_MENU' && (
+        <GuideModal
+          language={language}
+          onClose={() => setGuideOpen(false)}
         />
       )}
 

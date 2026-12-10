@@ -21,7 +21,7 @@ interface TitleScreenProps {
   onChangeCategory: (c: PromptCategory) => void;
   onChangeTimer: (t: TimerSetting) => void;
   onStartRun: () => void;
-  onOpenLogbook: () => void;
+  onOpenGuide: () => void;
   onOpenLeaderboard: () => void;
   onOpenAdmin: () => void;
   onPlayerLogin: () => void;
@@ -43,7 +43,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   onChangeCategory,
   onChangeTimer,
   onStartRun,
-  onOpenLogbook,
+  onOpenGuide,
   onOpenLeaderboard,
   onOpenAdmin,
   onPlayerLogin,
@@ -129,11 +129,11 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
 
           <button
             type="button"
-            onClick={onOpenLogbook}
+            onClick={onOpenGuide}
             className="inline-flex items-center gap-2 px-3 py-2 bg-[#0B1428]/90 hover:bg-[#132242] border-2 border-[#38BDF8]/55 text-xs font-pixel text-slate-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-[2px_2px_0_rgba(2,6,23,0.85)]"
           >
             <BookOpen className="w-4 h-4 text-[#38BDF8]" />
-            <span>{th ? 'คู่มือ' : 'SCALE GUIDE'}</span>
+            <span>{th ? 'คู่มือ' : 'GAME GUIDE'}</span>
           </button>
 
           <button
