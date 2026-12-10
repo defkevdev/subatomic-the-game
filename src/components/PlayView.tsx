@@ -10,6 +10,7 @@ import {
 } from '../types/game';
 import { getLiveSpellingHints } from '../utils/matcher';
 import { formatQuantumScale } from '../utils/quantumScale';
+import { getPromptScale, SCALE_TAG_META } from '../utils/promptScale';
 import { ScaleReferenceIcon } from './ScaleReferenceIcon';
 
 interface PlayViewProps {
@@ -220,6 +221,22 @@ export const PlayView: React.FC<PlayViewProps> = ({
                 >
                   {categoryMeta ? (th ? categoryMeta.labelTh : categoryMeta.labelEn) : ''}
                 </span>
+                {(() => {
+                  const scaleTag = getPromptScale(currentPrompt);
+                  const meta = SCALE_TAG_META[scaleTag];
+                  return (
+                    <span
+                      className={`inline-flex items-center gap-1 font-pixel text-[10px] px-2 py-0.5 border ${meta.borderClass} ${meta.bgClass} ${meta.textClass}`}
+                      title={th ? meta.comparisonTh : meta.comparisonEn}
+                    >
+                      <span
+                        className="inline-block w-1.5 h-1.5 rounded-full"
+                        style={{ backgroundColor: meta.color }}
+                      />
+                      <span>{th ? meta.labelTh : meta.labelEn}</span>
+                    </span>
+                  );
+                })()}
                 {isQuantumStreak && (
                   <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 bg-gradient-to-r from-purple-900/95 via-fuchsia-900/85 to-amber-900/85 border border-[#FACC15] font-pixel text-[11px] font-bold text-amber-200 tracking-wide whitespace-nowrap">
                     <span>⚡ QUANTUM STREAK x{quantumStreak}</span>

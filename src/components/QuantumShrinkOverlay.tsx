@@ -48,16 +48,11 @@ export const QuantumShrinkOverlay: React.FC<QuantumShrinkOverlayProps> = ({
 
   const startZone = getQuantumZone(startExponent);
   const endZone = getQuantumZone(endExponent);
+  const isRecoil = endExponent < startExponent;
   const crossedNewZone = endZone.unitTag !== startZone.unitTag && endExponent > startExponent;
 
-  const animDurationMs =
-    result.ordersShrunk >= 1.5
-      ? 1450
-      : result.ordersShrunk >= 0.5
-      ? 1200
-      : result.ordersShrunk > 0
-      ? 950
-      : 650;
+  // ScaleDiveOverlay already played the full 1.1s vertical dive animation, so settle swiftly here
+  const animDurationMs = isRecoil ? 360 : result.ordersShrunk > 0 ? 380 : 320;
 
   useEffect(() => {
     didCompleteRef.current = false;
@@ -106,16 +101,18 @@ export const QuantumShrinkOverlay: React.FC<QuantumShrinkOverlayProps> = ({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [finishOverlay]);
 
-  const gaugeMax = Math.max(14, Math.ceil((endExponent + 1) / 2) * 2);
-  const startPct = Math.min(100, (startExponent / gaugeMax) * 100);
-  const currentPct = Math.min(100, (displayExp / gaugeMax) * 100);
+  const gaugeMax = Math.max(14, Math.ceil((Math.max(startExponent, endExponent) + 1) / 2) * 2);
+  const startPct = Math.min(100, Math.max(0, (startExponent / gaugeMax) * 100));
+  const currentPct = Math.min(100, Math.max(0, (displayExp / gaugeMax) * 100));
   const formatted = formatQuantumScale(displayExp);
 
   return (
     <div className="relative z-20 min-h-dvh w-full flex flex-col items-center justify-end sm:justify-center px-4 pt-44 sm:pt-56 pb-8 select-none">
       <div
         className={`w-full max-w-xl bg-[#071122]/94 border-2 p-6 sm:p-7 space-y-5 ${
-          hasStreak
+          isRecoil
+            ? 'border-[#EF4444] shadow-[0_0_24px_rgba(239,68,68,0.35),4px_4px_0_rgba(2,6,23,0.9)]'
+            : hasStreak
             ? 'border-[#FACC15] pixel-streak-glow'
             : 'border-[#38BDF8] pixel-cta-glow'
         }`}
@@ -192,7 +189,7 @@ export const QuantumShrinkOverlay: React.FC<QuantumShrinkOverlayProps> = ({
             <div className="flex flex-wrap items-center gap-2.5">
               <span
                 className="inline-flex items-center gap-1.5 font-pixel text-sm font-bold"
-                style={{ color: hasStreak ? '#FACC15' : meta.color }}
+                style={{ color: isRecoil ? '#F87171' : hasStreak ? '#FACC15' : meta.color }}
               >
                 <Minimize2
                   className="w-4 h-4 transition-transform"
@@ -200,7 +197,11 @@ export const QuantumShrinkOverlay: React.FC<QuantumShrinkOverlayProps> = ({
                     transform: `scale(${1 - progress * 0.15})`,
                   }}
                 />
-                {formatOrdersDelta(result.ordersShrunk * progress, language)}
+                {isRecoil
+                  ? th
+                    ? 'ดีดกลับขึ้น 1 ขั้น (Quantum Foam)'
+                    : 'RECOILED UP 1 STEP (QUANTUM FOAM)'
+                  : formatOrdersDelta(result.ordersShrunk * progress, language)}
               </span>
             </div>
 
@@ -231,15 +232,15 @@ export const QuantumShrinkOverlay: React.FC<QuantumShrinkOverlayProps> = ({
 
               <div
                 className="absolute top-0 left-0 right-0 bg-cyan-500/40"
-                style={{ height: `${startPct}%` }}
+                style={{ height: `${Math.min(startPct, currentPct)}%` }}
               />
 
               <div
                 className="absolute left-0 right-0"
                 style={{
-                  top: `${startPct}%`,
-                  height: `${Math.max(0, currentPct - startPct)}%`,
-                  backgroundColor: hasStreak ? '#FACC15' : meta.color,
+                  top: `${Math.min(startPct, currentPct)}%`,
+                  height: `${Math.abs(currentPct - startPct)}%`,
+                  backgroundColor: isRecoil ? '#EF4444' : hasStreak ? '#FACC15' : meta.color,
                 }}
               />
 

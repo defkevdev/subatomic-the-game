@@ -11,6 +11,11 @@
    - Strictly private to the verified authenticated owner (`request.auth.uid == userId && request.auth.token.email_verified == true`) or verified admin (`get`/`delete` only; `list` is strictly denied).
    - No PII fields (`email`, `phone`, `address`) are stored in `/users/{userId}`.
    - Document must strictly pass `isValidUserProfile()` on both `create` and `update`, enforce `uid == userId == request.auth.uid` immutably, `createdAt == request.time` immutably, `updatedAt == request.time`, level bounds `1..333`, allowlisted avatar/frame/title/tier enums, bounded list sizes (`unlockedRanks <= 7`, `seenPromptIds <= 500`, `rarestAnswers <= 60`, `recentRuns <= 12`, `categoryStats <= 20`), and action-scoped `affectedKeys().hasOnly(...)` updates.
+4. `leaderboards/{entryId}`:
+   - Publicly readable (`get` with valid ID, `list` bounded by `request.query.limit <= 50` and constrained to valid `mode` or owner `uid`) with ZERO PII (only game display name, pixel avatar/frame ID, level, title ID, mode, category, bestScore, bestScaleLabel, updatedAt).
+   - Strictly writable (`create` / `update`) ONLY by verified authenticated non-admin players (`isVerifiedUser() && !isAdmin()`), never by admin (`paekevinlee@gmail.com`) and never by unauthenticated guests.
+   - Document ID MUST equal `${request.auth.uid}_${mode}_${category}` and pass `isValidId(entryId)`.
+   - Must pass `isValidLeaderboardEntry(incoming())` on both `create` and `update`, enforce `updatedAt == request.time`, immutable `uid`/`mode`/`category`, and split updates into Action 1 (new personal best where `incoming().bestScore > existing().bestScore`) and Action 2 (profile metadata sync where `bestScore` and `bestScaleLabel` remain unchanged).
 
 ## 2. Adversarial "Dirty Dozen" Payloads (Expected: PERMISSION_DENIED)
 1. Unauthenticated `list` on `/feedback_reports` -> Denied (`!isAdmin()`).
@@ -23,5 +28,5 @@
 8. Any non-admin or authenticated user attempting `list` on `/users` -> Denied (`allow list: if false`).
 9. Player creating `/users/{uid}` with `level: 999` (above max 333) or `selectedAvatar: "hacked"` -> Denied (`isValidUserProfile` fails).
 10. Player updating `/users/{uid}` with a ghost field `isAdmin: true` or `email: "spoof@x.com"` -> Denied (`hasOnly(...)` & `affectedKeys()` fail).
-11. Player updating `/users/{uid}` attempting to tamper immutable `uid` or `createdAt` -> Denied (`incoming().uid == existing().uid && incoming().createdAt == existing().createdAt`).
-12. Player pushing > 500 items in `seenPromptIds` or invalid document ID `../etc/passwd` -> Denied (`size() <= 500` and `isValidId` fail).
+11. Admin account attempting to `create` or `update` `/leaderboards/{adminUid}_classic_all` -> Denied (`!isAdmin()` gate blocks admin from taking player rankings).
+12. Player B attempting to overwrite Player A's `/leaderboards/{playerA}_classic_all`, inject shadow field `verified: true`, downgrade `bestScore`, or use malformed ID `../evil` -> Denied (`entryId` binding, `isValidId`, `isValidLeaderboardEntry`, and `affectedKeys()` fail).

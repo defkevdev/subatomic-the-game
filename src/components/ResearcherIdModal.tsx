@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import {
+  BookOpen,
   Check,
   Download,
   Edit3,
@@ -47,6 +48,8 @@ interface ResearcherIdModalProps {
   language: Language;
   profile: ResearcherProfile;
   onProfileUpdated: (next: ResearcherProfile) => void;
+  onOpenLeaderboard: () => void;
+  onOpenLogbook: () => void;
   onSignOut: () => void;
   onClose: () => void;
 }
@@ -58,6 +61,8 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
   language,
   profile,
   onProfileUpdated,
+  onOpenLeaderboard,
+  onOpenLogbook,
   onSignOut,
   onClose,
 }) => {
@@ -201,6 +206,22 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={onOpenLeaderboard}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-[#0B172B] hover:bg-[#132242] border border-[#FACC15]/60 hover:border-[#FACC15] text-xs font-pixel text-amber-200 transition-colors cursor-pointer"
+            >
+              <Trophy className="w-3.5 h-3.5 text-[#FACC15]" />
+              <span className="hidden sm:inline">{th ? 'อันดับโลก' : 'Top 50'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={onOpenLogbook}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-[#0B172B] hover:bg-[#132242] border border-[#38BDF8]/60 hover:border-[#38BDF8] text-xs font-pixel text-cyan-200 transition-colors cursor-pointer"
+            >
+              <BookOpen className="w-3.5 h-3.5 text-[#38BDF8]" />
+              <span className="hidden sm:inline">{th ? 'สถิติ & ประวัติ' : 'Stats & History'}</span>
+            </button>
             <button
               type="button"
               onClick={onSignOut}

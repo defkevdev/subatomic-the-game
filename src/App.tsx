@@ -4,24 +4,36 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { onAuthStateChanged } from 'firebase/auth';
+import { onAuthStateChanged, User } from 'firebase/auth';
 import { QuantumCanvas } from './components/QuantumCanvas';
+import { ScaleLandmarks } from './components/ScaleLandmarks';
+import { FoamGlitchPulseOverlay, ScaleDiveOverlay } from './components/ScaleDiveOverlay';
 import { TitleScreen } from './components/TitleScreen';
 import { PlayView } from './components/PlayView';
 import { QuantumShrinkOverlay } from './components/QuantumShrinkOverlay';
 import { GameOverModal, GameOverXpSummary, LogbookModal, PauseModal } from './components/Modals';
+import { RotateCcw } from 'lucide-react';
 import { AdminModal } from './components/AdminModal';
 import { ResearcherIdModal } from './components/ResearcherIdModal';
+import { LeaderboardModal } from './components/LeaderboardModal';
 import { SupportCreatorButton } from './components/SupportCreatorButton';
-import { getOverallQuantumTier, selectQuantumPrompts, TIER_META } from './data/prompts';
-import { auth, signInWithGoogle, signOutGoogle } from './firebase';
+import {
+  getOverallQuantumTier,
+  selectQuantumPrompts,
+  selectQuantumPromptsStrict,
+  TIER_META,
+} from './data/prompts';
+import { auth, isVerifiedAdminUser, signInWithGoogle, signOutGoogle } from './firebase';
+import { submitLeaderboardScore, syncLeaderboardProfile } from './lib/leaderboard';
 import {
   loadOrCreateResearcherProfile,
   resetCloudSeenPrompts,
   syncResearcherRunProgress,
+  updateCloudSeenPrompts,
 } from './services/researcherService';
 import {
   AnswerEntry,
+  DiveDirection,
   GameMode,
   GameState,
   Language,
@@ -36,6 +48,7 @@ import {
 } from './types/game';
 import { matchAnswerWithCorrection } from './utils/matcher';
 import { getQuantumRank } from './utils/quantumRank';
+import { formatQuantumScale } from './utils/quantumScale';
 import {
   applyRunToResearcherProfile,
   calculateRunXpBreakdown,
@@ -50,6 +63,7 @@ import {
   resetSeenPrompts,
   savePrefs,
   saveRunResult,
+  setCustomSeenPrompts,
 } from './utils/storage';
 
 const CLASSIC_COUNT = 7;
@@ -69,8 +83,10 @@ export default function App() {
 
   const [gameState, setGameState] = useState<GameState>('TITLE_MENU');
   const [logbookOpen, setLogbookOpen] = useState(false);
+  const [leaderboardOpen, setLeaderboardOpen] = useState(false);
   const [adminOpen, setAdminOpen] = useState(false);
   const [researcherCardOpen, setResearcherCardOpen] = useState(false);
+  const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [researcherProfile, setResearcherProfile] = useState<ResearcherProfile | null>(null);
   const [authBusy, setAuthBusy] = useState(false);
   const [guestXp, setGuestXp] = useState(0);
@@ -92,8 +108,19 @@ export default function App() {
   const [shakeTrigger, setShakeTrigger] = useState(0);
   const [isNewBest, setIsNewBest] = useState(false);
   const [quantumStreak, setQuantumStreak] = useState(0);
+  const [diveDirection, setDiveDirection] = useState<DiveDirection>('idle');
+  const [diveKey, setDiveKey] = useState(0);
+  const [foamGlitchPulse, setFoamGlitchPulse] = useState(0);
+  const [poolResetNotice, setPoolResetNotice] = useState<{ message: string; key: number } | null>(null);
+
+  useEffect(() => {
+    if (!poolResetNotice) return;
+    const timer = window.setTimeout(() => setPoolResetNotice(null), 4000);
+    return () => window.clearTimeout(timer);
+  }, [poolResetNotice]);
 
   const roundLockedRef = useRef(false);
+  const diveHandledRef = useRef(false);
   const shrinkHandledRef = useRef(false);
   const statsRef = useRef(stats);
   statsRef.current = stats;
@@ -102,10 +129,12 @@ export default function App() {
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, async (user) => {
       if (!user || !user.emailVerified) {
+        setCurrentUser(null);
         setResearcherProfile(null);
         setResearcherCardOpen(false);
         return;
       }
+      setCurrentUser(user);
       setAuthBusy(true);
       try {
         const cloudProfile = await loadOrCreateResearcherProfile(user, statsRef.current);
@@ -156,6 +185,7 @@ export default function App() {
     setAuthBusy(true);
     try {
       await signOutGoogle();
+      setCurrentUser(null);
       setResearcherProfile(null);
       setResearcherCardOpen(false);
       setStats(loadStats());
@@ -187,18 +217,43 @@ export default function App() {
       const activeCat = overrideCategory ?? category;
       const activeTimer = overrideTimer ?? timerSetting;
 
+      // 1. Authoritative seenPromptIds: from Firestore profile if logged in, or local guest stats
+      const baseSeenIds = researcherProfile
+        ? researcherProfile.seenPromptIds
+        : stats.seenPromptIds;
       const activeShownIds = promptQueue.slice(0, promptIndex + 1).map((p) => p.id);
-      const effectiveSeen = appendSeenIdsOrdered(stats.seenPromptIds, activeShownIds);
+      const effectiveSeen = appendSeenIdsOrdered(baseSeenIds, activeShownIds);
 
+      // 2. Strict non-repeating sampling with realistic scale progression (km -> m -> cm -> mm -> µm -> nm -> subatomic)
       const count = activeMode === 'classic' ? CLASSIC_COUNT : 35;
-      const picked = selectQuantumPrompts(activeCat, count, effectiveSeen);
+      const selection = selectQuantumPromptsStrict(activeCat, count, effectiveSeen);
 
-      if (picked.length > 0) {
-        setStats((prev) => markPromptsSeen(prev, [...activeShownIds, picked[0].id]));
+      // 3. If pool reached 100% completion in this category, notify & reset this category's seen IDs
+      if (selection.poolResetTriggered) {
+        const msg =
+          language === 'th'
+            ? 'ปลดล็อกคลังคำถามครบ 100% ของหมวดนี้แล้ว — รีเซ็ตรอบใหม่'
+            : '100% of this category unlocked — resetting for a fresh cycle!';
+        setPoolResetNotice({ message: msg, key: Date.now() });
+        soundEngine.playStreakActivate(2);
+      }
+
+      // 4. Update seen prompt IDs in stats & Firestore profile
+      const firstPickedId = selection.prompts.length > 0 ? [selection.prompts[0].id] : [];
+      const nextSeen = appendSeenIdsOrdered(selection.updatedSeenIds, firstPickedId);
+      setStats((prev) => setCustomSeenPrompts(prev, nextSeen));
+      if (researcherProfile) {
+        setResearcherProfile((prev) =>
+          prev ? { ...prev, seenPromptIds: nextSeen } : null
+        );
+        void updateCloudSeenPrompts(researcherProfile.uid, nextSeen).catch((err) => {
+          console.error('Cloud seen prompts update error:', err);
+        });
       }
 
       roundLockedRef.current = false;
-      setPromptQueue(picked);
+      diveHandledRef.current = false;
+      setPromptQueue(selection.prompts);
       setPromptIndex(0);
       setResults([]);
       setScaleExponent(0);
@@ -211,10 +266,21 @@ export default function App() {
       setShakeTrigger(0);
       setIsNewBest(false);
       setQuantumStreak(0);
+      setDiveDirection('idle');
+      setFoamGlitchPulse(0);
       setGameState('PLAYING');
       soundEngine.playShrinkStart();
     },
-    [mode, category, timerSetting, stats.seenPromptIds, promptQueue, promptIndex]
+    [
+      mode,
+      category,
+      timerSetting,
+      stats.seenPromptIds,
+      researcherProfile,
+      promptQueue,
+      promptIndex,
+      language,
+    ]
   );
 
   const finishRound = useCallback(
@@ -255,24 +321,43 @@ export default function App() {
       setQuantumStreak(nextStreak);
       setResults((prev) => [...prev, roundResult]);
       setShrinkStartExponent(scaleExponent);
-      setScaleExponent((prev) => prev + roundOrdersShrunk);
       setTotalPoints((prev) => prev + roundPoints);
 
-      if (mode === 'endless') {
-        if (tier === 'miss') {
-          setCoherence((prev) => Math.max(0, prev - 1));
-        } else if (tier === 'deep_cut' || tier === 'krillion') {
+      if (tier !== 'miss') {
+        setScaleExponent((prev) => prev + roundOrdersShrunk);
+        if (mode === 'endless' && (tier === 'deep_cut' || tier === 'krillion')) {
           setCoherence((prev) => Math.min(3, prev + 1));
         }
-      }
 
-      shrinkHandledRef.current = false;
-      soundEngine.playTierSound(tier);
-      soundEngine.playQuantumWarp(roundOrdersShrunk);
-      if (streakActive) {
-        soundEngine.playStreakActivate(nextStreak);
+        diveHandledRef.current = false;
+        shrinkHandledRef.current = false;
+        setDiveDirection('down');
+        setDiveKey((k) => k + 1);
+        soundEngine.playTierSound(tier);
+        soundEngine.playScaleDive(roundOrdersShrunk);
+        if (streakActive) {
+          soundEngine.playStreakActivate(nextStreak);
+        }
+        setGameState('DIVING');
+      } else if (mode === 'endless') {
+        // Quantum Foam wrong/missed round: red Pixel Glitch Shake + recoil depth back upward 1 step
+        const recoilStep = Math.min(scaleExponent, 1.0);
+        const recoiledExp = Math.max(0, Number((scaleExponent - recoilStep).toFixed(4)));
+        setScaleExponent(recoiledExp);
+        setCoherence((prev) => Math.max(0, prev - 1));
+
+        diveHandledRef.current = false;
+        shrinkHandledRef.current = false;
+        setDiveDirection('recoil_up');
+        setDiveKey((k) => k + 1);
+        soundEngine.playFoamGlitchRecoil();
+        setGameState('DIVING');
+      } else {
+        shrinkHandledRef.current = false;
+        setDiveDirection('idle');
+        soundEngine.playTierSound('miss');
+        setGameState('SHRINKING');
       }
-      setGameState('SHRINKING');
     },
     [promptQueue, promptIndex, timeLeft, wrongAttempts, mode, scaleExponent, quantumStreak]
   );
@@ -308,6 +393,10 @@ export default function App() {
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
+      if (leaderboardOpen) {
+        setLeaderboardOpen(false);
+        return;
+      }
       if (researcherCardOpen) {
         setResearcherCardOpen(false);
         return;
@@ -328,7 +417,7 @@ export default function App() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [gameState, logbookOpen, adminOpen, researcherCardOpen]);
+  }, [gameState, logbookOpen, leaderboardOpen, adminOpen, researcherCardOpen]);
 
   const handleSubmitGuess = (guess: string) => {
     if (gameState !== 'PLAYING' || roundLockedRef.current) return;
@@ -349,6 +438,9 @@ export default function App() {
       setWrongAttempts((prev) => (prev.includes(guess) ? prev : [...prev, guess]));
       setSpellingSuggestions(outcome.suggestions);
       setShakeTrigger((prev) => prev + 1);
+      if (mode === 'endless') {
+        setFoamGlitchPulse((prev) => prev + 1);
+      }
     }
   };
 
@@ -410,6 +502,30 @@ export default function App() {
         void syncResearcherRunProgress(applied.nextProfile).catch((err) => {
           console.error('Cloud Save sync error:', err);
         });
+
+        const activeAuthUser = auth.currentUser;
+        if (activeAuthUser && !isVerifiedAdminUser(activeAuthUser)) {
+          const bestScaleLabel = formatQuantumScale(finalScaleExp).fullText;
+          void submitLeaderboardScore({
+            user: activeAuthUser,
+            profile: applied.nextProfile,
+            mode,
+            category,
+            totalPoints: finalPoints,
+            bestScaleLabel,
+          }).catch((err) => {
+            console.error('Leaderboard score submit error:', err);
+          });
+
+          if (
+            applied.leveledUp ||
+            applied.nextProfile.equippedTitle !== researcherProfile.equippedTitle
+          ) {
+            void syncLeaderboardProfile(activeAuthUser, applied.nextProfile).catch((err) => {
+              console.error('Leaderboard level sync error:', err);
+            });
+          }
+        }
       } else {
         const xpBreakdown = calculateRunXpBreakdown(finalResults, finalPoints, finalScaleExp);
         const prevState = getLevelStateFromTotalXp(guestXp);
@@ -433,7 +549,20 @@ export default function App() {
 
   const currentPrompt = promptQueue[promptIndex];
   const latestResult = results[results.length - 1] ?? null;
-  const latestAccent = latestResult ? TIER_META[latestResult.tier].color : '#22D3EE';
+  const latestAccent =
+    diveDirection === 'recoil_up'
+      ? '#EF4444'
+      : latestResult
+      ? TIER_META[latestResult.tier].color
+      : '#22D3EE';
+
+  const handleDiveComplete = useCallback(() => {
+    if (gameState !== 'DIVING' || diveHandledRef.current) return;
+    diveHandledRef.current = true;
+    shrinkHandledRef.current = false;
+    setDiveDirection('idle');
+    setGameState('SHRINKING');
+  }, [gameState]);
 
   const handleShrinkComplete = useCallback(() => {
     if (gameState !== 'SHRINKING' || shrinkHandledRef.current) return;
@@ -453,15 +582,49 @@ export default function App() {
     // Replenish queue seamlessly in Quantum Foam Survival without repeating recent prompts
     if (mode === 'endless' && nextIdx >= promptQueue.length - 3) {
       const usedIds = promptQueue.map((p) => p.id);
-      const effectiveSeen = appendSeenIdsOrdered(stats.seenPromptIds, usedIds);
-      const more = selectQuantumPrompts(category, 25, effectiveSeen);
-      nextQueue = [...promptQueue, ...more];
+      const baseSeenIds = researcherProfile
+        ? researcherProfile.seenPromptIds
+        : stats.seenPromptIds;
+      const effectiveSeen = appendSeenIdsOrdered(baseSeenIds, usedIds);
+      const replenishment = selectQuantumPromptsStrict(category, 21, effectiveSeen);
+      if (replenishment.poolResetTriggered) {
+        const msg =
+          language === 'th'
+            ? 'ปลดล็อกคลังคำถามครบ 100% ของหมวดนี้แล้ว — รีเซ็ตรอบใหม่'
+            : '100% of this category unlocked — resetting for a fresh cycle!';
+        setPoolResetNotice({ message: msg, key: Date.now() });
+        soundEngine.playStreakActivate(2);
+      }
+      setStats((prev) => setCustomSeenPrompts(prev, replenishment.updatedSeenIds));
+      if (researcherProfile) {
+        setResearcherProfile((prev) =>
+          prev ? { ...prev, seenPromptIds: replenishment.updatedSeenIds } : null
+        );
+        void updateCloudSeenPrompts(researcherProfile.uid, replenishment.updatedSeenIds).catch(
+          (err) => {
+            console.error('Cloud seen prompts update error:', err);
+          }
+        );
+      }
+      nextQueue = [...promptQueue, ...replenishment.prompts];
       setPromptQueue(nextQueue);
     }
 
     const nextPrompt = nextQueue[nextIdx];
     if (nextPrompt) {
-      setStats((prev) => markPromptsSeen(prev, [nextPrompt.id]));
+      const currentBaseSeen = researcherProfile
+        ? researcherProfile.seenPromptIds
+        : stats.seenPromptIds;
+      const nextSeen = appendSeenIdsOrdered(currentBaseSeen, [nextPrompt.id]);
+      setStats((prev) => setCustomSeenPrompts(prev, nextSeen));
+      if (researcherProfile) {
+        setResearcherProfile((prev) =>
+          prev ? { ...prev, seenPromptIds: nextSeen } : null
+        );
+        void updateCloudSeenPrompts(researcherProfile.uid, nextSeen).catch((err) => {
+          console.error('Cloud seen prompts update error:', err);
+        });
+      }
     }
 
     roundLockedRef.current = false;
@@ -481,8 +644,10 @@ export default function App() {
     totalPoints,
     promptQueue,
     stats.seenPromptIds,
+    researcherProfile,
     category,
     timerSetting,
+    language,
     finalizeRun,
   ]);
 
@@ -491,10 +656,25 @@ export default function App() {
       <div aria-hidden="true" className="crt-scanlines fixed inset-0 pointer-events-none z-30" />
       <QuantumCanvas
         targetExponent={gameState === 'TITLE_MENU' ? 0 : scaleExponent}
-        isShrinking={gameState === 'SHRINKING'}
+        isShrinking={gameState === 'SHRINKING' || gameState === 'DIVING'}
         isTitleMenu={gameState === 'TITLE_MENU'}
         accentColor={latestAccent}
+        diveDirection={diveDirection}
+        hideRuler={gameState === 'DIVING'}
       />
+
+      <ScaleLandmarks
+        scaleExponent={scaleExponent}
+        previousExponent={shrinkStartExponent}
+        language={language}
+        diveDirection={diveDirection}
+        diveKey={diveKey}
+        visible={gameState !== 'TITLE_MENU'}
+      />
+
+      {gameState === 'PLAYING' && mode === 'endless' && (
+        <FoamGlitchPulseOverlay pulseKey={foamGlitchPulse} />
+      )}
 
       {gameState === 'TITLE_MENU' && (
         <TitleScreen
@@ -513,9 +693,22 @@ export default function App() {
           onChangeTimer={setTimerSetting}
           onStartRun={() => startNewRun()}
           onOpenLogbook={() => setLogbookOpen(true)}
+          onOpenLeaderboard={() => setLeaderboardOpen(true)}
           onOpenAdmin={() => setAdminOpen(true)}
           onPlayerLogin={() => void handlePlayerLogin()}
           onOpenResearcherCard={() => setResearcherCardOpen(true)}
+        />
+      )}
+
+      {gameState === 'DIVING' && latestResult && diveDirection !== 'idle' && (
+        <ScaleDiveOverlay
+          language={language}
+          direction={diveDirection}
+          result={latestResult}
+          startExponent={shrinkStartExponent}
+          endExponent={scaleExponent}
+          avatarId={researcherProfile?.selectedAvatar}
+          onComplete={handleDiveComplete}
         />
       )}
 
@@ -584,6 +777,7 @@ export default function App() {
           isLoggedIn={Boolean(researcherProfile)}
           onPlayerLogin={() => void handlePlayerLogin()}
           onOpenResearcherCard={() => setResearcherCardOpen(true)}
+          onOpenLeaderboard={() => setLeaderboardOpen(true)}
           onPlayAgain={() => startNewRun()}
           onMainMenu={() => setGameState('TITLE_MENU')}
         />
@@ -592,7 +786,11 @@ export default function App() {
       {logbookOpen && gameState === 'TITLE_MENU' && (
         <LogbookModal
           language={language}
-          stats={stats}
+          stats={
+            researcherProfile
+              ? { ...stats, seenPromptIds: researcherProfile.seenPromptIds }
+              : stats
+          }
           onResetSeen={() => {
             setStats((prev) => resetSeenPrompts(prev));
             if (researcherProfile) {
@@ -612,9 +810,38 @@ export default function App() {
         <ResearcherIdModal
           language={language}
           profile={researcherProfile}
-          onProfileUpdated={(next) => setResearcherProfile(next)}
+          onProfileUpdated={(next) => {
+            setResearcherProfile(next);
+            if (auth.currentUser && !isVerifiedAdminUser(auth.currentUser)) {
+              void syncLeaderboardProfile(auth.currentUser, next).catch((err) => {
+                console.error('Leaderboard profile sync error:', err);
+              });
+            }
+          }}
+          onOpenLeaderboard={() => {
+            setResearcherCardOpen(false);
+            setLeaderboardOpen(true);
+          }}
+          onOpenLogbook={() => {
+            setResearcherCardOpen(false);
+            setLogbookOpen(true);
+          }}
           onSignOut={() => void handlePlayerSignOut()}
           onClose={() => setResearcherCardOpen(false)}
+        />
+      )}
+
+      {leaderboardOpen && (
+        <LeaderboardModal
+          language={language}
+          initialMode={mode}
+          initialCategory={category}
+          currentUid={currentUser?.uid ?? null}
+          isAdmin={isVerifiedAdminUser(currentUser)}
+          researcherProfile={researcherProfile}
+          authBusy={authBusy}
+          onPlayerLogin={() => void handlePlayerLogin()}
+          onClose={() => setLeaderboardOpen(false)}
         />
       )}
 
@@ -623,6 +850,28 @@ export default function App() {
           language={language}
           onClose={() => setAdminOpen(false)}
         />
+      )}
+
+      {/* Strict Pool Reset Cyberpunk Notification Banner */}
+      {poolResetNotice && (
+        <div
+          key={poolResetNotice.key}
+          className="fixed top-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none px-4 max-w-lg w-full animate-bounce-subtle"
+        >
+          <div className="bg-[#071122]/98 border-2 border-[#FACC15] shadow-[0_0_24px_rgba(250,204,21,0.45)] px-4 py-3 flex items-center gap-3 pixel-panel">
+            <div className="w-9 h-9 rounded bg-amber-950/80 border border-amber-400/80 flex items-center justify-center shrink-0">
+              <RotateCcw className="w-5 h-5 text-amber-300" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="font-pixel text-[10px] text-amber-300 tracking-wider">
+                {language === 'th' ? '★ คลังคำถามปลดล็อกครบ 100%' : '★ 100% CATEGORY POOL UNLOCKED'}
+              </div>
+              <div className="font-pixel text-xs text-white leading-snug font-bold mt-0.5">
+                {poolResetNotice.message}
+              </div>
+            </div>
+          </div>
+        </div>
       )}
 
       <SupportCreatorButton

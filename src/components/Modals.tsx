@@ -9,6 +9,7 @@ import {
   Image as ImageIcon,
   Download,
   Share2,
+  Trophy,
 } from 'lucide-react';
 import { ALL_PROMPTS, getDeepestSampleAnswer, TIER_META } from '../data/prompts';
 import {
@@ -114,6 +115,7 @@ interface GameOverModalProps {
   isLoggedIn?: boolean;
   onPlayerLogin?: () => void;
   onOpenResearcherCard?: () => void;
+  onOpenLeaderboard?: () => void;
   onPlayAgain: () => void;
   onMainMenu: () => void;
 }
@@ -130,6 +132,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
   isLoggedIn,
   onPlayerLogin,
   onOpenResearcherCard,
+  onOpenLeaderboard,
   onPlayAgain,
   onMainMenu,
 }) => {
@@ -550,6 +553,16 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
                   : 'COPY LOG'}
               </span>
             </button>
+            {onOpenLeaderboard && (
+              <button
+                type="button"
+                onClick={onOpenLeaderboard}
+                className="inline-flex items-center gap-2 px-3.5 py-2.5 bg-[#0A172D] hover:bg-[#13264A] border-2 border-[#FACC15]/75 hover:border-[#FACC15] text-xs font-pixel text-amber-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <Trophy className="w-4 h-4 text-[#FACC15]" />
+                <span>{th ? 'อันดับโลก' : 'TOP 50'}</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={onMainMenu}

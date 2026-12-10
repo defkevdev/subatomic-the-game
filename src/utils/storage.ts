@@ -121,6 +121,31 @@ export function resetSeenPrompts(prev: QuantumStats): QuantumStats {
   return next;
 }
 
+export function setCustomSeenPrompts(prev: QuantumStats, nextSeenIds: string[]): QuantumStats {
+  const next = { ...prev, seenPromptIds: nextSeenIds };
+  try {
+    localStorage.setItem(STATS_KEY, JSON.stringify(next));
+  } catch {
+    // ignore
+  }
+  return next;
+}
+
+export function removeCategorySeenPrompts(
+  prev: QuantumStats,
+  categoryPromptIds: string[]
+): QuantumStats {
+  const catSet = new Set(categoryPromptIds);
+  const nextSeen = prev.seenPromptIds.filter((id) => !catSet.has(id));
+  const next = { ...prev, seenPromptIds: nextSeen };
+  try {
+    localStorage.setItem(STATS_KEY, JSON.stringify(next));
+  } catch {
+    // ignore
+  }
+  return next;
+}
+
 export function loadPrefs(): UserPrefs {
   try {
     const raw = localStorage.getItem(PREFS_KEY);

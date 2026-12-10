@@ -28,12 +28,17 @@ export type PromptCategory =
 export type GameMode = 'classic' | 'endless';
 export type TimerSetting = 30 | 45 | 0; // 0 = relaxed (untimed)
 export type Language = 'th' | 'en';
+export type DiveDirection = 'idle' | 'down' | 'recoil_up';
+
 export type GameState =
   | 'TITLE_MENU'
   | 'PLAYING'
+  | 'DIVING'
   | 'SHRINKING'
   | 'PAUSED'
   | 'GAME_OVER';
+
+export type MetricScaleTag = 'km' | 'm' | 'cm' | 'mm' | 'µm' | 'nm' | 'subatomic';
 
 export interface AnswerEntry {
   label: string;
@@ -48,6 +53,7 @@ export interface TriviaPrompt {
   prompt: string;
   promptTh: string;
   answers: AnswerEntry[];
+  scaleTag?: MetricScaleTag;
 }
 
 export interface RoundResult {

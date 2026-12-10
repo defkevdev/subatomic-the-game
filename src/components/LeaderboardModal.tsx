@@ -1,0 +1,688 @@
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  AlertTriangle,
+  Atom,
+  Crown,
+  Infinity as InfinityIcon,
+  LogIn,
+  Medal,
+  RefreshCw,
+  ShieldAlert,
+  Trophy,
+  X,
+} from 'lucide-react';
+import { CATEGORIES } from '../data/prompts';
+import {
+  fetchLeaderboardTop50,
+  fetchMyLeaderboardEntry,
+  LeaderboardEntry,
+  LeaderboardMode,
+  LeaderboardQueryError,
+  LeaderboardQueryErrorKind,
+  toLeaderboardMode,
+} from '../lib/leaderboard';
+import {
+  GameMode,
+  Language,
+  PromptCategory,
+  ResearcherProfile,
+} from '../types/game';
+import { getTitleMeta } from '../utils/researcherProfile';
+import { PixelFrame } from './PixelFrame';
+
+interface LeaderboardModalProps {
+  language: Language;
+  initialMode: GameMode | LeaderboardMode;
+  initialCategory: PromptCategory;
+  currentUid: string | null;
+  isAdmin: boolean;
+  researcherProfile: ResearcherProfile | null;
+  authBusy: boolean;
+  onPlayerLogin: () => void;
+  onClose: () => void;
+}
+
+interface PodiumStyle {
+  rank: 1 | 2 | 3;
+  borderClass: string;
+  bgClass: string;
+  badgeColor: string;
+  labelTh: string;
+  labelEn: string;
+  frameSize: string;
+  orderClass: string;
+  elevationClass: string;
+}
+
+const PODIUM_STYLES: Record<1 | 2 | 3, PodiumStyle> = {
+  1: {
+    rank: 1,
+    borderClass: 'border-2 border-[#FACC15] shadow-[0_0_26px_rgba(250,204,21,0.28)]',
+    bgClass: 'bg-gradient-to-b from-amber-500/16 via-[#0C1730] to-[#081224]',
+    badgeColor: '#FACC15',
+    labelTh: 'แชมป์ #1',
+    labelEn: 'CHAMPION #1',
+    frameSize: 'w-20 h-20',
+    orderClass: 'order-1 sm:order-2',
+    elevationClass: 'sm:-translate-y-1.5 sm:py-4',
+  },
+  2: {
+    rank: 2,
+    borderClass: 'border-2 border-slate-300/75 shadow-[0_0_16px_rgba(203,213,225,0.16)]',
+    bgClass: 'bg-gradient-to-b from-slate-300/12 via-[#0B162C] to-[#081224]',
+    badgeColor: '#E2E8F0',
+    labelTh: 'อันดับ #2',
+    labelEn: 'SILVER #2',
+    frameSize: 'w-16 h-16',
+    orderClass: 'order-2 sm:order-1',
+    elevationClass: 'sm:py-3',
+  },
+  3: {
+    rank: 3,
+    borderClass: 'border-2 border-amber-600/80 shadow-[0_0_16px_rgba(217,119,6,0.18)]',
+    bgClass: 'bg-gradient-to-b from-amber-700/15 via-[#0B162C] to-[#081224]',
+    badgeColor: '#F59E0B',
+    labelTh: 'อันดับ #3',
+    labelEn: 'BRONZE #3',
+    frameSize: 'w-16 h-16',
+    orderClass: 'order-3 sm:order-3',
+    elevationClass: 'sm:py-3',
+  },
+};
+
+export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
+  language,
+  initialMode,
+  initialCategory,
+  currentUid,
+  isAdmin,
+  researcherProfile,
+  authBusy,
+  onPlayerLogin,
+  onClose,
+}) => {
+  const th = language === 'th';
+  const [selectedMode, setSelectedMode] = useState<LeaderboardMode>(() =>
+    toLeaderboardMode(initialMode)
+  );
+  const [selectedCategory, setSelectedCategory] = useState<PromptCategory>(initialCategory);
+
+  const [entries, setEntries] = useState<LeaderboardEntry[]>([]);
+  const [myExternalEntry, setMyExternalEntry] = useState<LeaderboardEntry | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [errorState, setErrorState] = useState<{
+    kind: LeaderboardQueryErrorKind;
+    indexUrl: string | null;
+  } | null>(null);
+
+  const loadLeaderboard = useCallback(async () => {
+    setLoading(true);
+    setErrorState(null);
+    setMyExternalEntry(null);
+
+    try {
+      const top50 = await fetchLeaderboardTop50(selectedMode, selectedCategory);
+      setEntries(top50);
+
+      // If logged-in non-admin player isn't in Top 50, check their personal best with 1 single-doc read
+      if (currentUid && !isAdmin) {
+        const alreadyInTop50 = top50.some((e) => e.uid === currentUid);
+        if (!alreadyInTop50) {
+          const own = await fetchMyLeaderboardEntry(currentUid, selectedMode, selectedCategory);
+          setMyExternalEntry(own);
+        }
+      }
+    } catch (err) {
+      setEntries([]);
+      if (err instanceof LeaderboardQueryError) {
+        setErrorState({ kind: err.kind, indexUrl: err.indexUrl });
+      } else {
+        setErrorState({ kind: 'unknown', indexUrl: null });
+      }
+    } finally {
+      setLoading(false);
+    }
+  }, [selectedMode, selectedCategory, currentUid, isAdmin]);
+
+  useEffect(() => {
+    void loadLeaderboard();
+  }, [loadLeaderboard]);
+
+  const activeCategoryMeta = useMemo(
+    () => CATEGORIES.find((c) => c.id === selectedCategory) ?? CATEGORIES[0],
+    [selectedCategory]
+  );
+
+  const myTop50Index = useMemo(() => {
+    if (!currentUid || isAdmin) return -1;
+    return entries.findIndex((e) => e.uid === currentUid);
+  }, [entries, currentUid, isAdmin]);
+
+  const myTop50Entry = myTop50Index >= 0 ? entries[myTop50Index] : null;
+  const podiumEntries = entries.slice(0, 3);
+  const listEntries = entries.slice(3, 50);
+
+  const renderPodiumCard = (rank: 1 | 2 | 3) => {
+    const style = PODIUM_STYLES[rank];
+    const entry = podiumEntries[rank - 1] ?? null;
+
+    if (!entry) {
+      return (
+        <div
+          key={`empty-podium-${rank}`}
+          className={`${style.orderClass} flex flex-col items-center justify-center text-center p-3.5 border border-dashed border-slate-800 bg-[#071021]/60 min-h-[188px]`}
+        >
+          <span className="font-pixel text-xs text-slate-600">#{rank}</span>
+          <span className="text-xs text-slate-500 mt-1.5">
+            {th ? 'รอผู้ท้าชิง' : 'Awaiting Challenger'}
+          </span>
+        </div>
+      );
+    }
+
+    const isSelf = Boolean(currentUid && entry.uid === currentUid);
+    const titleMeta = getTitleMeta(entry.equippedTitle);
+
+    return (
+      <div
+        key={entry.id}
+        className={`${style.orderClass} ${style.bgClass} ${
+          isSelf
+            ? 'border-2 border-[#22D3EE] shadow-[0_0_24px_rgba(34,211,238,0.34)]'
+            : style.borderClass
+        } ${style.elevationClass} relative flex flex-col items-center text-center px-3 py-3.5 transition-transform`}
+      >
+        {/* Top Rank Header */}
+        <div className="flex items-center justify-center gap-1.5 mb-2">
+          {rank === 1 ? (
+            <Crown className="w-4 h-4 text-[#FACC15] shrink-0" />
+          ) : (
+            <Medal className="w-4 h-4 shrink-0" style={{ color: style.badgeColor }} />
+          )}
+          <span
+            className="font-pixel text-[11px] font-bold tracking-wider"
+            style={{ color: style.badgeColor }}
+          >
+            {th ? style.labelTh : style.labelEn}
+          </span>
+        </div>
+
+        {/* Pixel Avatar + Frame */}
+        <PixelFrame
+          frameId={entry.frameId}
+          avatarId={entry.avatarId}
+          sizeClass={style.frameSize}
+        />
+
+        {/* Level */}
+        <div className="font-pixel text-[10px] text-[#FACC15] font-bold mt-2 tracking-wide">
+          LV. {entry.level}
+        </div>
+
+        {/* Display Name + YOU highlight */}
+        <div className="w-full mt-0.5 flex items-center justify-center gap-1 min-w-0">
+          <span className="text-sm font-bold text-white truncate max-w-full">
+            {entry.displayName}
+          </span>
+        </div>
+        {isSelf && (
+          <span className="font-pixel text-[10px] text-[#22D3EE] font-bold mt-0.5">
+            {th ? '(คุณ / YOU)' : '(YOU)'}
+          </span>
+        )}
+
+        {/* Equipped Title / Job Role */}
+        <div
+          className="text-[11px] font-medium truncate w-full mt-0.5"
+          style={{ color: titleMeta.accentColor }}
+        >
+          {th ? titleMeta.titleTh : titleMeta.titleEn}
+        </div>
+
+        {/* Score & Smallest Scale */}
+        <div className="w-full mt-2.5 pt-2 border-t border-slate-700/70 space-y-0.5">
+          <div className="font-mono-num tabular-nums text-base sm:text-lg font-bold text-white leading-tight">
+            {entry.bestScore.toLocaleString()}{' '}
+            <span className="text-[11px] font-normal text-slate-400">pts</span>
+          </div>
+          <div className="font-mono-num text-[11px] text-[#38BDF8] truncate">
+            {entry.bestScaleLabel}
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={th ? 'กระดานผู้นำอันดับโลก Top 50' : 'Global Leaderboard Top 50'}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/90 backdrop-blur-xs px-3 sm:px-4 py-4"
+    >
+      <div className="w-full max-w-4xl bg-[#071122] border-2 border-[#38BDF8] pixel-cta-glow flex flex-col max-h-[93dvh] font-sans overflow-hidden">
+        {/* Top Modal Header */}
+        <div className="flex items-center justify-between gap-3 px-4 sm:px-6 py-4 border-b border-slate-800 shrink-0 bg-[#060E1E]">
+          <div className="flex items-center gap-3 min-w-0">
+            <Trophy className="w-6 h-6 text-[#FACC15] shrink-0" />
+            <div className="min-w-0">
+              <h3 className="font-pixel text-sm sm:text-base font-bold text-white tracking-wide truncate">
+                {th ? 'อันดับโลก (GLOBAL TOP 50)' : 'GLOBAL LEADERBOARD (TOP 50)'}
+              </h3>
+              <div className="flex flex-wrap items-center gap-x-2 text-xs text-slate-400 mt-0.5">
+                <span className="text-[#38BDF8] font-medium">
+                  {selectedMode === 'classic'
+                    ? th
+                      ? 'CLASSIC (7 ข้อ)'
+                      : 'CLASSIC (7 Prompts)'
+                    : 'QUANTUM FOAM (∞)'}
+                </span>
+                <span aria-hidden="true">·</span>
+                <span className="text-slate-200 truncate">
+                  {selectedCategory === 'all'
+                    ? th
+                      ? 'รวมทุกหมวด (All Depths)'
+                      : 'All Depths'
+                    : th
+                    ? activeCategoryMeta.labelTh
+                    : activeCategoryMeta.labelEn}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              disabled={loading}
+              onClick={() => void loadLeaderboard()}
+              aria-label={th ? 'รีเฟรชอันดับ' : 'Refresh leaderboard'}
+              title={th ? 'รีเฟรชอันดับ' : 'Refresh'}
+              className="p-2 bg-[#0B172B] hover:bg-[#13264A] border border-slate-700 text-slate-300 hover:text-[#38BDF8] disabled:opacity-50 transition-colors cursor-pointer"
+            >
+              <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin text-[#38BDF8]' : ''}`} />
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close"
+              className="p-2 text-slate-400 hover:text-white transition-colors cursor-pointer"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+        </div>
+
+        {/* Mode & Category Filter Bar */}
+        <div className="px-4 sm:px-6 py-3.5 border-b border-slate-800/90 bg-[#081326] space-y-3 shrink-0">
+          {/* Mode Toggle */}
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => setSelectedMode('classic')}
+              className={`inline-flex items-center justify-center gap-2 py-2.5 px-3 border-2 text-xs font-pixel font-bold tracking-wide transition-colors whitespace-nowrap cursor-pointer ${
+                selectedMode === 'classic'
+                  ? 'bg-cyan-500/18 border-[#38BDF8] text-white shadow-[0_0_14px_rgba(56,189,248,0.22)]'
+                  : 'bg-[#0A172D] border-slate-700 text-slate-400 hover:text-slate-200 hover:border-slate-500'
+              }`}
+            >
+              <Atom
+                className={`w-4 h-4 shrink-0 ${
+                  selectedMode === 'classic' ? 'text-[#38BDF8]' : 'text-slate-500'
+                }`}
+              />
+              <span>{th ? 'CLASSIC (7 ข้อ)' : 'CLASSIC (7)'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setSelectedMode('foam')}
+              className={`inline-flex items-center justify-center gap-2 py-2.5 px-3 border-2 text-xs font-pixel font-bold tracking-wide transition-colors whitespace-nowrap cursor-pointer ${
+                selectedMode === 'foam'
+                  ? 'bg-pink-500/18 border-[#F472B6] text-white shadow-[0_0_14px_rgba(244,114,182,0.22)]'
+                  : 'bg-[#0A172D] border-slate-700 text-slate-400 hover:text-slate-200 hover:border-slate-500'
+              }`}
+            >
+              <InfinityIcon
+                className={`w-4 h-4 shrink-0 ${
+                  selectedMode === 'foam' ? 'text-[#F472B6]' : 'text-slate-500'
+                }`}
+              />
+              <span>QUANTUM FOAM (∞)</span>
+            </button>
+          </div>
+
+          {/* Category Filter Strip */}
+          <div className="flex flex-wrap gap-1.5 max-h-[84px] overflow-y-auto pr-1">
+            {CATEGORIES.map((cat) => {
+              const active = selectedCategory === cat.id;
+              const label =
+                cat.id === 'all'
+                  ? th
+                    ? 'รวมทุกหมวด (All Depths)'
+                    : 'All Depths'
+                  : th
+                  ? cat.labelTh
+                  : cat.labelEn;
+              return (
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={() => setSelectedCategory(cat.id)}
+                  className={`px-2.5 py-1 border text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    active
+                      ? 'bg-[#38BDF8] border-[#38BDF8] text-slate-950 font-bold'
+                      : 'bg-[#0A172D] border-slate-700/90 text-slate-300 hover:border-cyan-400/60 hover:text-white'
+                  }`}
+                >
+                  {label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Main Scrollable Leaderboard Body */}
+        <div className="flex-1 min-h-[260px] overflow-y-auto px-4 sm:px-6 py-4 space-y-5">
+          {loading ? (
+            <div className="flex flex-col items-center justify-center py-16 gap-3 text-slate-300">
+              <div className="w-8 h-8 border-2 border-[#38BDF8] border-t-transparent rounded-full animate-spin" />
+              <div className="font-pixel text-xs text-slate-400 tracking-wide">
+                {th ? 'กำลังดึงข้อมูลอันดับโลก...' : 'SCANNING GLOBAL RANKINGS...'}
+              </div>
+            </div>
+          ) : errorState ? (
+            <div className="border-2 border-amber-500/60 bg-amber-950/25 p-5 text-center space-y-3 max-w-xl mx-auto my-6">
+              <AlertTriangle className="w-8 h-8 text-amber-400 mx-auto" />
+              {errorState.kind === 'missing_index' ? (
+                <>
+                  <div className="font-pixel text-xs sm:text-sm font-bold text-amber-200">
+                    {th
+                      ? 'ยังไม่ได้สร้าง Firestore Composite Index สำหรับตารางอันดับ'
+                      : 'Firestore Composite Index Required'}
+                  </div>
+                  <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                    {th
+                      ? 'กรุณาเปิด DevTools Console (F12) เพื่อคลิกลิงก์สร้าง Index อัตโนมัติสำหรับคอลเลกชัน leaderboards (mode, category, bestScore DESC) จากนั้นรอสักครู่แล้วกดลองใหม่'
+                      : 'Open your browser DevTools Console (F12) to access the direct Firebase Console link for the leaderboards composite index (mode, category, bestScore DESC), then retry once active.'}
+                  </p>
+                  {errorState.indexUrl && (
+                    <div className="text-[11px] font-mono-num text-cyan-300 bg-[#050814] border border-slate-700 p-2 break-all select-all text-left">
+                      {errorState.indexUrl}
+                    </div>
+                  )}
+                </>
+              ) : errorState.kind === 'quota_exceeded' ? (
+                <>
+                  <div className="font-pixel text-xs sm:text-sm font-bold text-amber-200">
+                    {th ? 'โควตาการใช้งานฐานข้อมูลเต็มชั่วคราว' : 'Database Quota Reached'}
+                  </div>
+                  <p className="text-xs sm:text-sm text-slate-300">
+                    {th
+                      ? 'โควตาการอ่านข้อมูลประจำวันของ Firestore เต็มแล้ว และจะรีเซ็ตใหม่ในวันถัดไป'
+                      : 'Daily Firestore read quota has been reached and resets the next day.'}
+                  </p>
+                </>
+              ) : (
+                <>
+                  <div className="font-pixel text-xs sm:text-sm font-bold text-rose-200">
+                    {th ? 'ไม่สามารถโหลดกระดานผู้นำได้ในขณะนี้' : 'Could Not Load Leaderboard'}
+                  </div>
+                  <p className="text-xs sm:text-sm text-slate-300">
+                    {th
+                      ? 'โปรดตรวจสอบการเชื่อมต่ออินเทอร์เน็ตแล้วลองใหม่อีกครั้ง'
+                      : 'Please check your connection and try again.'}
+                  </p>
+                </>
+              )}
+              <button
+                type="button"
+                onClick={() => void loadLeaderboard()}
+                className="inline-flex items-center gap-2 px-4 py-2 bg-[#0B172B] hover:bg-[#13264A] border border-[#38BDF8] text-xs font-pixel text-white cursor-pointer"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+                <span>{th ? 'ลองใหม่' : 'RETRY'}</span>
+              </button>
+            </div>
+          ) : entries.length === 0 ? (
+            <div className="border border-slate-800 bg-[#0B172B]/50 py-14 px-4 text-center space-y-2.5">
+              <Trophy className="w-10 h-10 text-slate-600 mx-auto" />
+              <div className="font-pixel text-xs sm:text-sm text-slate-200">
+                {th ? 'ยังไม่มีนักวิจัยติดอันดับในหมวดนี้' : 'NO RANKED RESEARCHERS YET'}
+              </div>
+              <p className="text-xs text-slate-400 max-w-md mx-auto">
+                {th
+                  ? 'ล็อกอินด้วยบัญชี Google แล้วเล่นจบรอบในโหมดและหมวดหมู่นี้เพื่อขึ้นครองอันดับ #1 คนแรก!'
+                  : 'Sign in with Google and complete a run in this mode & category to claim #1!'}
+              </p>
+            </div>
+          ) : (
+            <>
+              {/* Top 3 Podium Showcase */}
+              <section aria-label={th ? 'แชมป์ 3 อันดับแรก' : 'Top 3 Podium'} className="space-y-2.5">
+                <div className="flex items-center justify-between text-xs text-slate-400">
+                  <span className="font-pixel text-[11px] text-[#FACC15] tracking-wider">
+                    {th ? 'TOP 3 PODIUM · แชมป์ควอนตัม' : 'TOP 3 PODIUM'}
+                  </span>
+                  <span className="font-mono-num">
+                    {entries.length} / 50 {th ? 'นักวิจัย' : 'ranked'}
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 items-end gap-3 pt-1">
+                  {renderPodiumCard(2)}
+                  {renderPodiumCard(1)}
+                  {renderPodiumCard(3)}
+                </div>
+              </section>
+
+              {/* Ranks #4 – #50 Scrollable List */}
+              {listEntries.length > 0 && (
+                <section aria-label={th ? 'อันดับ 4 ถึง 50' : 'Ranks 4 to 50'} className="space-y-2">
+                  <div className="flex items-center justify-between px-3 text-[11px] text-slate-400 font-pixel">
+                    <span>{th ? 'อันดับ 4 – 50' : 'RANKS #4 – #50'}</span>
+                    <span>{th ? 'คะแนน / สเกลเล็กสุด' : 'SCORE / SMALLEST SCALE'}</span>
+                  </div>
+
+                  <div className="max-h-[420px] overflow-y-auto pr-1 space-y-1.5 border border-slate-800/80 bg-[#050C1B]/65 p-2">
+                    {listEntries.map((entry, idx) => {
+                      const rankNum = idx + 4;
+                      const isSelf = Boolean(currentUid && entry.uid === currentUid);
+                      const titleMeta = getTitleMeta(entry.equippedTitle);
+
+                      return (
+                        <div
+                          key={entry.id}
+                          className={`flex items-center justify-between gap-3 px-3 py-2 transition-colors ${
+                            isSelf
+                              ? 'border-2 border-[#22D3EE] bg-cyan-500/12 shadow-[0_0_16px_rgba(34,211,238,0.28)]'
+                              : 'border border-slate-800/90 bg-[#0B172B]/85 hover:border-slate-700'
+                          }`}
+                        >
+                          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+                            <span
+                              className={`font-pixel text-xs tabular-nums w-8 text-right shrink-0 ${
+                                isSelf ? 'text-[#22D3EE] font-bold' : 'text-slate-400'
+                              }`}
+                            >
+                              #{rankNum}
+                            </span>
+
+                            <PixelFrame
+                              frameId={entry.frameId}
+                              avatarId={entry.avatarId}
+                              sizeClass="w-10 h-10"
+                            />
+
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-1.5 min-w-0">
+                                <span className="text-xs sm:text-sm font-bold text-white truncate">
+                                  {entry.displayName}
+                                </span>
+                                {isSelf && (
+                                  <span className="font-pixel text-[10px] text-[#22D3EE] font-bold whitespace-nowrap shrink-0">
+                                    {th ? '(คุณ / YOU)' : '(YOU)'}
+                                  </span>
+                                )}
+                              </div>
+                              <div className="flex items-center gap-2 text-[11px] min-w-0">
+                                <span className="font-pixel text-[10px] text-[#FACC15] shrink-0">
+                                  LV. {entry.level}
+                                </span>
+                                <span aria-hidden="true" className="text-slate-600">
+                                  ·
+                                </span>
+                                <span
+                                  className="truncate"
+                                  style={{ color: titleMeta.accentColor }}
+                                >
+                                  {th ? titleMeta.titleTh : titleMeta.titleEn}
+                                </span>
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="text-right shrink-0">
+                            <div className="font-mono-num tabular-nums text-xs sm:text-sm font-bold text-white">
+                              {entry.bestScore.toLocaleString()}{' '}
+                              <span className="text-[10px] font-normal text-slate-400">pts</span>
+                            </div>
+                            <div className="font-mono-num text-[11px] text-[#38BDF8] whitespace-nowrap">
+                              {entry.bestScaleLabel}
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </section>
+              )}
+            </>
+          )}
+        </div>
+
+        {/* My Rank Sticky Bar (Pinned Bottom Footer) */}
+        <div className="shrink-0 bg-[#050C1B] border-t-2 border-[#38BDF8]/55 px-4 sm:px-6 py-3">
+          {!currentUid ? (
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="min-w-0">
+                <div className="text-xs sm:text-sm font-bold text-white">
+                  {th
+                    ? 'ยังไม่ได้เข้าสู่ระบบ (โหมดผู้เยี่ยมชม)'
+                    : 'Playing as Guest — Not Ranked Yet'}
+                </div>
+                <div className="text-xs text-slate-400">
+                  {th
+                    ? 'ล็อกอินด้วยบัญชี Google เพื่อบันทึกสถิติส่วนตัวและติดอันดับโลก Top 50'
+                    : 'Sign in with Google to save Personal Bests and compete in the Global Top 50.'}
+                </div>
+              </div>
+              <button
+                type="button"
+                disabled={authBusy}
+                onClick={onPlayerLogin}
+                className="inline-flex items-center gap-2 px-4 py-2 bg-[#0B172B] hover:bg-[#13264A] disabled:opacity-50 border-2 border-[#A855F7] hover:border-[#38BDF8] text-xs font-pixel text-white whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <LogIn className="w-4 h-4 text-[#C084FC]" />
+                <span>
+                  {authBusy
+                    ? th
+                      ? 'กำลังเข้าสู่ระบบ...'
+                      : 'SIGNING IN...'
+                    : th
+                    ? 'เข้าสู่ระบบ Google'
+                    : 'GOOGLE SIGN IN'}
+                </span>
+              </button>
+            </div>
+          ) : isAdmin ? (
+            <div className="flex items-center gap-2.5 text-xs text-slate-300">
+              <ShieldAlert className="w-4 h-4 text-[#38BDF8] shrink-0" />
+              <span>
+                {th
+                  ? 'บัญชีแอดมิน (Admin) ถูกยกเว้นจากการจัดอันดับอัตโนมัติ เพื่อความยุติธรรมต่อผู้เล่นทุกคน'
+                  : 'Admin accounts are excluded from leaderboard rankings to keep competition fair.'}
+              </span>
+            </div>
+          ) : myTop50Entry ? (
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <PixelFrame
+                  frameId={researcherProfile?.selectedFrame ?? myTop50Entry.frameId}
+                  avatarId={researcherProfile?.selectedAvatar ?? myTop50Entry.avatarId}
+                  sizeClass="w-10 h-10"
+                />
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <span className="font-pixel text-xs text-[#22D3EE] font-bold">
+                      {th ? `อันดับของคุณ: #${myTop50Index + 1}` : `YOUR RANK: #${myTop50Index + 1}`}
+                    </span>
+                    <span className="font-pixel text-[10px] text-[#FACC15]">
+                      LV. {researcherProfile?.level ?? myTop50Entry.level}
+                    </span>
+                  </div>
+                  <div className="text-xs text-slate-300 truncate">
+                    {researcherProfile?.displayName ?? myTop50Entry.displayName}
+                  </div>
+                </div>
+              </div>
+              <div className="text-right shrink-0 ml-auto">
+                <div className="font-mono-num tabular-nums text-sm font-bold text-white">
+                  {myTop50Entry.bestScore.toLocaleString()}{' '}
+                  <span className="text-[11px] font-normal text-slate-400">pts</span>
+                </div>
+                <div className="font-mono-num text-[11px] text-[#38BDF8]">
+                  {myTop50Entry.bestScaleLabel}
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                {researcherProfile && (
+                  <PixelFrame
+                    frameId={researcherProfile.selectedFrame}
+                    avatarId={researcherProfile.selectedAvatar}
+                    sizeClass="w-10 h-10"
+                  />
+                )}
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <span className="font-pixel text-xs text-slate-200 font-bold">
+                      {th ? 'อันดับของคุณ: ยังไม่ติด Top 50' : 'YOUR RANK: NOT IN TOP 50'}
+                    </span>
+                    {researcherProfile && (
+                      <span className="font-pixel text-[10px] text-[#FACC15]">
+                        LV. {researcherProfile.level}
+                      </span>
+                    )}
+                  </div>
+                  <div className="text-xs text-slate-400 truncate">
+                    {myExternalEntry
+                      ? th
+                        ? 'ทำคะแนนให้สูงขึ้นเพื่อแซงเข้าสู่ Top 50!'
+                        : 'Beat your personal best to break into the Top 50!'
+                      : th
+                      ? 'ยังไม่มีสถิติในโหมดและหมวดหมู่นี้ — ลองเล่นจบรอบแรกเลย!'
+                      : 'No record in this mode & category yet — finish a run to rank!'}
+                  </div>
+                </div>
+              </div>
+              {myExternalEntry && (
+                <div className="text-right shrink-0 ml-auto">
+                  <div className="font-mono-num tabular-nums text-sm font-bold text-white">
+                    {myExternalEntry.bestScore.toLocaleString()}{' '}
+                    <span className="text-[11px] font-normal text-slate-400">pts</span>
+                  </div>
+                  <div className="font-mono-num text-[11px] text-[#38BDF8]">
+                    {myExternalEntry.bestScaleLabel}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};

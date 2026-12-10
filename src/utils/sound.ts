@@ -136,6 +136,25 @@ class SoundEngine {
     this.tone(base * 1.25, 0.07, 'square', 0.045, 0.19);
     this.tone(base * 1.5, 0.14, 'triangle', 0.055, 0.26);
   }
+
+  public playScaleDive(ordersShrunk: number) {
+    if (ordersShrunk <= 0) return;
+    // Descending 8-bit thruster plunge sweep + high-velocity step pulses
+    this.tone(620, 0.22, 'sawtooth', 0.025, 0, 140);
+    this.tone(440, 0.32, 'triangle', 0.04, 0.06, 95);
+    const blips = ordersShrunk >= 1.5 ? 5 : 3;
+    for (let i = 0; i < blips; i++) {
+      this.tone(740 - i * 85, 0.055, 'square', 0.025, 0.14 + i * 0.11);
+    }
+  }
+
+  public playFoamGlitchRecoil() {
+    // Red pixel glitch burst + upward 1-step recoil knockback
+    this.tone(150, 0.06, 'sawtooth', 0.055, 0, 85);
+    this.tone(110, 0.06, 'square', 0.05, 0.055, 195);
+    this.tone(92, 0.07, 'sawtooth', 0.05, 0.11, 65);
+    this.tone(220, 0.18, 'square', 0.04, 0.19, 410);
+  }
 }
 
 export const soundEngine = new SoundEngine();

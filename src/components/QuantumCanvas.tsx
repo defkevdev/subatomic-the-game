@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from 'react';
+import { DiveDirection } from '../types/game';
 import { formatMetricTick } from '../utils/quantumScale';
 
 interface QuantumCanvasProps {
@@ -6,6 +7,8 @@ interface QuantumCanvasProps {
   isShrinking?: boolean;
   isTitleMenu?: boolean;
   accentColor?: string;
+  diveDirection?: DiveDirection;
+  hideRuler?: boolean;
 }
 
 interface QuantumParticle {
@@ -104,12 +107,21 @@ const RULER_MILESTONES: Array<{ orders: number; label: string }> = [
 ];
 
 export const QuantumCanvas: React.FC<QuantumCanvasProps> = React.memo(
-  ({ targetExponent, isShrinking = false, isTitleMenu = false, accentColor = '#38BDF8' }) => {
+  ({
+    targetExponent,
+    isShrinking = false,
+    isTitleMenu = false,
+    accentColor = '#38BDF8',
+    diveDirection = 'idle',
+    hideRuler = false,
+  }) => {
     const canvasRef = useRef<HTMLCanvasElement | null>(null);
     const targetExpRef = useRef<number>(targetExponent);
     const isShrinkingRef = useRef<boolean>(isShrinking);
     const isTitleRef = useRef<boolean>(isTitleMenu);
     const accentColorRef = useRef<string>(accentColor);
+    const diveDirectionRef = useRef<DiveDirection>(diveDirection);
+    const hideRulerRef = useRef<boolean>(hideRuler);
 
     useEffect(() => {
       targetExpRef.current = targetExponent;
@@ -126,6 +138,14 @@ export const QuantumCanvas: React.FC<QuantumCanvasProps> = React.memo(
     useEffect(() => {
       accentColorRef.current = accentColor;
     }, [accentColor]);
+
+    useEffect(() => {
+      diveDirectionRef.current = diveDirection;
+    }, [diveDirection]);
+
+    useEffect(() => {
+      hideRulerRef.current = hideRuler;
+    }, [hideRuler]);
 
     useEffect(() => {
       const canvas = canvasRef.current;
@@ -428,8 +448,8 @@ export const QuantumCanvas: React.FC<QuantumCanvasProps> = React.memo(
             }
           }
 
-          // Pixel-Art Quantum Nano-Probe plunging through Portal Rings during SHRINKING
-          if (isShrinkingRef.current) {
+          // Pixel-Art Quantum Nano-Probe plunging through Portal Rings during SHRINKING (hidden during full-screen DIVING)
+          if (isShrinkingRef.current && diveDirectionRef.current === 'idle') {
             const coreColor = accentColorRef.current;
             const t = prefersReducedMotion ? 0 : now * 0.003;
             const pUnit = 4;
@@ -477,7 +497,7 @@ export const QuantumCanvas: React.FC<QuantumCanvasProps> = React.memo(
         }
 
         // 6. Right-Edge Friendly Metric Scale Ruler: 1 km -> 1 m -> 1 cm -> 1 mm -> 1 µm -> 1 nm
-        if (width > 560) {
+        if (width > 560 && !hideRulerRef.current) {
           const rulerX = width - 34;
           const rulerTop = inTitle ? Math.round(height * 0.46) : Math.round(height * 0.16);
           const rulerBottom = Math.round(height * 0.88);

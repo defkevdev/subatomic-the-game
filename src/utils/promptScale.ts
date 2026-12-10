@@ -1,0 +1,440 @@
+import { MetricScaleTag, PromptCategory, TriviaPrompt } from '../types/game';
+
+export const SCALE_DEPTH_ORDER: Record<MetricScaleTag, number> = {
+  km: 0,
+  m: 1,
+  cm: 2,
+  mm: 3,
+  'µm': 4,
+  nm: 5,
+  subatomic: 6,
+};
+
+export interface ScaleTagMeta {
+  id: MetricScaleTag;
+  depth: number;
+  labelEn: string;
+  labelTh: string;
+  unit: string;
+  comparisonEn: string;
+  comparisonTh: string;
+  color: string;
+  bgClass: string;
+  borderClass: string;
+  textClass: string;
+}
+
+export const SCALE_TAG_META: Record<MetricScaleTag, ScaleTagMeta> = {
+  km: {
+    id: 'km',
+    depth: 0,
+    labelEn: 'Kilometer (km)',
+    labelTh: 'ระดับกิโลเมตร (km)',
+    unit: 'km',
+    comparisonEn: 'Planetary, geographical & continental scale (≥ 1,000 m)',
+    comparisonTh: 'ขนาดระดับภูมิศาสตร์ ทวีป และเมือง (≥ 1,000 m)',
+    color: '#38BDF8',
+    bgClass: 'bg-sky-950/80',
+    borderClass: 'border-sky-500/60',
+    textClass: 'text-sky-300',
+  },
+  m: {
+    id: 'm',
+    depth: 1,
+    labelEn: 'Meter (m)',
+    labelTh: 'ระดับเมตร (m)',
+    unit: 'm',
+    comparisonEn: 'Human, architectural & organism scale (1 – 100 m)',
+    comparisonTh: 'ขนาดระดับร่างกายมนุษย์ สถาปัตยกรรม และสัตว์ใหญ่ (1 – 100 m)',
+    color: '#2DD4BF',
+    bgClass: 'bg-teal-950/80',
+    borderClass: 'border-teal-500/60',
+    textClass: 'text-teal-300',
+  },
+  cm: {
+    id: 'cm',
+    depth: 2,
+    labelEn: 'Centimeter (cm)',
+    labelTh: 'ระดับเซนติเมตร (cm)',
+    unit: 'cm',
+    comparisonEn: 'Handheld objects, cards, food & anatomy (1 – 10 cm)',
+    comparisonTh: 'ขนาดระดับวัตถุมือถือ ไพ่ อาหาร และอวัยวะ (1 – 10 cm)',
+    color: '#34D399',
+    bgClass: 'bg-emerald-950/80',
+    borderClass: 'border-emerald-500/60',
+    textClass: 'text-emerald-300',
+  },
+  mm: {
+    id: 'mm',
+    depth: 3,
+    labelEn: 'Millimeter (mm)',
+    labelTh: 'ระดับมิลลิเมตร (mm)',
+    unit: 'mm',
+    comparisonEn: 'Insects, seeds, grains of sand & fine details (1 – 9 mm)',
+    comparisonTh: 'ขนาดระดับแมลง เมล็ดทราย เมล็ดพืช และปลายเข็ม (1 – 9 mm)',
+    color: '#818CF8',
+    bgClass: 'bg-indigo-950/80',
+    borderClass: 'border-indigo-500/60',
+    textClass: 'text-indigo-300',
+  },
+  'µm': {
+    id: 'µm',
+    depth: 4,
+    labelEn: 'Micrometer (µm)',
+    labelTh: 'ระดับไมโครเมตร (µm)',
+    unit: 'µm',
+    comparisonEn: 'Cells, bacteria, human hair & microscopic structures (1 – 999 µm)',
+    comparisonTh: 'ขนาดระดับเซลล์ แบคทีเรีย เม็ดเลือดแดง และเส้นผม (1 – 999 µm)',
+    color: '#F472B6',
+    bgClass: 'bg-pink-950/80',
+    borderClass: 'border-pink-500/60',
+    textClass: 'text-pink-300',
+  },
+  nm: {
+    id: 'nm',
+    depth: 5,
+    labelEn: 'Nanometer (nm)',
+    labelTh: 'ระดับนาโนเมตร (nm)',
+    unit: 'nm',
+    comparisonEn: 'Viruses, DNA, chemical molecules & element lattices (0.1 – 999 nm)',
+    comparisonTh: 'ขนาดระดับไวรัส เกลียว DNA โมเลกุลสาร และธาตุเคมี (0.1 – 999 nm)',
+    color: '#C084FC',
+    bgClass: 'bg-purple-950/80',
+    borderClass: 'border-purple-500/60',
+    textClass: 'text-purple-300',
+  },
+  subatomic: {
+    id: 'subatomic',
+    depth: 6,
+    labelEn: 'Subatomic / Quantum',
+    labelTh: 'ระดับอนุภาคย่อยควอนตัม',
+    unit: 'subatomic',
+    comparisonEn: 'Quarks, leptons, quantum foam & Planck singularity (< 0.1 nm)',
+    comparisonTh: 'ขนาดระดับควาร์ก เลปตอน โฟตอน โฟมควอนตัม และระยะพลังค์ (< 0.1 nm)',
+    color: '#FACC15',
+    bgClass: 'bg-yellow-950/80',
+    borderClass: 'border-yellow-500/70',
+    textClass: 'text-yellow-300',
+  },
+};
+
+/**
+ * Explicit scale mapping for all 194 prompts in SUBATOMIC,
+ * establishing a scientifically coherent depth hierarchy.
+ */
+export const PROMPT_SCALE_MAP: Record<string, MetricScaleTag> = {
+  // === Geography (15 prompts) ===
+  'geo-landlocked': 'km',
+  'geo-starts-b': 'km',
+  'geo-island-nations': 'km',
+  'geo-us-states-m': 'km',
+  'geo-capitals-not-largest': 'km',
+  'geo-rivers-europe': 'km',
+  'geo-asian-capitals': 'km',
+  'geo-deserts': 'km',
+  'geo-seas-oceans': 'km',
+  'geo-world-wonders': 'm',
+  'geo-south-america': 'km',
+  'geo-mountain-ranges': 'km',
+  'geo-eu-members': 'km',
+  'geo-currencies': 'cm',
+  'geo-three-word-countries': 'km',
+
+  // === Nature (18 prompts) ===
+  'nat-volcanoes': 'km',
+  'nat-clouds': 'km',
+  'nat-ocean-mammals': 'm',
+  'nat-dinosaurs': 'm',
+  'nat-trees': 'm',
+  'nat-african-animals': 'm',
+  'nat-sharks': 'm',
+  'nat-big-cats': 'm',
+  'nat-dog-breeds': 'm',
+  'nat-birds-of-prey': 'm',
+  'nat-flightless-birds': 'm',
+  'nat-marsupials': 'm',
+  'nat-snakes': 'cm',
+  'nat-cephalopods': 'cm',
+  'nat-nocturnal-animals': 'cm',
+  'nat-flowers': 'cm',
+  'nat-gemstones': 'cm',
+  'nat-insects': 'mm',
+
+  // === Science (25 prompts) ===
+  'sci_custom_02': 'km', // galaxies, nebulae, deep space
+  'sci-constellations': 'km',
+  'sci-planets-dwarf': 'km',
+  'sci-moons-solar': 'km',
+  'sci_custom_06': 'km', // atmospheric layers & mantle
+  'sci-spacecraft': 'm',
+  'sci_custom_10': 'm', // human scientists
+  'sci-human-bones': 'cm',
+  'sci-organs': 'cm',
+  'sci_custom_07': 'mm', // eye & ear anatomy (cochlea, retina)
+  'sci-blood-types': 'µm',
+  'sci_custom_03': 'µm', // cell organelles
+  'sci_custom_08': 'nm', // hormones
+  'sci_custom_05': 'nm', // chemical acids & bases
+  'sci_custom_01': 'nm', // periodic gas elements
+  'sci-metals': 'nm',
+  'sci-noble-gases': 'nm',
+  'sci-one-letter-elements': 'nm',
+  'sci-subatomic': 'subatomic',
+  'sci_custom_09': 'subatomic', // electromagnetic & cosmic radiation
+  'sci_custom_04': 'subatomic', // physics laws & equations
+  'sci-math-constants': 'subatomic',
+  'sci-physics-units': 'subatomic',
+  'sci-programming-lang': 'subatomic',
+  'sci-nobel-categories': 'subatomic',
+
+  // === Food & Drink (15 prompts) ===
+  'food-breads': 'm',
+  'food-japanese-dishes': 'cm',
+  'food-thai-dishes': 'cm',
+  'food-pasta-shapes': 'cm',
+  'food-cheeses': 'cm',
+  'food-citrus': 'cm',
+  'food-fruits-red': 'cm',
+  'food-sushi-fish': 'cm',
+  'food-ice-cream': 'cm',
+  'food-cocktails': 'cm',
+  'food-coffee-drinks': 'cm',
+  'food-mushrooms': 'cm',
+  'food-nuts': 'mm',
+  'food-spices': 'mm',
+  'food-tea': 'mm',
+
+  // === Movies (7 prompts) ===
+  'cul-best-picture': 'km',
+  'cul-tarantino-films': 'm',
+  'cul-pixar-films': 'm',
+  'cul-studio-ghibli': 'm',
+  'cul-james-bond-actors': 'm',
+  'cul-disney-princess': 'm',
+  'cul-harry-potter-houses': 'cm',
+
+  // === Music (11 prompts) ===
+  'mus-iconic-albums': 'm',
+  'mus-rock-bands': 'm',
+  'mus-hiphop': 'm',
+  'mus-kpop-groups': 'm',
+  'mus-solo-pop': 'm',
+  'mus-thai-artists': 'm',
+  'mus-composers': 'm',
+  'cul-orchestra-instruments': 'cm',
+  'cul-beatles-songs': 'cm',
+  'cul-music-genres': 'cm',
+  'mus-notation-terms': 'mm',
+
+  // === Games (4 prompts) ===
+  'cul-board-games': 'm',
+  'cul-mario-characters': 'm',
+  'cul-pokemon-gen1': 'cm',
+  'his-card-games': 'cm',
+
+  // === History (15 prompts) ===
+  'his-ancient-civilizations': 'km',
+  'his-world-cup-winners': 'km',
+  'his-tennis-slams': 'km',
+  'his-us-presidents': 'm',
+  'his-olympic-sports': 'm',
+  'his-martial-arts': 'm',
+  'his-renaissance-artists': 'm',
+  'his-knights-round-table': 'm',
+  'his-greek-olympians': 'm',
+  'his-norse-gods': 'm',
+  'his-egyptian-gods': 'm',
+  'cul-shakespeare-plays': 'cm',
+  'his-inventions': 'cm',
+  'his-chess-pieces': 'cm',
+  'his-zodiac-signs': 'subatomic',
+
+  // === Art & Design (9 prompts) ===
+  'art-museums': 'km',
+  'art-sculptures': 'm',
+  'art-modern-artists': 'm',
+  'art-famous-paintings': 'cm',
+  'art-movements': 'cm',
+  'art-mediums': 'cm',
+  'cul-colors-rainbow': 'mm',
+  'art-pigments': 'µm',
+  'art-design-terms': 'subatomic',
+
+  // === Substances (15 prompts) ===
+  'sub-polysubstance-pairs': 'km',
+  'sub-harm-reduction': 'cm',
+  'sub-otc-polysubstance': 'cm',
+  'sub-benzodiazepines': 'mm',
+  'sub-opioids': 'mm',
+  'sub-stimulants': 'mm',
+  'sub-cns-depressants': 'mm',
+  'sub-antidotes-treatment': 'µm',
+  'sub-depressant-mix-risks': 'µm',
+  'sub-cyp450-modifiers': 'nm',
+  'sub-neurotransmitters': 'nm',
+  'sub-serotonin-syndrome': 'nm',
+  'sub-cannabinoids': 'nm',
+  'sub-psychedelics': 'nm',
+  'sub-dissociatives': 'subatomic',
+
+  // === Anime (8 prompts) ===
+  'ani-studios': 'km',
+  'ani-mecha': 'm',
+  'ani-creators': 'm',
+  'ani-protagonists': 'm',
+  'ani-villains': 'm',
+  'ani-sports': 'm',
+  'ani-shonen-series': 'cm',
+  'ani-isekai': 'subatomic',
+
+  // === Creators (8 prompts) ===
+  'cre-platforms': 'km',
+  'cre-mega-youtubers': 'm',
+  'cre-gaming-youtubers': 'm',
+  'cre-thai-creators': 'm',
+  'cre-twitch-streamers': 'm',
+  'cre-vtubers': 'cm',
+  'cre-streaming-slang': 'mm',
+  'cre-edu-tech': 'subatomic',
+
+  // === Psychology (18 prompts) ===
+  'psy-experiments': 'km',
+  'psy_custom_10': 'km',
+  'psy-psychologists': 'm',
+  'psy-therapies': 'm',
+  'psy-maslow': 'm',
+  'psy-disorders': 'cm',
+  'psy_custom_06': 'cm',
+  'psy-big-five': 'mm',
+  'psy_custom_08': 'mm',
+  'psy_custom_07': 'mm',
+  'psy_custom_04': 'µm',
+  'psy_custom_03': 'µm',
+  'psy_custom_01': 'nm',
+  'psy_custom_05': 'nm',
+  'psy-defense-mechanisms': 'nm',
+  'psy-cognitive-biases': 'subatomic',
+  'psy_custom_02': 'subatomic',
+  'psy_custom_09': 'subatomic',
+
+  // === Poker (48 prompts) ===
+  'pok-tournaments': 'km',
+  'pok-scale-km-01': 'km',
+  'pok-scale-km-02': 'km',
+  'pok-scale-km-03': 'km',
+  'pok-scale-km-04': 'km',
+  'pok_custom_08': 'm',
+  'pok_custom_09': 'm',
+  'pok-positions': 'm',
+  'pok_custom_03': 'm',
+  'pok-scale-m-01': 'm',
+  'pok-scale-m-02': 'm',
+  'pok-scale-m-03': 'm',
+  'pok-scale-m-04': 'm',
+  'pok-variants': 'cm',
+  'pok-actions': 'cm',
+  'pok_custom_01': 'cm',
+  'pok_custom_06': 'cm',
+  'pok_custom_07': 'cm',
+  'pok_custom_02': 'cm',
+  'pok-hand-ranks': 'cm',
+  'pok-pros': 'cm',
+  'pok-scale-cm-01': 'cm',
+  'pok-scale-cm-02': 'cm',
+  'pok-scale-cm-03': 'cm',
+  'pok-scale-cm-04': 'cm',
+  'pok-scale-cm-05': 'cm',
+  'pok_custom_05': 'mm',
+  'pok-slang': 'mm',
+  'pok_custom_10': 'mm',
+  'pok_custom_04': 'mm',
+  'pok-scale-mm-01': 'mm',
+  'pok-scale-mm-02': 'mm',
+  'pok-scale-mm-03': 'mm',
+  'pok-scale-mm-04': 'mm',
+  'pok-scale-mm-05': 'mm',
+  'pok-scale-µm-01': 'µm',
+  'pok-scale-µm-02': 'µm',
+  'pok-scale-µm-03': 'µm',
+  'pok-scale-µm-04': 'µm',
+  'pok-scale-nm-01': 'nm',
+  'pok-scale-nm-02': 'nm',
+  'pok-scale-nm-03': 'nm',
+  'pok-scale-nm-04': 'nm',
+  'pok-strategy-math': 'subatomic',
+  'pok-scale-subatomic-01': 'subatomic',
+  'pok-scale-subatomic-02': 'subatomic',
+  'pok-scale-subatomic-03': 'subatomic',
+  'pok-scale-subatomic-04': 'subatomic',
+
+  // === Gambling & Casino (8 prompts) ===
+  'gam-cities': 'km',
+  'gam-famous-casinos': 'km',
+  'gam-casino-games': 'm',
+  'gam-roulette-bets': 'cm',
+  'gam-sports-bets': 'cm',
+  'gam-slang': 'cm',
+  'gam-dice-number': 'mm',
+  'gam-responsible': 'subatomic',
+};
+
+/**
+ * Returns the metric scale tag for a trivia prompt.
+ */
+export function getPromptScale(prompt: TriviaPrompt): MetricScaleTag {
+  if (prompt.scaleTag) return prompt.scaleTag;
+  return PROMPT_SCALE_MAP[prompt.id] ?? 'm';
+}
+
+/**
+ * Returns integer scale depth (0 = km, 1 = m, 2 = cm, 3 = mm, 4 = µm, 5 = nm, 6 = subatomic).
+ */
+export function getPromptScaleDepth(prompt: TriviaPrompt): number {
+  const tag = getPromptScale(prompt);
+  return SCALE_DEPTH_ORDER[tag] ?? 1;
+}
+
+/**
+ * Helper to shuffle an array immutably.
+ */
+export function shufflePrompts<T>(arr: T[]): T[] {
+  const copy = [...arr];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+/**
+ * Sorts an array of prompts so that their scale depths strictly progress
+ * from macroscopic (km, m, cm) down to microscopic / subatomic (mm, µm, nm, subatomic).
+ * Prompts at the same depth are randomized among themselves to keep runs varied.
+ */
+export function sortPromptsByScaleProgression(prompts: TriviaPrompt[]): TriviaPrompt[] {
+  // Group by scale depth (0..6)
+  const buckets: Record<number, TriviaPrompt[]> = {
+    0: [],
+    1: [],
+    2: [],
+    3: [],
+    4: [],
+    5: [],
+    6: [],
+  };
+
+  prompts.forEach((p) => {
+    const depth = getPromptScaleDepth(p);
+    buckets[depth].push(p);
+  });
+
+  // Shuffle within each bucket to avoid deterministic ordering among same-scale questions
+  const result: TriviaPrompt[] = [];
+  for (let d = 0; d <= 6; d++) {
+    if (buckets[d].length > 0) {
+      result.push(...shufflePrompts(buckets[d]));
+    }
+  }
+
+  return result;
+}

@@ -8,6 +8,12 @@ import { POKER_GAMBLING_PROMPTS } from './promptsPokerGambling';
 import { CUSTOM_PACK_PROMPTS } from './promptsCustomPack';
 import { THAI_ALIASES } from './thaiAliases';
 import { AnswerEntry, PromptCategory, RarityTier, TriviaPrompt } from '../types/game';
+import {
+  getPromptScaleDepth,
+  PROMPT_SCALE_MAP,
+  shufflePrompts,
+  sortPromptsByScaleProgression,
+} from '../utils/promptScale';
 
 const RAW_PROMPTS: TriviaPrompt[] = [
   ...GEO_NATURE_PROMPTS,
@@ -22,6 +28,7 @@ const RAW_PROMPTS: TriviaPrompt[] = [
 
 export const ALL_PROMPTS: TriviaPrompt[] = RAW_PROMPTS.map((prompt) => ({
   ...prompt,
+  scaleTag: prompt.scaleTag ?? PROMPT_SCALE_MAP[prompt.id] ?? 'm',
   answers: prompt.answers.map((ans) => {
     const thai = THAI_ALIASES[ans.label.toLowerCase()];
     if (!thai || thai.length === 0) return ans;
@@ -163,7 +170,6 @@ export const CATEGORIES: CategoryMeta[] = [
   { id: 'music', labelEn: 'Music', labelTh: 'เพลง' },
   { id: 'games', labelEn: 'Games', labelTh: 'เกม' },
   { id: 'history', labelEn: 'History & Sport', labelTh: 'ประวัติศาสตร์และกีฬา' },
-  { id: 'substances', labelEn: 'Substances & Interactions', labelTh: 'สารเสพติดและยาใช้ร่วม' },
   { id: 'anime', labelEn: 'Anime', labelTh: 'อนิเมะ' },
   { id: 'art', labelEn: 'Art & Design', labelTh: 'ศิลปะ' },
   { id: 'creators', labelEn: 'YouTuber & Streamer', labelTh: 'YouTuber / Streamer' },
@@ -184,61 +190,211 @@ export function getOverallQuantumTier(totalPoints: number, promptsPlayed: number
   return 'miss';
 }
 
-function shuffleArray<T>(arr: T[]): T[] {
-  const copy = [...arr];
-  for (let i = copy.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [copy[i], copy[j]] = [copy[j], copy[i]];
-  }
-  return copy;
+export interface StrictPromptSelection {
+  prompts: TriviaPrompt[];
+  poolResetTriggered: boolean;
+  categoryReset: PromptCategory | null;
+  /** The updated seen IDs list after any category pool reset */
+  updatedSeenIds: string[];
 }
 
 /**
- * Picks prompts prioritizing unseen prompts first, then least-recently-seen prompts,
- * ensuring zero duplicates within a Classic run and maximum spacing in Quantum Foam Survival.
+ * Distributes unseen prompts across available depth tiers and sorts them
+ * to form a realistic macro-to-micro scale progression (km -> m -> cm -> mm -> µm -> nm -> subatomic).
+ */
+function pickPromptsWithScaleProgression(unseenPool: TriviaPrompt[], count: number): TriviaPrompt[] {
+  if (unseenPool.length <= count) {
+    return sortPromptsByScaleProgression(unseenPool);
+  }
+
+  const byDepth: Record<number, TriviaPrompt[]> = {
+    0: [],
+    1: [],
+    2: [],
+    3: [],
+    4: [],
+    5: [],
+    6: [],
+  };
+
+  unseenPool.forEach((p) => {
+    const d = getPromptScaleDepth(p);
+    byDepth[d].push(p);
+  });
+
+  for (let d = 0; d <= 6; d++) {
+    byDepth[d] = shufflePrompts(byDepth[d]);
+  }
+
+  const distinctDepths = [0, 1, 2, 3, 4, 5, 6].filter((d) => byDepth[d].length > 0);
+  const selected: TriviaPrompt[] = [];
+  const selectedIds = new Set<string>();
+
+  // If count is 7 and we have prompts across all 7 depths, take exactly one from each
+  if (count === 7 && distinctDepths.length >= 7) {
+    for (let d = 0; d <= 6; d++) {
+      const p = byDepth[d].pop();
+      if (p) {
+        selected.push(p);
+        selectedIds.add(p.id);
+      }
+    }
+  } else {
+    // Interleave across distinct depths in ascending depth order
+    let depthPointer = 0;
+    while (selected.length < count) {
+      let foundAny = false;
+      for (let i = 0; i < distinctDepths.length && selected.length < count; i++) {
+        const d = distinctDepths[(depthPointer + i) % distinctDepths.length];
+        if (byDepth[d].length > 0) {
+          const p = byDepth[d].pop()!;
+          selected.push(p);
+          selectedIds.add(p.id);
+          foundAny = true;
+        }
+      }
+      depthPointer = (depthPointer + 1) % distinctDepths.length;
+      if (!foundAny) break;
+    }
+  }
+
+  // If count is not satisfied yet, fill with remaining pool
+  if (selected.length < count) {
+    const remaining = shufflePrompts(unseenPool.filter((p) => !selectedIds.has(p.id)));
+    while (selected.length < count && remaining.length > 0) {
+      selected.push(remaining.pop()!);
+    }
+  }
+
+  return sortPromptsByScaleProgression(selected);
+}
+
+/**
+ * Strict Non-Repeating Pool & Scale Progression Sampler:
+ * 1. Strictly filters out any seenPromptIds in the chosen category prior to sampling.
+ * 2. Never re-serves a previously answered prompt as long as unseen prompts remain in that category.
+ * 3. When all prompts in that category have been completed (100% unlocked), triggers a pool reset notification
+ *    and resets seenPromptIds specifically for that category to begin a fresh cycle.
+ * 4. Orders the sampled prompts within each round / wave to progress continuously from large scales
+ *    (km, m, cm) down to small scales (mm, µm, nm, subatomic).
+ */
+export function selectQuantumPromptsStrict(
+  category: PromptCategory,
+  count: number,
+  seenIds: string[]
+): StrictPromptSelection {
+  const categoryPool =
+    category === 'all'
+      ? ALL_PROMPTS
+      : ALL_PROMPTS.filter((p) => p.category === category);
+
+  if (categoryPool.length === 0) {
+    return {
+      prompts: [],
+      poolResetTriggered: false,
+      categoryReset: null,
+      updatedSeenIds: seenIds,
+    };
+  }
+
+  const categoryIds = new Set(categoryPool.map((p) => p.id));
+  const seenSet = new Set(seenIds);
+  let availableUnseen = categoryPool.filter((p) => !seenSet.has(p.id));
+  let poolResetTriggered = false;
+  let categoryReset: PromptCategory | null = null;
+  let currentSeenIds = [...seenIds];
+
+  // 1. If 100% of the category was already seen before starting:
+  if (availableUnseen.length === 0) {
+    poolResetTriggered = true;
+    categoryReset = category;
+    currentSeenIds = currentSeenIds.filter((id) => !categoryIds.has(id));
+    availableUnseen = [...categoryPool];
+  }
+
+  const selectedPrompts: TriviaPrompt[] = [];
+
+  // 2. If available unseen is less than requested count:
+  if (availableUnseen.length < count) {
+    // Pick ALL remaining unseen first (strictly zero repeats while unseen exist!)
+    selectedPrompts.push(...availableUnseen);
+
+    // This round exhausts the remaining category pool, hitting 100% completion!
+    poolResetTriggered = true;
+    categoryReset = category;
+    currentSeenIds = currentSeenIds.filter((id) => !categoryIds.has(id));
+
+    // Fresh candidates for remainder of this round (avoid intra-round duplicates)
+    const pickedIds = new Set(selectedPrompts.map((p) => p.id));
+    let freshPool = categoryPool.filter((p) => !pickedIds.has(p.id));
+    if (freshPool.length === 0) {
+      freshPool = [...categoryPool];
+    }
+
+    const needed = count - selectedPrompts.length;
+    const extra = pickPromptsWithScaleProgression(freshPool, needed);
+    selectedPrompts.push(...extra);
+  } else {
+    // 3. Normal path: availableUnseen has enough questions
+    if (count <= 7) {
+      const picked = pickPromptsWithScaleProgression(availableUnseen, count);
+      selectedPrompts.push(...picked);
+    } else {
+      // Endless mode: multi-wave generation in waves of 7
+      const remainingUnseen = [...availableUnseen];
+      while (selectedPrompts.length < count && remainingUnseen.length > 0) {
+        const chunkSize = Math.min(7, count - selectedPrompts.length);
+        const wave = pickPromptsWithScaleProgression(remainingUnseen, chunkSize);
+        selectedPrompts.push(...wave);
+        const waveIds = new Set(wave.map((p) => p.id));
+        for (let i = remainingUnseen.length - 1; i >= 0; i--) {
+          if (waveIds.has(remainingUnseen[i].id)) {
+            remainingUnseen.splice(i, 1);
+          }
+        }
+      }
+
+      // If count still needed more (exhausted during multi-wave)
+      if (selectedPrompts.length < count) {
+        poolResetTriggered = true;
+        categoryReset = category;
+        currentSeenIds = currentSeenIds.filter((id) => !categoryIds.has(id));
+        const needed = count - selectedPrompts.length;
+        const extra = pickPromptsWithScaleProgression(categoryPool, needed);
+        selectedPrompts.push(...extra);
+      }
+    }
+  }
+
+  // 4. Organize in scale progression waves (large scales -> small scales):
+  let finalPrompts: TriviaPrompt[] = [];
+  if (selectedPrompts.length <= 7) {
+    finalPrompts = sortPromptsByScaleProgression(selectedPrompts);
+  } else {
+    for (let i = 0; i < selectedPrompts.length; i += 7) {
+      const chunk = selectedPrompts.slice(i, i + 7);
+      finalPrompts.push(...sortPromptsByScaleProgression(chunk));
+    }
+  }
+
+  return {
+    prompts: finalPrompts,
+    poolResetTriggered,
+    categoryReset,
+    updatedSeenIds: currentSeenIds,
+  };
+}
+
+/**
+ * Backward-compatible wrapper returning TriviaPrompt[] directly.
  */
 export function selectQuantumPrompts(
   category: PromptCategory,
   count: number,
   seenIds: string[]
 ): TriviaPrompt[] {
-  const pool =
-    category === 'all'
-      ? ALL_PROMPTS
-      : ALL_PROMPTS.filter((p) => p.category === category);
-
-  if (pool.length === 0) return [];
-
-  const seenOrder = new Map<string, number>();
-  seenIds.forEach((id, idx) => {
-    seenOrder.set(id, idx);
-  });
-
-  const unseen = shuffleArray(pool.filter((p) => !seenOrder.has(p.id)));
-  const seen = pool
-    .filter((p) => seenOrder.has(p.id))
-    .sort((a, b) => (seenOrder.get(a.id) ?? 0) - (seenOrder.get(b.id) ?? 0));
-
-  const ordered = [...unseen, ...seen];
-
-  if (count <= ordered.length) {
-    return ordered.slice(0, count);
-  }
-
-  const result: TriviaPrompt[] = [...ordered];
-  while (result.length < count) {
-    const nextCycle = shuffleArray(pool);
-    const guardWindow = Math.max(1, Math.min(3, pool.length - 1));
-    const recentIds = new Set(result.slice(-guardWindow).map((p) => p.id));
-    if (recentIds.has(nextCycle[0].id)) {
-      const swapIdx = nextCycle.findIndex((p) => !recentIds.has(p.id));
-      if (swapIdx > 0) {
-        [nextCycle[0], nextCycle[swapIdx]] = [nextCycle[swapIdx], nextCycle[0]];
-      }
-    }
-    result.push(...nextCycle);
-  }
-  return result.slice(0, count);
+  const result = selectQuantumPromptsStrict(category, count, seenIds);
+  return result.prompts;
 }
 
 export function getDeepestSampleAnswer(prompt: TriviaPrompt): AnswerEntry | null {

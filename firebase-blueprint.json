@@ -211,6 +211,129 @@
         "createdAt",
         "updatedAt"
       ]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Public personal-best ranking record for a verified non-admin player in a specific mode and category.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the ranked player."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Public Quantum Researcher display name."
+        },
+        "avatarId": {
+          "type": "string",
+          "enum": [
+            "scientist_01",
+            "scientist_02",
+            "scientist_03",
+            "scientist_04",
+            "scientist_05",
+            "scientist_06",
+            "scientist_07",
+            "scientist_08",
+            "scientist_09",
+            "quantum_entity_10"
+          ],
+          "description": "Equipped pixel art avatar ID."
+        },
+        "frameId": {
+          "type": "string",
+          "enum": [
+            "standard_steel",
+            "cyan_grid",
+            "emerald_lab",
+            "amber_warning",
+            "amethyst_orbit",
+            "neon_glitch",
+            "plasma_fire",
+            "void_horizon",
+            "golden_planck",
+            "transcendent_333"
+          ],
+          "description": "Equipped pixel art frame ID."
+        },
+        "level": {
+          "type": "integer",
+          "description": "Researcher level from 1 to 333."
+        },
+        "equippedTitle": {
+          "type": "string",
+          "enum": [
+            "lab_intern",
+            "particle_analyst",
+            "subatomic_specialist",
+            "quark_architect_role",
+            "singularity_director",
+            "grand_overseer"
+          ],
+          "description": "Equipped clearance job title ID."
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["classic", "foam"],
+          "description": "Game mode: classic (7 prompts) or foam (Quantum Foam endless)."
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "all",
+            "geography",
+            "nature",
+            "science",
+            "food",
+            "movies",
+            "music",
+            "games",
+            "history",
+            "substances",
+            "anime",
+            "art",
+            "creators",
+            "psychology",
+            "poker",
+            "gambling"
+          ],
+          "description": "Category ID or 'all' for All Depths."
+        },
+        "bestScore": {
+          "type": "integer",
+          "description": "Personal best score achieved in this mode and category."
+        },
+        "bestScaleLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Smallest metric scale text achieved (e.g. '0.1 Nanometer (nm)')."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest personal best or profile sync."
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "avatarId",
+        "frameId",
+        "level",
+        "equippedTitle",
+        "mode",
+        "category",
+        "bestScore",
+        "bestScaleLabel",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -225,6 +348,10 @@
     "/users/{userId}": {
       "schema": { "$ref": "#/entities/UserProfile" },
       "description": "Private cloud save profile for an authenticated Google player; owner-only read/write, no public list."
+    },
+    "/leaderboards/{entryId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Publicly readable Global & Category Top 50 rankings (no PII); writable only by verified non-admin owner at doc ID `${uid}_${mode}_${category}`."
     }
   }
 }

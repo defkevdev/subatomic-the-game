@@ -299,3 +299,18 @@ export async function resetCloudSeenPrompts(uid: string): Promise<void> {
     handleFirestoreError(error, OperationType.UPDATE, path);
   }
 }
+
+export async function updateCloudSeenPrompts(
+  uid: string,
+  seenPromptIds: string[]
+): Promise<void> {
+  const path = `${USERS_COLLECTION}/${uid}`;
+  try {
+    await updateDoc(doc(db, USERS_COLLECTION, uid), {
+      seenPromptIds: seenPromptIds.slice(-500),
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}

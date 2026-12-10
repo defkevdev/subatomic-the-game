@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { Volume2, VolumeX, BookOpen, Atom, Infinity as InfinityIcon, Timer, ShieldCheck, LogIn } from 'lucide-react';
+import { Volume2, VolumeX, BookOpen, Atom, Infinity as InfinityIcon, Timer, ShieldCheck, LogIn, Trophy } from 'lucide-react';
 import { ALL_PROMPTS, CATEGORIES } from '../data/prompts';
 import { GameMode, Language, PromptCategory, QuantumStats, ResearcherProfile, TimerSetting } from '../types/game';
 import { getLevelStateFromTotalXp, MAX_RESEARCHER_LEVEL } from '../utils/researcherProfile';
@@ -22,6 +22,7 @@ interface TitleScreenProps {
   onChangeTimer: (t: TimerSetting) => void;
   onStartRun: () => void;
   onOpenLogbook: () => void;
+  onOpenLeaderboard: () => void;
   onOpenAdmin: () => void;
   onPlayerLogin: () => void;
   onOpenResearcherCard: () => void;
@@ -43,6 +44,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   onChangeTimer,
   onStartRun,
   onOpenLogbook,
+  onOpenLeaderboard,
   onOpenAdmin,
   onPlayerLogin,
   onOpenResearcherCard,
@@ -62,10 +64,17 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   }, [onStartRun]);
 
   const th = language === 'th';
-  const categoryCount =
+  const effectiveSeenIds = researcherProfile
+    ? researcherProfile.seenPromptIds
+    : stats.seenPromptIds;
+  const seenIdSet = new Set(effectiveSeenIds);
+  const categoryPrompts =
     category === 'all'
-      ? ALL_PROMPTS.length
-      : ALL_PROMPTS.filter((p) => p.category === category).length;
+      ? ALL_PROMPTS
+      : ALL_PROMPTS.filter((p) => p.category === category);
+  const categoryCount = categoryPrompts.length;
+  const categorySeenCount = categoryPrompts.filter((p) => seenIdSet.has(p.id)).length;
+  const isCategoryComplete = categorySeenCount >= categoryCount && categoryCount > 0;
 
   const bestClassic = formatQuantumScale(stats.bestClassicExponent);
   const bestEndless = formatQuantumScale(stats.bestEndlessExponent);
@@ -124,7 +133,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             className="inline-flex items-center gap-2 px-3 py-2 bg-[#0B1428]/90 hover:bg-[#132242] border-2 border-[#38BDF8]/55 text-xs font-pixel text-slate-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-[2px_2px_0_rgba(2,6,23,0.85)]"
           >
             <BookOpen className="w-4 h-4 text-[#38BDF8]" />
-            <span>{th ? 'คู่มือ & บันทึก' : 'SCALE GUIDE'}</span>
+            <span>{th ? 'คู่มือ' : 'SCALE GUIDE'}</span>
           </button>
 
           <button
@@ -139,6 +148,14 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
 
         {/* Stacked Right Square Pixel Utility Icons */}
         <div className="flex flex-col items-end gap-1.5">
+          <button
+            type="button"
+            onClick={onOpenLeaderboard}
+            className="inline-flex items-center gap-2 px-3 py-2 bg-[#0B1428]/95 hover:bg-[#132242] border-2 border-[#FACC15]/75 hover:border-[#FACC15] text-xs font-pixel text-amber-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-[2px_2px_0_rgba(2,6,23,0.85)]"
+          >
+            <Trophy className="w-4 h-4 text-[#FACC15]" />
+            <span>{th ? 'อันดับโลก (Top 50)' : 'TOP 50 RANK'}</span>
+          </button>
           <button
             type="button"
             onClick={onToggleMute}
@@ -250,8 +267,19 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                 <span className="font-pixel text-[11px] text-[#38BDF8]">
                   {th ? 'หมวดหมู่คำถาม' : 'CATEGORY'}
                 </span>
-                <span>
-                  {categoryCount} {th ? 'โจทย์' : 'prompts'}
+                <span className="flex items-center gap-2">
+                  {isCategoryComplete ? (
+                    <span className="text-amber-300 font-pixel text-[10px] bg-amber-950/75 border border-amber-500/50 px-1.5 py-0.5 animate-pulse">
+                      {th ? '★ ครบ 100% (รีเซ็ตรอบใหม่)' : '★ 100% UNLOCKED'}
+                    </span>
+                  ) : (
+                    <span>
+                      {th ? 'เล่นแล้ว' : 'SEEN'}: {categorySeenCount}/{categoryCount}
+                    </span>
+                  )}
+                  <span className="text-slate-500">
+                    ({categoryCount} {th ? 'ข้อ' : 'prompts'})
+                  </span>
                 </span>
               </div>
               <div className="flex flex-wrap gap-1.5">
@@ -319,7 +347,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             </span>
             <span aria-hidden="true">·</span>
             <span>
-              {th ? 'พบแล้ว' : 'ARCHIVE'}: {stats.seenPromptIds.length}/{ALL_PROMPTS.length}
+              {th ? 'พบแล้ว' : 'ARCHIVE'}: {effectiveSeenIds.length}/{ALL_PROMPTS.length}
             </span>
           </div>
         </div>
