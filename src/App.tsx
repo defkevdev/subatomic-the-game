@@ -24,6 +24,8 @@ import { AdminModal } from './components/AdminModal';
 import { ResearcherIdModal } from './components/ResearcherIdModal';
 import { LeaderboardModal } from './components/LeaderboardModal';
 import { SupportCreatorButton } from './components/SupportCreatorButton';
+import { LegalTab, TermsOfServiceModal } from './components/TermsOfServiceModal';
+import { ReportIssueContext, ReportIssueModal } from './components/ReportIssueModal';
 import {
   getOverallQuantumTier,
   selectQuantumPromptsStrict,
@@ -108,6 +110,9 @@ export default function App() {
   const [leaderboardOpen, setLeaderboardOpen] = useState(false);
   const [adminOpen, setAdminOpen] = useState(false);
   const [researcherCardOpen, setResearcherCardOpen] = useState(false);
+  const [legalModalTab, setLegalModalTab] = useState<LegalTab | null>(null);
+  const [reportModalOpen, setReportModalOpen] = useState(false);
+  const [latestReportContext, setLatestReportContext] = useState<ReportIssueContext | null>(null);
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [researcherProfile, setResearcherProfile] = useState<ResearcherProfile | null>(null);
   const [authBusy, setAuthBusy] = useState(false);
@@ -562,6 +567,17 @@ export default function App() {
 
       setQuantumStreak(nextStreak);
       setResults((prev) => [...prev, roundResult]);
+      setLatestReportContext({
+        promptText: currentPrompt.prompt,
+        userInput: userInput || undefined,
+        matchedLabel: matchedAnswer?.label,
+        aiReason:
+          language === 'th'
+            ? aiReasonTh || aiReasonEn
+            : aiReasonEn || aiReasonTh,
+        mode,
+        tier,
+      });
       setShrinkStartExponent(scaleExponent);
       setTotalPoints((prev) => prev + roundPoints);
 
@@ -693,6 +709,14 @@ export default function App() {
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
+      if (reportModalOpen) {
+        setReportModalOpen(false);
+        return;
+      }
+      if (legalModalTab) {
+        setLegalModalTab(null);
+        return;
+      }
       if (leaderboardOpen) {
         setLeaderboardOpen(false);
         return;
@@ -718,7 +742,16 @@ export default function App() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [gameState, guideOpen, logbookOpen, leaderboardOpen, adminOpen, researcherCardOpen]);
+  }, [
+    gameState,
+    guideOpen,
+    logbookOpen,
+    leaderboardOpen,
+    adminOpen,
+    researcherCardOpen,
+    legalModalTab,
+    reportModalOpen,
+  ]);
 
   const handleSubmitGuess = async (guess: string) => {
     if (gameState !== 'PLAYING' || roundLockedRef.current || verifyingRef.current) return;
@@ -927,7 +960,7 @@ export default function App() {
         });
 
         const activeAuthUser = auth.currentUser;
-        if (activeAuthUser && !isVerifiedAdminUser(activeAuthUser)) {
+        if (activeAuthUser) {
           if (isEh) {
             const ehSnap = getEventHorizonRankSnapshot(ehLiveStep, ehLiveRp);
             void submitLeaderboardScore({
@@ -1196,6 +1229,9 @@ export default function App() {
           onOpenAdmin={() => setAdminOpen(true)}
           onPlayerLogin={() => void handlePlayerLogin()}
           onOpenResearcherCard={() => setResearcherCardOpen(true)}
+          onOpenTerms={() => setLegalModalTab('terms')}
+          onOpenPrivacy={() => setLegalModalTab('privacy')}
+          onOpenReportIssue={() => setReportModalOpen(true)}
         />
       )}
 
@@ -1351,6 +1387,7 @@ export default function App() {
           onPlayerLogin={() => void handlePlayerLogin()}
           onOpenResearcherCard={() => setResearcherCardOpen(true)}
           onOpenLeaderboard={() => setLeaderboardOpen(true)}
+          onOpenReportIssue={() => setReportModalOpen(true)}
           onPlayAgain={() => {
             if (mode === 'event_horizon') {
               void startEventHorizonRun();
@@ -1403,7 +1440,7 @@ export default function App() {
           profile={researcherProfile}
           onProfileUpdated={(next) => {
             setResearcherProfile(next);
-            if (auth.currentUser && !isVerifiedAdminUser(auth.currentUser)) {
+            if (auth.currentUser) {
               void syncLeaderboardProfile(auth.currentUser, next).catch((err) => {
                 console.error('Leaderboard profile sync error:', err);
               });
@@ -1441,6 +1478,24 @@ export default function App() {
           language={language}
           onResetMyEventHorizonCooldown={handleResetMyEventHorizonCooldown}
           onClose={() => setAdminOpen(false)}
+        />
+      )}
+
+      {legalModalTab && (
+        <TermsOfServiceModal
+          language={language}
+          initialTab={legalModalTab}
+          onClose={() => setLegalModalTab(null)}
+        />
+      )}
+
+      {reportModalOpen && (
+        <ReportIssueModal
+          language={language}
+          currentUser={currentUser}
+          researcherProfile={researcherProfile}
+          latestContext={latestReportContext}
+          onClose={() => setReportModalOpen(false)}
         />
       )}
 

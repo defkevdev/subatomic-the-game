@@ -141,6 +141,7 @@ interface GameOverModalProps {
   onPlayerLogin?: () => void;
   onOpenResearcherCard?: () => void;
   onOpenLeaderboard?: () => void;
+  onOpenReportIssue?: () => void;
   onPlayAgain: () => void;
   onMainMenu: () => void;
 }
@@ -159,6 +160,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
   onPlayerLogin,
   onOpenResearcherCard,
   onOpenLeaderboard,
+  onOpenReportIssue,
   onPlayAgain,
   onMainMenu,
 }) => {
@@ -688,78 +690,97 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
         </div>
 
         {/* Actions */}
-        <div className="flex flex-wrap items-center justify-between gap-2.5 pt-2 border-t-2 border-slate-700/70">
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={handleCopyShare}
-              className="inline-flex items-center gap-2 px-3.5 py-2.5 bg-[#0A172D] hover:bg-[#13264A] border-2 border-slate-600 text-xs font-pixel text-slate-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              {copied ? (
-                <Check className="w-4 h-4 text-emerald-400" />
-              ) : (
-                <Copy className="w-4 h-4 text-[#38BDF8]" />
-              )}
-              <span>
-                {copied
-                  ? th
-                    ? 'คัดลอกแล้ว!'
-                    : 'COPIED!'
-                  : th
-                  ? 'คัดลอกผล'
-                  : 'COPY LOG'}
-              </span>
-            </button>
-            {onOpenLeaderboard && (
-              <button
-                type="button"
-                onClick={onOpenLeaderboard}
-                className="inline-flex items-center gap-2 px-3.5 py-2.5 bg-[#0A172D] hover:bg-[#13264A] border-2 border-[#FACC15]/75 hover:border-[#FACC15] text-xs font-pixel text-amber-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                <Trophy className="w-4 h-4 text-[#FACC15]" />
-                <span>{th ? 'อันดับโลก' : 'TOP 50'}</span>
-              </button>
-            )}
+        <div className="shrink-0 space-y-2.5 pt-3 border-t-2 border-slate-700/70">
+          {/* Primary Navigation & Replay Row */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <button
               type="button"
               onClick={onMainMenu}
-              className="inline-flex items-center gap-2 px-3.5 py-2.5 bg-transparent hover:bg-slate-800/60 border-2 border-slate-700 text-xs font-pixel text-slate-300 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 bg-[#FACC15] hover:bg-amber-300 active:translate-y-0.5 border-2 border-[#FEF08A] text-slate-950 font-pixel font-bold text-xs sm:text-sm tracking-wider shadow-[0_0_24px_rgba(250,204,21,0.48),4px_4px_0_rgba(2,6,23,0.9)] transition-all whitespace-nowrap cursor-pointer"
             >
-              <Home className="w-4 h-4" />
-              <span>{th ? 'หน้าหลัก' : 'MENU'}</span>
-            </button>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2.5 ml-auto">
-            <button
-              type="button"
-              onClick={() => setShareModalOpen(true)}
-              className="inline-flex items-center gap-2 px-4 py-2.5 bg-gradient-to-r from-cyan-500 via-sky-500 to-purple-600 hover:from-cyan-400 hover:via-sky-400 hover:to-purple-500 border-2 border-cyan-300 text-white font-pixel font-bold text-xs tracking-wide shadow-[0_0_18px_rgba(56,189,248,0.4)] transition-all whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              <ImageIcon className="w-4 h-4" />
-              <span>{th ? 'สร้างการ์ดอวดเพื่อน' : 'SHARE CARD'}</span>
+              <Home className="w-4 h-4 stroke-[2.5] shrink-0" />
+              <span>{th ? 'กลับสู่หน้าหลัก' : 'MAIN MENU'}</span>
             </button>
 
             {isEh && ehCooldownRemaining > 0 ? (
               <button
                 type="button"
                 disabled
-                className="inline-flex items-center gap-2 px-4 py-2.5 bg-rose-950/75 border-2 border-rose-500/70 text-rose-200 font-mono-num font-bold text-xs tracking-wider whitespace-nowrap shrink-0 cursor-not-allowed"
+                className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 bg-rose-950/75 border-2 border-rose-500/70 text-rose-200 font-mono-num font-bold text-xs tracking-wider whitespace-nowrap cursor-not-allowed"
               >
-                <Lock className="w-4 h-4 text-rose-400" />
+                <Lock className="w-4 h-4 text-rose-400 shrink-0" />
                 <span>COOLDOWN {formatCooldownHMS(ehCooldownRemaining)}</span>
               </button>
             ) : (
               <button
                 type="button"
                 onClick={onPlayAgain}
-                className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#091326] hover:bg-[#10213F] border-2 border-[#38BDF8] text-white font-pixel font-bold text-xs sm:text-sm tracking-wider transition-colors whitespace-nowrap shrink-0 cursor-pointer pixel-cta-glow"
+                className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 bg-[#091326] hover:bg-[#10213F] border-2 border-[#38BDF8] text-white font-pixel font-bold text-xs sm:text-sm tracking-wider transition-colors whitespace-nowrap cursor-pointer pixel-cta-glow"
               >
-                <RotateCcw className="w-4 h-4" />
+                <RotateCcw className="w-4 h-4 shrink-0" />
                 <span>{th ? 'เล่นรอบใหม่' : 'PLAY AGAIN'}</span>
               </button>
             )}
           </div>
+
+          {/* Secondary Utility & Share Row */}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={handleCopyShare}
+                className="inline-flex items-center gap-2 px-3.5 py-2 bg-[#0A172D] hover:bg-[#13264A] border-2 border-slate-600 text-xs font-pixel text-slate-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                {copied ? (
+                  <Check className="w-4 h-4 text-emerald-400" />
+                ) : (
+                  <Copy className="w-4 h-4 text-[#38BDF8]" />
+                )}
+                <span>
+                  {copied
+                    ? th
+                      ? 'คัดลอกแล้ว!'
+                      : 'COPIED!'
+                    : th
+                    ? 'คัดลอกผล'
+                    : 'COPY LOG'}
+                </span>
+              </button>
+              {onOpenLeaderboard && (
+                <button
+                  type="button"
+                  onClick={onOpenLeaderboard}
+                  className="inline-flex items-center gap-2 px-3.5 py-2 bg-[#0A172D] hover:bg-[#13264A] border-2 border-[#FACC15]/75 hover:border-[#FACC15] text-xs font-pixel text-amber-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <Trophy className="w-4 h-4 text-[#FACC15]" />
+                  <span>{th ? 'อันดับโลก' : 'TOP 50'}</span>
+                </button>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setShareModalOpen(true)}
+              className="ml-auto inline-flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-cyan-500 via-sky-500 to-purple-600 hover:from-cyan-400 hover:via-sky-400 hover:to-purple-500 border-2 border-cyan-300 text-white font-pixel font-bold text-xs tracking-wide shadow-[0_0_18px_rgba(56,189,248,0.4)] transition-all whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <ImageIcon className="w-4 h-4" />
+              <span>{th ? 'สร้างการ์ดอวดเพื่อน' : 'SHARE CARD'}</span>
+            </button>
+          </div>
+
+          {onOpenReportIssue && (
+            <div className="pt-1 flex justify-center">
+              <button
+                type="button"
+                onClick={onOpenReportIssue}
+                className="font-mono-num text-[11px] text-slate-400 hover:text-[#FACC15] hover:underline underline-offset-4 transition-colors cursor-pointer"
+              >
+                {th
+                  ? 'พบข้อผิดพลาดหรือ AI ตรวจคำตอบคลาดเคลื่อน? แจ้งทีมพัฒนา'
+                  : 'Spot an error or AI misjudgment? Report Issue'}
+              </button>
+            </div>
+          )}
         </div>
       </div>
 

@@ -558,42 +558,85 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                   {th ? 'ยังไม่มีรายการแจ้งบัคหรือคำแนะนำ' : 'No feedback or bug reports yet.'}
                 </div>
               ) : (
-                feedbacks.map((f) => (
-                  <div
-                    key={f.id}
-                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#0B172B] border border-slate-800 px-3.5 py-2.5"
-                  >
-                    <div className="min-w-0 space-y-0.5">
-                      <div className="flex flex-wrap items-center gap-2 text-xs">
-                        <span
-                          className={`font-bold ${
-                            f.kind === 'bug' ? 'text-amber-300' : 'text-[#38BDF8]'
-                          }`}
-                        >
-                          {f.kind === 'bug' ? (th ? '[แจ้งบัค]' : '[BUG]') : th ? '[คำแนะนำ]' : '[IDEA]'}
-                        </span>
-                        <span className="font-semibold text-white">{f.senderName}</span>
-                        <span className="text-slate-400 font-mono-num">
-                          · {formatDateTime(f.createdAtMs)}
-                        </span>
-                        <span
-                          className={
-                            f.status === 'resolved' ? 'text-emerald-300' : 'text-slate-400'
-                          }
-                        >
-                          {f.status === 'resolved'
-                            ? th
-                              ? '· แก้ไขแล้ว'
-                              : '· Resolved'
-                            : th
-                            ? '· รอตรวจสอบ'
-                            : '· Open'}
-                        </span>
+                feedbacks.map((f) => {
+                  const tagMatch = f.message.match(/^\[(AI_JUDGE|QUESTION_DATA|SYSTEM_BUG|SUGGESTION)\]\s*/);
+                  const tagKey = tagMatch ? tagMatch[1] : null;
+                  const bodyWithoutTag = tagMatch ? f.message.slice(tagMatch[0].length) : f.message;
+                  const ctxSplit = bodyWithoutTag.split('\n[CTX] ');
+                  const mainMessage = ctxSplit[0];
+                  const ctxMessage = ctxSplit.length > 1 ? ctxSplit.slice(1).join(' ') : null;
+
+                  const tagLabel =
+                    tagKey === 'AI_JUDGE'
+                      ? th
+                        ? '[AI ตรวจผิด]'
+                        : '[AI JUDGE]'
+                      : tagKey === 'QUESTION_DATA'
+                      ? th
+                        ? '[ข้อมูลคำถาม]'
+                        : '[QUESTION]'
+                      : tagKey === 'SYSTEM_BUG'
+                      ? th
+                        ? '[บั๊กระบบ]'
+                        : '[SYSTEM BUG]'
+                      : tagKey === 'SUGGESTION'
+                      ? th
+                        ? '[ข้อเสนอแนะ]'
+                        : '[FEEDBACK]'
+                      : f.kind === 'bug'
+                      ? th
+                        ? '[แจ้งบัค]'
+                        : '[BUG]'
+                      : th
+                      ? '[คำแนะนำ]'
+                      : '[IDEA]';
+
+                  const tagColor =
+                    tagKey === 'AI_JUDGE'
+                      ? 'text-[#FACC15]'
+                      : tagKey === 'QUESTION_DATA'
+                      ? 'text-[#38BDF8]'
+                      : tagKey === 'SYSTEM_BUG' || f.kind === 'bug'
+                      ? 'text-rose-300'
+                      : 'text-cyan-300';
+
+                  return (
+                    <div
+                      key={f.id}
+                      className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#0B172B] border border-slate-800 px-3.5 py-2.5"
+                    >
+                      <div className="min-w-0 space-y-1">
+                        <div className="flex flex-wrap items-center gap-2 text-xs">
+                          <span className={`font-bold font-mono-num ${tagColor}`}>
+                            {tagLabel}
+                          </span>
+                          <span className="font-semibold text-white">{f.senderName}</span>
+                          <span className="text-slate-400 font-mono-num">
+                            · {formatDateTime(f.createdAtMs)}
+                          </span>
+                          <span
+                            className={
+                              f.status === 'resolved' ? 'text-emerald-300' : 'text-slate-400'
+                            }
+                          >
+                            {f.status === 'resolved'
+                              ? th
+                                ? '· แก้ไขแล้ว'
+                                : '· Resolved'
+                              : th
+                              ? '· รอตรวจสอบ'
+                              : '· Open'}
+                          </span>
+                        </div>
+                        <div className="text-xs sm:text-sm text-slate-200 break-words">
+                          {mainMessage}
+                        </div>
+                        {ctxMessage && (
+                          <div className="text-[11px] font-mono-num text-slate-400 bg-[#071122] border border-slate-800 px-2 py-1 break-words">
+                            {ctxMessage}
+                          </div>
+                        )}
                       </div>
-                      <div className="text-xs sm:text-sm text-slate-200 break-words">
-                        {f.message}
-                      </div>
-                    </div>
 
                     <div className="flex items-center gap-1.5 shrink-0">
                       <button
@@ -624,7 +667,8 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                       </button>
                     </div>
                   </div>
-                ))
+                  );
+                })
               )}
             </div>
           </>

@@ -7,8 +7,8 @@ import {
   LogIn,
   Medal,
   RefreshCw,
-  ShieldAlert,
   Sparkles,
+  Terminal,
   Trophy,
   X,
 } from 'lucide-react';
@@ -93,6 +93,19 @@ const PODIUM_STYLES: Record<1 | 2 | 3, PodiumStyle> = {
   },
 };
 
+const DevBadge: React.FC<{ th: boolean }> = ({ th }) => (
+  <span
+    title={
+      th
+        ? 'บัญชีผู้พัฒนาเกม (Developer Benchmark)'
+        : 'Game Developer (Developer Benchmark)'
+    }
+    className="inline-flex items-center px-1.5 py-[2px] border border-[#FACC15]/85 bg-[#070B18] text-[#FDE047] font-pixel text-[9px] font-bold tracking-wider uppercase leading-none shrink-0 shadow-[0_0_8px_rgba(250,204,21,0.25)]"
+  >
+    DEV
+  </span>
+);
+
 export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
   language,
   initialMode,
@@ -130,8 +143,8 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
       const top50 = await fetchLeaderboardTop50(selectedMode, activeCategoryQuery);
       setEntries(top50);
 
-      // If logged-in non-admin player isn't in Top 50, check their personal best with 1 single-doc read
-      if (currentUid && !isAdmin) {
+      // If logged-in player (including developer account) isn't in Top 50, check their personal best with 1 single-doc read
+      if (currentUid) {
         const alreadyInTop50 = top50.some((e) => e.uid === currentUid);
         if (!alreadyInTop50) {
           const own = await fetchMyLeaderboardEntry(currentUid, selectedMode, activeCategoryQuery);
@@ -148,7 +161,7 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
     } finally {
       setLoading(false);
     }
-  }, [selectedMode, activeCategoryQuery, currentUid, isAdmin]);
+  }, [selectedMode, activeCategoryQuery, currentUid]);
 
   useEffect(() => {
     void loadLeaderboard();
@@ -160,9 +173,9 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
   );
 
   const myTop50Index = useMemo(() => {
-    if (!currentUid || isAdmin) return -1;
+    if (!currentUid) return -1;
     return entries.findIndex((e) => e.uid === currentUid);
-  }, [entries, currentUid, isAdmin]);
+  }, [entries, currentUid]);
 
   const myTop50Entry = myTop50Index >= 0 ? entries[myTop50Index] : null;
   const podiumEntries = entries.slice(0, 3);
@@ -187,6 +200,7 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
     }
 
     const isSelf = Boolean(currentUid && entry.uid === currentUid);
+    const isDevEntry = Boolean(entry.isAdmin || (isAdmin && isSelf));
     const titleMeta = getTitleMeta(entry.equippedTitle);
 
     return (
@@ -225,11 +239,12 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
           LV. {entry.level}
         </div>
 
-        {/* Display Name + YOU highlight */}
-        <div className="w-full mt-0.5 flex items-center justify-center gap-1 min-w-0">
-          <span className="text-sm font-bold text-white truncate max-w-full">
+        {/* Display Name + DEV badge + YOU highlight */}
+        <div className="w-full mt-0.5 flex items-center justify-center gap-1.5 min-w-0">
+          <span className="text-sm font-bold text-white truncate">
             {entry.displayName}
           </span>
+          {isDevEntry && <DevBadge th={th} />}
         </div>
         {isSelf && (
           <span className="font-pixel text-[10px] text-[#22D3EE] font-bold mt-0.5">
@@ -541,6 +556,7 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
                     {listEntries.map((entry, idx) => {
                       const rankNum = idx + 4;
                       const isSelf = Boolean(currentUid && entry.uid === currentUid);
+                      const isDevEntry = Boolean(entry.isAdmin || (isAdmin && isSelf));
                       const titleMeta = getTitleMeta(entry.equippedTitle);
                       const ehSnap =
                         selectedMode === 'event_horizon'
@@ -584,6 +600,7 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
                                 <span className="text-xs sm:text-sm font-bold text-white truncate">
                                   {entry.displayName}
                                 </span>
+                                {isDevEntry && <DevBadge th={th} />}
                                 {isSelf && (
                                   <span className="font-pixel text-[10px] text-[#22D3EE] font-bold whitespace-nowrap shrink-0">
                                     {th ? '(คุณ / YOU)' : '(YOU)'}
@@ -677,15 +694,6 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
                 </span>
               </button>
             </div>
-          ) : isAdmin ? (
-            <div className="flex items-center gap-2.5 text-xs text-slate-300">
-              <ShieldAlert className="w-4 h-4 text-[#38BDF8] shrink-0" />
-              <span>
-                {th
-                  ? 'บัญชีแอดมิน (Admin) ถูกยกเว้นจากการจัดอันดับอัตโนมัติ เพื่อความยุติธรรมต่อผู้เล่นทุกคน'
-                  : 'Admin accounts are excluded from leaderboard rankings to keep competition fair.'}
-              </span>
-            </div>
           ) : myTop50Entry ? (
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-3 min-w-0">
@@ -703,8 +711,11 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
                       LV. {researcherProfile?.level ?? myTop50Entry.level}
                     </span>
                   </div>
-                  <div className="text-xs text-slate-300 truncate">
-                    {researcherProfile?.displayName ?? myTop50Entry.displayName}
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <span className="text-xs text-slate-300 truncate">
+                      {researcherProfile?.displayName ?? myTop50Entry.displayName}
+                    </span>
+                    {(myTop50Entry.isAdmin || isAdmin) && <DevBadge th={th} />}
                   </div>
                 </div>
               </div>
@@ -757,6 +768,7 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
                         LV. {researcherProfile.level}
                       </span>
                     )}
+                    {isAdmin && <DevBadge th={th} />}
                   </div>
                   <div className="text-xs text-slate-400 truncate">
                     {myExternalEntry
@@ -801,6 +813,16 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
               )}
             </div>
           )}
+        </div>
+
+        {/* Developer Benchmark Footnote Strip */}
+        <div className="shrink-0 bg-[#030814] border-t border-slate-800/90 px-4 sm:px-6 py-2 flex items-center gap-2 text-[11px] text-slate-400">
+          <Terminal className="w-3.5 h-3.5 text-[#FACC15] shrink-0" />
+          <span>
+            {th
+              ? 'รายชื่อที่มีป้ายกำกับ [DEV] คือบัญชีผู้พัฒนาเกม (Developer Benchmark)'
+              : 'Entries tagged [DEV] belong to the game developer (Developer Benchmark).'}
+          </span>
         </div>
       </div>
     </div>

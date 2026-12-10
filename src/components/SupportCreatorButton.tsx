@@ -4,7 +4,9 @@ import {
   BadgeDollarSign,
   Check,
   Copy,
+  ExternalLink,
   Heart,
+  Instagram,
   MessageSquareWarning,
   Send,
   ShieldCheck,
@@ -258,6 +260,17 @@ export const SupportCreatorButton: React.FC<SupportCreatorButtonProps> = ({
                 <MessageSquareWarning className="w-3.5 h-3.5 text-amber-300 shrink-0" />
                 <span>{th ? 'ส่งคำแนะนำ/แจ้งบัค' : 'Feedback / Bug Report'}</span>
               </button>
+
+              <a
+                href="https://www.instagram.com/gothboikev/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-full inline-flex items-center justify-center gap-2 px-3 py-2 bg-[#0B172B] hover:bg-[#132242] border border-[#F472B6]/50 hover:border-[#F472B6] text-xs font-pixel text-pink-200 hover:text-white transition-colors whitespace-nowrap cursor-pointer"
+              >
+                <Instagram className="w-3.5 h-3.5 text-[#F472B6] shrink-0" />
+                <span>Follow me on Instagram</span>
+                <ExternalLink className="w-3 h-3 text-slate-400 shrink-0" />
+              </a>
             </div>
           ) : view === 'donation' ? (
             <form onSubmit={(e) => void handleSubmitDonation(e)} className="space-y-2.5">

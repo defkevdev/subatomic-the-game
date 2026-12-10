@@ -68,10 +68,74 @@ function normalizeTopicKey(text: string): string {
     .trim();
 }
 
+function pickRandomItems<T>(items: T[], count: number): T[] {
+  if (count <= 0 || items.length === 0) return [];
+  const copy = [...items];
+  const limit = Math.min(count, copy.length);
+  for (let i = 0; i < limit; i++) {
+    const j = i + Math.floor(Math.random() * (copy.length - i));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy.slice(0, limit);
+}
+
+function parseJsonArraySafely(rawText: string): unknown[] {
+  const trimmed = rawText.trim();
+  try {
+    const direct = JSON.parse(trimmed);
+    return Array.isArray(direct) ? direct : [];
+  } catch {
+    // Recover complete JSON objects if response hits maxOutputTokens mid-array
+    const startIdx = trimmed.indexOf('[');
+    if (startIdx === -1) throw new Error('Invalid JSON array from AI');
+
+    let inString = false;
+    let escaped = false;
+    let depth = 0;
+    let lastCompleteObjEnd = -1;
+
+    for (let i = startIdx + 1; i < trimmed.length; i++) {
+      const ch = trimmed[i];
+      if (escaped) {
+        escaped = false;
+        continue;
+      }
+      if (ch === '\\' && inString) {
+        escaped = true;
+        continue;
+      }
+      if (ch === '"') {
+        inString = !inString;
+        continue;
+      }
+      if (inString) continue;
+
+      if (ch === '{') {
+        depth++;
+      } else if (ch === '}') {
+        depth--;
+        if (depth === 0) {
+          lastCompleteObjEnd = i;
+        }
+      }
+    }
+
+    if (lastCompleteObjEnd === -1) {
+      throw new Error('Truncated AI response before any complete question object');
+    }
+
+    const repaired = `${trimmed.slice(startIdx, lastCompleteObjEnd + 1)}]`;
+    const parsed = JSON.parse(repaired);
+    return Array.isArray(parsed) ? parsed : [];
+  }
+}
+
+const FLASH_LITE_MODELS = ['gemini-flash-lite-latest', 'gemini-3.1-flash-lite'] as const;
+
 /**
  * Live AI Question Generator for EVENT HORIZON (Special Ranked Mode):
  * Generates 20 fresh, non-overlapping trivia questions covering all physical scales
- * from 1 km down to 0.1 nm / subatomic using gemini-flash-lite-latest.
+ * from 1 km down to 0.1 nm / subatomic using Flash-Lite models only.
  */
 app.post('/api/event-horizon/generate', async (req: Request, res: Response) => {
   const { existingTopics = [], playerHistory = [] } = req.body ?? {};
@@ -88,49 +152,36 @@ app.post('/api/event-horizon/generate', async (req: Request, res: Response) => {
     ? existingTopics.map((s) => String(s).trim()).filter(Boolean).slice(0, 600)
     : [];
   const safeHistory = Array.isArray(playerHistory)
-    ? playerHistory.map((s) => String(s).trim()).filter(Boolean).slice(0, 200)
+    ? playerHistory.map((s) => String(s).trim()).filter(Boolean).slice(-200)
     : [];
 
+  // Full JS-side deduplication (0 AI tokens)
   const exclusionSet = new Set(
     [...safeExisting, ...safeHistory].map((t) => normalizeTopicKey(t))
   );
 
-  const exclusionBlock = [
-    ...safeHistory.map((h) => `[RECENT] ${h}`),
-    ...safeExisting.map((e) => e),
-  ]
-    .slice(0, 550)
-    .join('\n- ');
+  // Compact AI Exclusion List: max 40 recent/sampled items as a comma-separated string
+  const recentHistory = safeHistory.slice(-40);
+  const remainingSlots = Math.max(0, 40 - recentHistory.length);
+  const sampledExisting = pickRandomItems(safeExisting, remainingSlots);
+  const compactExclusionList = [...recentHistory, ...sampledExisting]
+    .slice(0, 40)
+    .map((item) => item.replace(/[\r\n,]+/g, ' ').replace(/\s+/g, ' ').trim())
+    .filter(Boolean)
+    .join(', ');
 
-  const systemInstruction = `You are the Master Quantum Anomaly Architect for the competitive trivia mode "EVENT HORIZON" in the game SUBATOMIC.
+  const systemInstruction = `You generate 20 fresh, non-overlapping trivia questions for SUBATOMIC "EVENT HORIZON" mode as a JSON array.
+Rules:
+- Never duplicate or paraphrase anything in the Exclusion List.
+- Cover all 7 physical scales (~2-3 each): "km" (1km+ cosmic/geographical), "m" (1-100m structures/vehicles/large life), "cm" (1-99cm objects/organs/dishes), "mm" (1-9mm insects/seeds/micro-parts), "µm" (1-999µm cells/microbes/fibers), "nm" (0.1-999nm molecules/viruses/proteins), "subatomic" (<0.1nm particles/forces/constants).
+- Categories: geography, nature, science, food, movies, music, games, history, anime, art, creators, psychology.
+- Keep prompts concise (English <= 12 words, natural Thai promptTh <= 15 words) to fit token limits.
+- Provide 2 sample answers per question (1 common, 1 rare) with label, tier ("plankton"|"too_clever"|"schooler"|"rare"|"deep_cut"|"krillion"), and sharePct (1-70).`;
 
-Your mission is to synthesize EXACTLY 20 brand-new, creative, scientifically or culturally accurate trivia questions in a single JSON array.
+  const userContent = `Generate 20 fresh Event Horizon questions.
+Exclude: ${compactExclusionList || 'None'}`;
 
-STRICT ZERO-OVERLAP EXCLUSION RULE:
-- NEVER duplicate, paraphrase, or overlap ANY question, topic, or core answer pattern listed in the Exclusion List below (which contains all 483+ Classic/Foam database prompts plus this player's past Event Horizon questions).
-- Every question must feel genuinely fresh, surprising, and harder to guess than standard trivia.
-
-SCALE COVERAGE & ACCURACY REQUIREMENT:
-- The 20 questions MUST span ALL 7 physical scales evenly (~2-3 questions per scale) progressing across:
-  * "km" (1 km+ planetary, geological, astronomical, megastructures, cities/regions)
-  * "m" (1 m - 100 m architecture, large organisms, vehicles, statues, stages)
-  * "cm" (1 cm - 99 cm handheld artifacts, organs, dishes, instruments, collectibles)
-  * "mm" (1 mm - 9 mm insects, seeds, micro-mechanics, geological grains, electronics)
-  * "µm" (1 µm - 999 µm cells, microbes, fibers, pollen, optical structures)
-  * "nm" (0.1 nm - 999 nm molecules, proteins, viruses, crystals, nanostructures)
-  * "subatomic" (< 0.1 nm quantum particles, fundamental forces, quarks, physics constants/laws)
-- Each prompt MUST accurately state or imply the physical scale context where relevant, and provide a valid "scaleTag" matching the true physical magnitude of the expected answers.
-- Categories allowed: geography, nature, science, food, movies, music, games, history, anime, art, creators, psychology.
-- For each question, provide 4 to 6 valid sample answers across rarity tiers ("plankton", "schooler", "rare", "deep_cut", "krillion") with realistic sharePct (1 to 70) and bilingual aliases (English + Thai names/synonyms/scientific names) so fast exact matching works cleanly.`;
-
-  const userContent = `Generate 20 completely fresh, non-overlapping Event Horizon trivia questions right now.
-
-EXCLUSION LIST (DO NOT REPEAT OR PARAPHRASE ANY OF THESE):
-- ${exclusionBlock || 'None'}
-
-Return a JSON array of 20 items.`;
-
-  const modelsToTry = ['gemini-flash-lite-latest', 'gemini-3.5-flash-lite', 'gemini-4-hydrogen'];
+  const modelsToTry = [...FLASH_LITE_MODELS];
 
   for (const model of modelsToTry) {
     try {
@@ -139,6 +190,7 @@ Return a JSON array of 20 items.`;
         contents: userContent,
         config: {
           systemInstruction,
+          maxOutputTokens: 1500,
           responseMimeType: 'application/json',
           responseSchema: {
             type: Type.ARRAY,
@@ -148,19 +200,19 @@ Return a JSON array of 20 items.`;
                 category: {
                   type: Type.STRING,
                   description:
-                    'One of: geography, nature, science, food, movies, music, games, history, anime, art, creators, psychology',
+                    'geography, nature, science, food, movies, music, games, history, anime, art, creators, or psychology',
                 },
                 scaleTag: {
                   type: Type.STRING,
-                  description: 'One of: km, m, cm, mm, µm, nm, subatomic',
+                  description: 'km, m, cm, mm, µm, nm, or subatomic',
                 },
                 prompt: {
                   type: Type.STRING,
-                  description: 'Concise, creative English trivia prompt.',
+                  description: 'Concise English trivia prompt (<= 12 words).',
                 },
                 promptTh: {
                   type: Type.STRING,
-                  description: 'Natural, accurate Thai translation of the prompt.',
+                  description: 'Concise Thai translation (<= 15 words).',
                 },
                 answers: {
                   type: Type.ARRAY,
@@ -170,13 +222,9 @@ Return a JSON array of 20 items.`;
                       label: { type: Type.STRING },
                       tier: {
                         type: Type.STRING,
-                        description: 'One of: plankton, too_clever, schooler, rare, deep_cut, krillion',
+                        description: 'plankton, too_clever, schooler, rare, deep_cut, or krillion',
                       },
                       sharePct: { type: Type.INTEGER },
-                      aliases: {
-                        type: Type.ARRAY,
-                        items: { type: Type.STRING },
-                      },
                     },
                     required: ['label', 'tier', 'sharePct'],
                   },
@@ -189,7 +237,7 @@ Return a JSON array of 20 items.`;
       });
 
       const rawText = (response.text ?? '[]').trim();
-      const parsed = JSON.parse(rawText);
+      const parsed = parseJsonArraySafely(rawText);
       if (!Array.isArray(parsed) || parsed.length === 0) {
         throw new Error('AI returned empty question list');
       }
@@ -211,8 +259,9 @@ Return a JSON array of 20 items.`;
       const localSeen = new Set<string>();
 
       for (let i = 0; i < parsed.length; i++) {
-        const item = parsed[i];
-        if (!item || typeof item !== 'object') continue;
+        const rawItem = parsed[i];
+        if (!rawItem || typeof rawItem !== 'object') continue;
+        const item = rawItem as Record<string, unknown>;
         const promptEn = String(item.prompt ?? '').trim();
         const promptTh = String(item.promptTh ?? promptEn).trim();
         if (!promptEn || promptEn.length < 8) continue;
@@ -333,49 +382,21 @@ app.post('/api/verify-answer', async (req: Request, res: Response) => {
   const answerText = playerAnswer.trim();
   const isEventHorizon = mode === 'event_horizon';
 
-  const systemInstruction = `You are a strict, objective, and scientifically rigorous Deep Semantic Verification Judge for the science & culture trivia game SUBATOMIC${isEventHorizon ? ' (EVENT HORIZON Ranked Mode)' : ''}.
+  const systemInstruction = `Deep Semantic Verification Judge for SUBATOMIC${isEventHorizon ? ' (EVENT HORIZON)' : ''}.
+Support Thai, English, scientific Latin/IUPAC, and valid synonyms.
+Accept only if ALL 3 hold:
+1. EXISTENCE: Real entity (unless prompt asks about fiction/media).
+2. CONDITIONS: Matches all prompt rules.
+3. SCALE: Matches target physical scale (unless abstract/conceptual).
+Accept genuine obscure/scientific gems (rare/deep_cut/krillion). Reject wrong scale, wrong category, or gibberish.
+Tiers: plankton (obvious), too_clever (common trap), schooler (general), rare (uncommon), deep_cut (obscure), krillion (ultra-rare gem), miss (wrong).
+Keep reasonEn and reasonTh very short (1 brief phrase <= 65 chars each).`;
 
-The player is attempting to answer a trivia prompt associated with a specific physical scale tier.
-Support Thai, English, scientific Latin/IUPAC names, technical terms, and valid synonyms/translations.
+  const contents = `Prompt: ${promptText} (${promptThaiText || 'N/A'})
+Scale: ${scaleText}
+Answer: ${answerText}`;
 
-Evaluate whether the player's answer is a factually correct entity that satisfies ALL 3 criteria:
-1. EXISTENCE: The entity is real and exists in nature, science, history, geography, or verified culture (unless the prompt specifically asks about fiction/anime/movies/games).
-2. PROMPT CONDITIONS: The entity strictly meets all explicit and implicit rules of the prompt.
-3. PHYSICAL SCALE CONSISTENCY: The entity's physical size / scale appropriately matches the designated target physical scale range (unless the prompt is purely conceptual/abstract such as physics constants, equations, or psychological concepts).
-
-You must be accommodating of genuine rare, obscure, specialized, or scientific discoveries (Rare / Deep Cut / Krillion answers) that are factually correct.
-Strictly reject incorrect answers, miscategorized entities, entities from the wrong physical scale magnitude (e.g., an elephant for a millimeter prompt), or gibberish.
-
-Also rate the rarity tier of a correct answer:
-- "plankton": obvious top-of-mind answer
-- "too_clever": common "clever" trap answer
-- "schooler": solid general-knowledge answer
-- "rare": uncommon specialized answer
-- "deep_cut": obscure/expert-level niche answer
-- "krillion": ultra-rare scientific/specialist gem
-
-Provide a very concise, helpful 1-sentence explanation in BOTH English (reasonEn) and Thai (reasonTh) stating why it is accepted (mentioning exact physical scale if relevant, e.g., "Matches ~2.4 nm scale of DNA helix" / "ตรงตามสเกล ~2.4 nm ของเกลียว DNA") OR specifically why it was rejected (e.g., wrong scale, doesn't fit condition, or unknown term).
-
-Respond in JSON with:
-- isCorrect: boolean
-- matchedEntity: string (canonical entity name, or empty string if false)
-- tier: string ("plankton" | "too_clever" | "schooler" | "rare" | "deep_cut" | "krillion" | "miss")
-- reasonEn: string (concise 1-sentence explanation in English, max 140 chars)
-- reasonTh: string (concise 1-sentence explanation in Thai, max 140 chars)
-`;
-
-  const contents = `TRIVIA PROMPT:
-- English: ${promptText}
-- Thai: ${promptThaiText || 'N/A'}
-
-TARGET PHYSICAL SCALE RANGE:
-${scaleText}
-
-PLAYER'S ANSWER:
-${answerText}
-`;
-
-  const modelsToTry = ['gemini-flash-lite-latest', 'gemini-3.5-flash-lite', 'gemini-4-hydrogen'];
+  const modelsToTry = [...FLASH_LITE_MODELS];
 
   for (const model of modelsToTry) {
     try {
@@ -384,32 +405,29 @@ ${answerText}
         contents,
         config: {
           systemInstruction,
+          maxOutputTokens: 150,
           responseMimeType: 'application/json',
           responseSchema: {
             type: Type.OBJECT,
             properties: {
               isCorrect: {
                 type: Type.BOOLEAN,
-                description:
-                  'True if player answer is real, satisfies prompt conditions, and matches scale range.',
               },
               matchedEntity: {
                 type: Type.STRING,
-                description:
-                  'The standardized entity name (in English or Thai), or empty string if not correct.',
+                description: 'Canonical name, or empty string if wrong.',
               },
               tier: {
                 type: Type.STRING,
-                description:
-                  'Rarity tier: plankton, too_clever, schooler, rare, deep_cut, krillion, or miss.',
+                description: 'plankton, too_clever, schooler, rare, deep_cut, krillion, or miss.',
               },
               reasonEn: {
                 type: Type.STRING,
-                description: 'Concise 1-sentence reason in English.',
+                description: 'Ultra-short English reason (<= 65 chars).',
               },
               reasonTh: {
                 type: Type.STRING,
-                description: 'Concise 1-sentence reason in Thai.',
+                description: 'Ultra-short Thai reason (<= 65 chars).',
               },
             },
             required: ['isCorrect', 'matchedEntity', 'tier', 'reasonEn', 'reasonTh'],

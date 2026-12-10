@@ -14,6 +14,7 @@ import {
 import { auth, db, handleFirestoreError, isVerifiedAdminUser, OperationType } from '../firebase';
 
 export type FeedbackKind = 'suggestion' | 'bug';
+export type FeedbackIssueCategory = 'ai_judge' | 'question_data' | 'system_bug' | 'suggestion';
 export type FeedbackStatus = 'open' | 'resolved';
 export type DonationStatus = 'pending' | 'verified' | 'rejected';
 
@@ -44,23 +45,36 @@ function toMillis(val: unknown): number {
   return Date.now();
 }
 
+const CATEGORY_TAG_MAP: Record<FeedbackIssueCategory, string> = {
+  ai_judge: '[AI_JUDGE]',
+  question_data: '[QUESTION_DATA]',
+  system_bug: '[SYSTEM_BUG]',
+  suggestion: '[SUGGESTION]',
+};
+
 export async function submitFeedbackReport(params: {
   kind: FeedbackKind;
+  issueCategory?: FeedbackIssueCategory;
   senderName: string;
   message: string;
+  contextSummary?: string;
 }): Promise<string> {
   const safeSender = (params.senderName.trim() || 'Anonymous').slice(0, 60);
-  const safeMessage = params.message.trim().slice(0, 1000);
-  if (safeMessage.length < 2) {
+  const rawBody = params.message.trim();
+  if (rawBody.length < 2) {
     throw new Error('Message must be at least 2 characters.');
   }
+
+  const tag = params.issueCategory ? CATEGORY_TAG_MAP[params.issueCategory] : '';
+  const cleanCtx = params.contextSummary?.trim() ? `\n[CTX] ${params.contextSummary.trim()}` : '';
+  const combined = `${tag ? `${tag} ` : ''}${rawBody}${cleanCtx}`.slice(0, 1000);
 
   const ref = doc(collection(db, FEEDBACK_COLLECTION));
   try {
     await setDoc(ref, {
       kind: params.kind,
       senderName: safeSender,
-      message: safeMessage,
+      message: combined,
       status: 'open',
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),

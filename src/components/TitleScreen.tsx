@@ -36,6 +36,9 @@ interface TitleScreenProps {
   onOpenAdmin: () => void;
   onPlayerLogin: () => void;
   onOpenResearcherCard: () => void;
+  onOpenTerms: () => void;
+  onOpenPrivacy: () => void;
+  onOpenReportIssue: () => void;
 }
 
 export const TitleScreen: React.FC<TitleScreenProps> = ({
@@ -62,6 +65,9 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   onOpenAdmin,
   onPlayerLogin,
   onOpenResearcherCard,
+  onOpenTerms,
+  onOpenPrivacy,
+  onOpenReportIssue,
 }) => {
   const [nowMs, setNowMs] = useState(() => Date.now());
 
@@ -448,6 +454,57 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
           </div>
         </div>
       </main>
+
+      {/* Dark Minimal Space-Grid Legal & AI Transparency Footer */}
+      <footer className="relative z-20 w-full px-4 sm:px-8 pt-2 pb-16 lg:pb-5">
+        <div
+          style={{
+            backgroundImage:
+              'linear-gradient(to right, rgba(56, 189, 248, 0.045) 1px, transparent 1px), linear-gradient(to bottom, rgba(56, 189, 248, 0.045) 1px, transparent 1px)',
+            backgroundSize: '18px 18px',
+          }}
+          className="max-w-2xl mx-auto border-t border-slate-800/90 bg-[#050A17]/80 px-4 py-3 text-center space-y-2 rounded-none"
+        >
+          <nav
+            aria-label={th ? 'ลิงก์กฎหมายและแจ้งปัญหา' : 'Legal and feedback navigation'}
+            className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 text-[11px] font-pixel tracking-wide"
+          >
+            <button
+              type="button"
+              onClick={onOpenTerms}
+              className="text-slate-300 hover:text-[#38BDF8] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              {th ? 'ข้อกำหนดการใช้งาน' : 'Terms of Service'}
+            </button>
+            <span aria-hidden="true" className="text-slate-600 select-none">
+              /
+            </span>
+            <button
+              type="button"
+              onClick={onOpenPrivacy}
+              className="text-slate-300 hover:text-[#38BDF8] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              {th ? 'นโยบายความเป็นส่วนตัว' : 'Privacy Policy'}
+            </button>
+            <span aria-hidden="true" className="text-slate-600 select-none">
+              /
+            </span>
+            <button
+              type="button"
+              onClick={onOpenReportIssue}
+              className="text-[#FACC15] hover:text-[#FEF08A] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              {th ? 'แจ้งข้อผิดพลาด / AI ตรวจผิด' : 'Report Issue / AI Error'}
+            </button>
+          </nav>
+
+          <p className="font-mono-num text-[11px] leading-relaxed text-slate-400/90 max-w-xl mx-auto">
+            {th
+              ? 'ข้อมูลและคำตัดสินบางส่วนขับเคลื่อนด้วย AI ซึ่งอาจมีความคลาดเคลื่อนได้ หากพบข้อผิดพลาดสามารถกดแจ้งทีมพัฒนาได้ทันที'
+              : 'Some data and evaluations are powered by AI and may contain inaccuracies. Please report any errors to the development team.'}
+          </p>
+        </div>
+      </footer>
     </div>
   );
 };

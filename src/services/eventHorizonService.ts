@@ -12,18 +12,12 @@ export interface EventHorizonGenerationResponse {
 
 /**
  * Generates 20 brand-new, zero-overlap trivia questions for EVENT HORIZON
- * using Live AI (gemini-flash-lite-latest) on the server.
- * Sends all 483+ Classic/Foam prompt titles + sample answers AND the player's
- * Event Horizon history from localStorage as an Exclusion List.
+ * using Live AI (gemini-flash-lite-latest / gemini-3.1-flash-lite) on the server.
+ * Sends Classic/Foam prompt titles + player's Event Horizon history; the server
+ * limits the AI Exclusion List prompt to 40 recent/sampled comma-separated items.
  */
 export async function generateEventHorizonQuestions(): Promise<EventHorizonGenerationResponse> {
-  const existingTopics = ALL_PROMPTS.map((p) => {
-    const sample = p.answers
-      .slice(0, 2)
-      .map((a) => a.label)
-      .join(', ');
-    return sample ? `${p.prompt} (${sample})` : p.prompt;
-  });
+  const existingTopics = ALL_PROMPTS.map((p) => p.prompt);
 
   const playerHistory = loadEventHorizonPromptHistory();
 
