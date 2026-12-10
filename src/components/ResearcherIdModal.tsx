@@ -43,6 +43,8 @@ import { soundEngine } from '../utils/sound';
 import { PixelAvatar } from './PixelAvatar';
 import { PixelFrame } from './PixelFrame';
 import { QuantumTrophy } from './QuantumTrophy';
+import { EventHorizonBadge } from './EventHorizonBadge';
+import { getEventHorizonRankSnapshot } from '../utils/eventHorizonRank';
 
 interface ResearcherIdModalProps {
   language: Language;
@@ -54,7 +56,7 @@ interface ResearcherIdModalProps {
   onClose: () => void;
 }
 
-type ProfileMainTab = 'overview' | 'vault';
+type ProfileMainTab = 'overview' | 'event_horizon' | 'vault';
 type CustomizerTab = 'avatars' | 'frames';
 
 export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
@@ -90,6 +92,21 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
     profile.stats.bestEndlessExponent
   );
   const bestScaleFmt = formatQuantumScale(bestExponent);
+
+  const currentEhRankStep = profile.ehRankStep ?? 0;
+  const currentEhRp = profile.ehRp ?? 0;
+  const peakEhRankStep = profile.ehPeakRankStep ?? currentEhRankStep;
+  const currentEhSnap = getEventHorizonRankSnapshot(currentEhRankStep, currentEhRp);
+  const peakEhSnap = getEventHorizonRankSnapshot(peakEhRankStep, 0);
+
+  const ehRunsCount = profile.ehRuns ?? 0;
+  const ehBestCorrect = profile.ehBestCorrect ?? 0;
+  const ehTotalAns = profile.ehTotalAnswers ?? 0;
+  const ehTotalCor = profile.ehTotalCorrect ?? 0;
+  const ehTotalDur = profile.ehTotalDurationSec ?? 0;
+  const ehAvgSpeed = ehTotalAns > 0 ? Number((ehTotalDur / ehTotalAns).toFixed(1)) : 0.0;
+  const ehAccuracy = ehTotalAns > 0 ? Math.round((ehTotalCor / ehTotalAns) * 100) : 0;
+  const ehRunsHistory = (profile.recentRuns ?? []).filter((r) => r.mode === 'event_horizon');
 
   const activeDraftAvatarMeta =
     PIXEL_AVATARS.find((a) => a.id === draftAvatar) ?? PIXEL_AVATARS[0];
@@ -288,9 +305,12 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
                 </div>
               ) : (
                 <>
-                  <h3 className="text-lg sm:text-xl font-bold text-white truncate max-w-full">
-                    {profile.displayName}
-                  </h3>
+                  <div className="flex items-center gap-2">
+                    <h3 className="text-lg sm:text-xl font-bold text-white truncate max-w-full">
+                      {profile.displayName}
+                    </h3>
+                    <EventHorizonBadge rankStep={currentEhRankStep} rp={currentEhRp} size="sm" />
+                  </div>
                   <button
                     type="button"
                     onClick={() => {
@@ -363,9 +383,9 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
           </div>
         </div>
 
-        {/* Main Card Tabs (Overview & Trophy Vault) */}
+        {/* Main Card Tabs */}
         <div className="flex flex-wrap items-center justify-between gap-2 shrink-0">
-          <div className="inline-flex p-1 bg-[#0B172B] border border-slate-700/70 gap-1">
+          <div className="inline-flex p-1 bg-[#0B172B] border border-slate-700/70 gap-1 overflow-x-auto max-w-full">
             <button
               type="button"
               onClick={() => setActiveTab('overview')}
@@ -376,6 +396,17 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
               }`}
             >
               {th ? 'สถิติ & ความถนัด' : 'Stats & Mastery'}
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('event_horizon')}
+              className={`px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                activeTab === 'event_horizon'
+                  ? 'bg-amber-500/20 text-[#FEF08A] border border-[#FACC15]/60'
+                  : 'text-slate-400 hover:text-slate-200 border border-transparent'
+              }`}
+            >
+              {th ? 'EVENT HORIZON (จัดอันดับ)' : 'Event Horizon Ranked'}
             </button>
             <button
               type="button"
@@ -475,6 +506,136 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
                     );
                   })}
                 </div>
+              </div>
+            </>
+          ) : activeTab === 'event_horizon' ? (
+            <>
+              {/* Dark Luxury Event Horizon Ranked Card */}
+              <div className="bg-gradient-to-br from-[#0D0718] via-[#090412] to-[#150D2A] border-2 border-[#FACC15]/70 p-4 sm:p-5 shadow-[0_0_35px_rgba(250,204,21,0.22)] space-y-4">
+                <div className="flex items-center justify-between border-b border-purple-500/30 pb-3">
+                  <div className="flex items-center gap-2.5">
+                    <Sparkles className="w-5 h-5 text-[#FACC15]" />
+                    <div>
+                      <div className="font-pixel text-xs tracking-widest text-amber-300">
+                        EVENT HORIZON RANKED
+                      </div>
+                      <div className="text-xs text-slate-300">
+                        {th ? 'โหมดจัดอันดับพิเศษ 15 วินาที สังเคราะห์ด้วย AI' : 'Special Ranked Mode · 15s Limit'}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <div className="text-[11px] text-purple-300 font-pixel">
+                      {th ? 'ยศสูงสุดตลอดกาล' : 'PEAK RANK'}
+                    </div>
+                    <div className="font-pixel text-xs sm:text-sm font-bold text-[#FACC15]">
+                      {peakEhSnap.displayLabel}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Current Rank & RP Progress */}
+                <div className="flex flex-col sm:flex-row items-center justify-between gap-4 bg-[#0A0412]/80 border border-purple-500/40 p-4">
+                  <div className="flex items-center gap-3">
+                    <EventHorizonBadge rankStep={currentEhRankStep} rp={currentEhRp} size="lg" />
+                  </div>
+                  <div className="flex-1 w-full max-w-sm space-y-1.5">
+                    <div className="flex items-center justify-between text-xs font-mono-num">
+                      <span className="font-pixel text-amber-200">
+                        {currentEhSnap.displayLabel}
+                      </span>
+                      <span className="text-slate-300">
+                        {currentEhSnap.rp} / {currentEhSnap.maxRp} RP
+                      </span>
+                    </div>
+                    <div className="w-full h-3 bg-[#050814] border border-amber-500/40 overflow-hidden">
+                      <div
+                        className="h-full bg-gradient-to-r from-[#C084FC] via-[#F59E0B] to-[#FACC15] transition-all duration-500"
+                        style={{ width: `${Math.max(2, currentEhSnap.progressPct)}%` }}
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* 4 Stat Cards */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                <div className="bg-[#0A0412]/90 border border-purple-500/40 px-3 py-2.5">
+                  <div className="text-[11px] text-purple-300">
+                    {th ? 'รอบที่เล่น' : 'Matches Played'}
+                  </div>
+                  <div className="font-mono-num text-base font-bold text-[#FACC15] mt-0.5">
+                    {ehRunsCount}
+                  </div>
+                </div>
+                <div className="bg-[#0A0412]/90 border border-purple-500/40 px-3 py-2.5">
+                  <div className="text-[11px] text-purple-300">
+                    {th ? 'ผลงานดีที่สุด' : 'Best Run'}
+                  </div>
+                  <div className="font-mono-num text-base font-bold text-[#38BDF8] mt-0.5">
+                    {ehBestCorrect} / 20 Qs
+                  </div>
+                </div>
+                <div className="bg-[#0A0412]/90 border border-purple-500/40 px-3 py-2.5">
+                  <div className="text-[11px] text-purple-300">
+                    {th ? 'ความเร็วเฉลี่ย' : 'Avg. Speed'}
+                  </div>
+                  <div className="font-mono-num text-base font-bold text-[#C084FC] mt-0.5">
+                    {ehAvgSpeed}s
+                  </div>
+                </div>
+                <div className="bg-[#0A0412]/90 border border-purple-500/40 px-3 py-2.5">
+                  <div className="text-[11px] text-purple-300">
+                    {th ? 'ความแม่นยำ' : 'Accuracy'}
+                  </div>
+                  <div className="font-mono-num text-base font-bold text-emerald-400 mt-0.5">
+                    {ehAccuracy}%
+                  </div>
+                </div>
+              </div>
+
+              {/* Recent Event Horizon Match History */}
+              <div className="space-y-2">
+                <div className="text-xs font-semibold text-purple-200">
+                  {th ? 'ประวัติการเล่น EVENT HORIZON ล่าสุด' : 'Recent Event Horizon Match History'}
+                </div>
+                {ehRunsHistory.length === 0 ? (
+                  <div className="text-xs text-slate-400 py-6 text-center border border-purple-500/30 bg-[#0A0412]/50">
+                    {th
+                      ? 'ยังไม่มีประวัติการเล่นโหมด EVENT HORIZON เล่นเลยตอนนี้เพื่อไต่อันดับ!'
+                      : 'No Event Horizon matches played yet. Start a run to begin your ranked ascent!'}
+                  </div>
+                ) : (
+                  <div className="space-y-1.5">
+                    {ehRunsHistory.map((run) => {
+                      const netRp = run.ehNetRp ?? 0;
+                      const correct = run.ehCorrectCount ?? run.promptsCount;
+                      return (
+                        <div
+                          key={run.id}
+                          className="flex items-center justify-between gap-3 bg-[#0A0412] border border-purple-500/30 px-3.5 py-2.5 text-xs"
+                        >
+                          <div>
+                            <div className="font-medium text-white">
+                              {th ? 'การแข่งขัน EVENT HORIZON' : 'Event Horizon Ranked Run'}
+                            </div>
+                            <div className="font-mono-num text-[11px] text-slate-400">
+                              {new Date(run.dateIso).toLocaleString()} · {correct} / {run.promptsCount} {th ? 'ข้อ' : 'correct'}
+                            </div>
+                          </div>
+                          <div className="text-right">
+                            <div className={`font-mono-num font-bold text-sm ${netRp >= 0 ? 'text-[#FACC15]' : 'text-rose-400'}`}>
+                              {netRp >= 0 ? `+${netRp} RP` : `${netRp} RP`}
+                            </div>
+                            <div className="text-[10px] text-slate-400 uppercase">
+                              {run.overallTier}
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
             </>
           ) : (

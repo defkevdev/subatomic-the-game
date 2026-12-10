@@ -205,3 +205,85 @@ export function loadLocalResearcherLook(uid: string): StoredResearcherLook | nul
   }
 }
 
+const EH_STATE_KEY = 'subatomic_event_horizon_state_v1';
+const EH_HISTORY_KEY = 'subatomic_event_horizon_history_v1';
+
+export interface LocalEventHorizonState {
+  rankStep: number;
+  rp: number;
+  lastPlayedAtMs: number;
+  runs: number;
+}
+
+const DEFAULT_EH_STATE: LocalEventHorizonState = {
+  rankStep: 0,
+  rp: 0,
+  lastPlayedAtMs: 0,
+  runs: 0,
+};
+
+export function loadLocalEventHorizonState(): LocalEventHorizonState {
+  try {
+    const raw = localStorage.getItem(EH_STATE_KEY);
+    if (!raw) return DEFAULT_EH_STATE;
+    const parsed = JSON.parse(raw) as Partial<LocalEventHorizonState>;
+    return {
+      rankStep: Math.max(0, Math.floor(Number(parsed.rankStep ?? 0))),
+      rp: Math.max(0, Math.floor(Number(parsed.rp ?? 0))),
+      lastPlayedAtMs: Math.max(0, Math.floor(Number(parsed.lastPlayedAtMs ?? 0))),
+      runs: Math.max(0, Math.floor(Number(parsed.runs ?? 0))),
+    };
+  } catch {
+    return DEFAULT_EH_STATE;
+  }
+}
+
+export function saveLocalEventHorizonState(state: LocalEventHorizonState): void {
+  try {
+    localStorage.setItem(EH_STATE_KEY, JSON.stringify(state));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+export function resetLocalEventHorizonCooldown(): LocalEventHorizonState {
+  const current = loadLocalEventHorizonState();
+  const next = { ...current, lastPlayedAtMs: 0 };
+  saveLocalEventHorizonState(next);
+  return next;
+}
+
+export function loadEventHorizonPromptHistory(): string[] {
+  try {
+    const raw = localStorage.getItem(EH_HISTORY_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.map(String).slice(-200) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function appendEventHorizonPromptHistory(promptTexts: string[]): string[] {
+  const existing = loadEventHorizonPromptHistory();
+  const seen = new Set(existing.map((s) => s.toLowerCase()));
+  const merged = [...existing];
+  for (const text of promptTexts) {
+    const clean = text.trim();
+    if (!clean) continue;
+    const key = clean.toLowerCase();
+    if (!seen.has(key)) {
+      seen.add(key);
+      merged.push(clean);
+    }
+  }
+  const trimmed = merged.slice(-200);
+  try {
+    localStorage.setItem(EH_HISTORY_KEY, JSON.stringify(trimmed));
+  } catch {
+    // ignore
+  }
+  return trimmed;
+}
+
+

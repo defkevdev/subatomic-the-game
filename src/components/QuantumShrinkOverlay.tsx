@@ -157,6 +157,20 @@ export const QuantumShrinkOverlay: React.FC<QuantumShrinkOverlayProps> = ({
 
           <div className="flex flex-col items-end gap-1.5 shrink-0">
             <TierBadge tier={result.tier} language={language} showPoints />
+            {result.rpDelta !== undefined && (
+              <span
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 border font-pixel text-[11px] font-bold tracking-wide ${
+                  result.rpDelta >= 0
+                    ? 'bg-amber-950/75 border-[#FACC15] text-[#FEF08A]'
+                    : 'bg-rose-950/75 border-rose-500 text-rose-200'
+                }`}
+              >
+                <span>{result.rpDelta >= 0 ? `+${result.rpDelta} RP` : `${result.rpDelta} RP`}</span>
+                {result.speedLabel && (
+                  <span className="font-mono-num text-[10px] opacity-90">· {result.speedLabel}</span>
+                )}
+              </span>
+            )}
             {hasStreak && (
               <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-gradient-to-r from-purple-900/90 to-amber-900/80 border border-[#FACC15] font-pixel text-[11px] font-bold text-amber-200 tracking-wide">
                 <Zap className="w-3.5 h-3.5 text-[#FACC15]" />
@@ -167,6 +181,22 @@ export const QuantumShrinkOverlay: React.FC<QuantumShrinkOverlayProps> = ({
             )}
           </div>
         </div>
+
+        {/* AI Semantic Judge Explanation (Event Horizon / Deep Judge) */}
+        {(result.aiReasonTh || result.aiReasonEn) && (
+          <div
+            className={`px-3.5 py-2.5 border text-xs sm:text-sm font-sans ${
+              isMiss
+                ? 'bg-rose-950/45 border-rose-500/50 text-rose-100'
+                : 'bg-purple-950/40 border-purple-400/50 text-cyan-100'
+            }`}
+          >
+            <span className="font-pixel text-[10px] uppercase tracking-wider text-amber-300 mr-2">
+              {th ? 'ผลวิเคราะห์ AI:' : 'AI JUDGE:'}
+            </span>
+            <span>{th ? result.aiReasonTh || result.aiReasonEn : result.aiReasonEn || result.aiReasonTh}</span>
+          </div>
+        )}
 
         {/* Short Highest-Tier Answer Reveal when Decoherence (Miss) occurs */}
         {isMiss && deepestSample && (

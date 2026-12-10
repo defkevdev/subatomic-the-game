@@ -159,7 +159,12 @@ export async function renderQuantumShareCard(
   const rank = getQuantumRank(totalPoints, results.length);
   const formatted = formatQuantumScale(scaleExponent);
   const catMeta = CATEGORIES.find((c) => c.id === category);
-  const modeLabel = mode === 'classic' ? 'CLASSIC' : 'QUANTUM FOAM';
+  const modeLabel =
+    mode === 'event_horizon'
+      ? 'EVENT HORIZON RANKED'
+      : mode === 'classic'
+      ? 'CLASSIC'
+      : 'QUANTUM FOAM';
   const catLabel = catMeta ? (th ? catMeta.labelTh : catMeta.labelEn) : 'All Scales';
 
   const [trophyImg] = await Promise.all([loadTrophyImage(rank.id, 216), ensureFontsLoaded()]);

@@ -182,6 +182,42 @@
           "type": "array",
           "description": "Latest completed run records (max 12)."
         },
+        "ehRankStep": {
+          "type": "integer",
+          "description": "Event Horizon Ranked linear step (0..17 standard, >= 18 Singularity Stars)."
+        },
+        "ehRp": {
+          "type": "integer",
+          "description": "Event Horizon current RP within the active phase or star."
+        },
+        "ehLastPlayedAtMs": {
+          "type": "integer",
+          "description": "Epoch ms timestamp when Event Horizon Ranked was last started (12h cooldown)."
+        },
+        "ehRuns": {
+          "type": "integer",
+          "description": "Total Event Horizon Ranked runs completed."
+        },
+        "ehPeakRankStep": {
+          "type": "integer",
+          "description": "Event Horizon peak rank step ever achieved."
+        },
+        "ehBestCorrect": {
+          "type": "integer",
+          "description": "Best correct answers in a single Event Horizon run."
+        },
+        "ehTotalAnswers": {
+          "type": "integer",
+          "description": "Total answers submitted in Event Horizon mode."
+        },
+        "ehTotalCorrect": {
+          "type": "integer",
+          "description": "Total correct answers in Event Horizon mode."
+        },
+        "ehTotalDurationSec": {
+          "type": "number",
+          "description": "Total duration in seconds spent answering Event Horizon questions."
+        },
         "createdAt": {
           "type": "string",
           "format": "date-time",
@@ -280,8 +316,8 @@
         },
         "mode": {
           "type": "string",
-          "enum": ["classic", "foam"],
-          "description": "Game mode: classic (7 prompts) or foam (Quantum Foam endless)."
+          "enum": ["classic", "foam", "event_horizon"],
+          "description": "Game mode: classic (7 prompts), foam (Quantum Foam endless), or event_horizon (Special Ranked 15s Live AI)."
         },
         "category": {
           "type": "string",
@@ -307,13 +343,25 @@
         },
         "bestScore": {
           "type": "integer",
-          "description": "Personal best score achieved in this mode and category."
+          "description": "Personal best score (or Event Horizon Ranked sort score) achieved in this mode and category."
         },
         "bestScaleLabel": {
           "type": "string",
           "minLength": 1,
           "maxLength": 80,
-          "description": "Smallest metric scale text achieved (e.g. '0.1 Nanometer (nm)')."
+          "description": "Smallest metric scale text achieved (or Event Horizon Rank label)."
+        },
+        "ehRankStep": {
+          "type": "integer",
+          "description": "Event Horizon Ranked linear step."
+        },
+        "ehRp": {
+          "type": "integer",
+          "description": "Event Horizon current RP inside phase or star."
+        },
+        "ehRuns": {
+          "type": "integer",
+          "description": "Total Event Horizon Ranked runs played."
         },
         "updatedAt": {
           "type": "string",

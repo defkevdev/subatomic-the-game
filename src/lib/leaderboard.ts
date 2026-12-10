@@ -31,7 +31,7 @@ import { MAX_RESEARCHER_LEVEL } from '../utils/researcherProfile';
 
 export const LEADERBOARDS_COLLECTION = 'leaderboards';
 
-export type LeaderboardMode = 'classic' | 'foam';
+export type LeaderboardMode = 'classic' | 'foam' | 'event_horizon';
 
 export interface LeaderboardEntry {
   id: string;
@@ -45,6 +45,10 @@ export interface LeaderboardEntry {
   category: PromptCategory;
   bestScore: number;
   bestScaleLabel: string;
+  ehRankStep?: number;
+  ehRp?: number;
+  ehRuns?: number;
+  isAdmin?: boolean;
   updatedAtMs: number;
 }
 
@@ -58,6 +62,9 @@ export interface SubmitLeaderboardScoreParams {
   category: PromptCategory;
   totalPoints: number;
   bestScaleLabel: string;
+  ehRankStep?: number;
+  ehRp?: number;
+  ehRuns?: number;
 }
 
 export interface SubmitLeaderboardResult {
@@ -65,7 +72,6 @@ export interface SubmitLeaderboardResult {
   reason:
     | 'submitted'
     | 'unauthenticated'
-    | 'admin_excluded'
     | 'zero_score'
     | 'not_personal_best';
   bestScore?: number;
@@ -147,6 +153,7 @@ const VALID_CATEGORIES = new Set<PromptCategory>([
 ]);
 
 export function toLeaderboardMode(mode: GameMode | LeaderboardMode): LeaderboardMode {
+  if (mode === 'event_horizon') return 'event_horizon';
   return mode === 'endless' || mode === 'foam' ? 'foam' : 'classic';
 }
 
@@ -199,6 +206,15 @@ function hydrateLeaderboardEntry(id: string, data: Record<string, unknown>): Lea
   const updatedAtMs =
     updatedRaw instanceof Timestamp ? updatedRaw.toMillis() : Date.now();
 
+  const parsedMode: LeaderboardMode =
+    data.mode === 'event_horizon'
+      ? 'event_horizon'
+      : data.mode === 'foam'
+      ? 'foam'
+      : 'classic';
+
+  const isAdmin = Boolean(data.isAdmin || data.isDev);
+
   return {
     id,
     uid: String(data.uid ?? ''),
@@ -207,65 +223,89 @@ function hydrateLeaderboardEntry(id: string, data: Record<string, unknown>): Lea
     frameId: sanitizeFrameId(data.frameId),
     level: sanitizeLevel(data.level),
     equippedTitle: sanitizeTitleId(data.equippedTitle),
-    mode: data.mode === 'foam' ? 'foam' : 'classic',
+    mode: parsedMode,
     category: sanitizeCategory(data.category),
     bestScore: Math.max(0, Math.round(Number(data.bestScore ?? 0))),
     bestScaleLabel: sanitizeScaleLabel(String(data.bestScaleLabel ?? '1 Kilometer (km)')),
+    ehRankStep:
+      data.ehRankStep !== undefined
+        ? Math.max(0, Math.floor(Number(data.ehRankStep ?? 0)))
+        : undefined,
+    ehRp:
+      data.ehRp !== undefined
+        ? Math.max(0, Math.floor(Number(data.ehRp ?? 0)))
+        : undefined,
+    ehRuns:
+      data.ehRuns !== undefined
+        ? Math.max(0, Math.floor(Number(data.ehRuns ?? 0)))
+        : undefined,
+    isAdmin,
     updatedAtMs,
   };
 }
 
 /**
- * Automatically submits a completed run to Firestore `leaderboards/{uid}_{mode}_{category}`
- * ONLY when:
- * 1. Player is signed in with verified Google account AND is NOT an admin account.
- * 2. Run score (`totalPoints`) > 0 and strictly beats their existing personal best in that mode + category.
+ * Automatically submits a completed run to Firestore `leaderboards/{uid}_{mode}_{category}`.
+ * For Classic / Foam: only updates if score beats personal best.
+ * For Event Horizon Ranked: always updates to current live rank/stars/RP (promotions OR demotions).
  */
 export async function submitLeaderboardScore(
   params: SubmitLeaderboardScoreParams
 ): Promise<SubmitLeaderboardResult> {
-  const { user, profile, mode, category, totalPoints, bestScaleLabel } = params;
+  const {
+    user,
+    profile,
+    mode,
+    category,
+    totalPoints,
+    bestScaleLabel,
+    ehRankStep,
+    ehRp,
+    ehRuns,
+  } = params;
 
   if (!user || !user.emailVerified) {
     return { submitted: false, reason: 'unauthenticated' };
   }
 
-  if (isVerifiedAdminUser(user)) {
-    return { submitted: false, reason: 'admin_excluded' };
-  }
+  const isAdminUser = isVerifiedAdminUser(user);
+  const lbMode = toLeaderboardMode(mode);
+  const isEh = lbMode === 'event_horizon';
+  const maxAllowed = isEh ? 1000000000 : 10000000;
+  const score = Math.max(0, Math.min(maxAllowed, Math.round(totalPoints)));
 
-  const score = Math.max(0, Math.min(10000000, Math.round(totalPoints)));
-  if (score <= 0) {
+  if (!isEh && score <= 0) {
     return { submitted: false, reason: 'zero_score' };
   }
 
-  const lbMode = toLeaderboardMode(mode);
-  const safeCategory = sanitizeCategory(category);
+  const safeCategory = isEh ? 'all' : sanitizeCategory(category);
   const docId = getLeaderboardDocId(user.uid, lbMode, safeCategory);
   const path = `${LEADERBOARDS_COLLECTION}/${docId}`;
   const docRef = doc(db, LEADERBOARDS_COLLECTION, docId);
 
-  let existingSnap;
-  try {
-    existingSnap = await getDoc(docRef);
-  } catch (error) {
-    handleFirestoreError(error, OperationType.GET, path);
-  }
+  if (!isEh) {
+    let existingSnap;
+    try {
+      existingSnap = await getDoc(docRef);
+    } catch (error) {
+      handleFirestoreError(error, OperationType.GET, path);
+    }
 
-  if (existingSnap.exists()) {
-    const prevBest = Math.max(0, Math.round(Number(existingSnap.data().bestScore ?? 0)));
-    if (score <= prevBest) {
-      return {
-        submitted: false,
-        reason: 'not_personal_best',
-        previousBest: prevBest,
-        mode: lbMode,
-        category: safeCategory,
-      };
+    if (existingSnap.exists()) {
+      const prevBest = Math.max(0, Math.round(Number(existingSnap.data().bestScore ?? 0)));
+      if (score <= prevBest) {
+        return {
+          submitted: false,
+          reason: 'not_personal_best',
+          previousBest: prevBest,
+          mode: lbMode,
+          category: safeCategory,
+        };
+      }
     }
   }
 
-  const payload = {
+  const payload: Record<string, unknown> = {
     uid: user.uid,
     displayName: sanitizeDisplayName(profile.displayName),
     avatarId: sanitizeAvatarId(profile.selectedAvatar),
@@ -276,8 +316,15 @@ export async function submitLeaderboardScore(
     category: safeCategory,
     bestScore: score,
     bestScaleLabel: sanitizeScaleLabel(bestScaleLabel),
+    ...(isAdminUser ? { isAdmin: true } : {}),
     updatedAt: serverTimestamp(),
   };
+
+  if (isEh) {
+    payload.ehRankStep = Math.max(0, Math.min(10000, Math.floor(Number(ehRankStep ?? 0))));
+    payload.ehRp = Math.max(0, Math.min(1000000, Math.floor(Number(ehRp ?? 0))));
+    payload.ehRuns = Math.max(0, Math.min(1000000, Math.floor(Number(ehRuns ?? 1))));
+  }
 
   try {
     await setDoc(docRef, payload, { merge: true });
@@ -305,10 +352,11 @@ export async function syncLeaderboardProfile(
     'uid' | 'displayName' | 'selectedAvatar' | 'selectedFrame' | 'level' | 'equippedTitle'
   >
 ): Promise<number> {
-  if (!user || !user.emailVerified || isVerifiedAdminUser(user) || user.uid !== profile.uid) {
+  if (!user || !user.emailVerified || user.uid !== profile.uid) {
     return 0;
   }
 
+  const isAdminUser = isVerifiedAdminUser(user);
   const nextDisplayName = sanitizeDisplayName(profile.displayName);
   const nextAvatarId = sanitizeAvatarId(profile.selectedAvatar);
   const nextFrameId = sanitizeFrameId(profile.selectedFrame);
@@ -339,7 +387,8 @@ export async function syncLeaderboardProfile(
       data.avatarId !== nextAvatarId ||
       data.frameId !== nextFrameId ||
       data.level !== nextLevel ||
-      data.equippedTitle !== nextEquippedTitle;
+      data.equippedTitle !== nextEquippedTitle ||
+      (isAdminUser && !data.isAdmin);
 
     if (!changed) continue;
 
@@ -349,6 +398,7 @@ export async function syncLeaderboardProfile(
       frameId: nextFrameId,
       level: nextLevel,
       equippedTitle: nextEquippedTitle,
+      ...(isAdminUser ? { isAdmin: true } : {}),
       updatedAt: serverTimestamp(),
     });
     updateCount += 1;

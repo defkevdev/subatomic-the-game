@@ -155,6 +155,37 @@ class SoundEngine {
     this.tone(92, 0.07, 'sawtooth', 0.05, 0.11, 65);
     this.tone(220, 0.18, 'square', 0.04, 0.19, 410);
   }
+
+  public playEventHorizonStart() {
+    this.tone(220, 0.09, 'triangle', 0.05, 0, 330);
+    this.tone(330, 0.09, 'triangle', 0.05, 0.08, 440);
+    this.tone(440, 0.12, 'square', 0.045, 0.16, 659.25);
+    this.tone(880, 0.26, 'triangle', 0.055, 0.26);
+  }
+
+  public playHeartbeatTick() {
+    this.tone(110, 0.075, 'triangle', 0.06, 0, 75);
+    this.tone(95, 0.09, 'square', 0.035, 0.11, 65);
+  }
+
+  public playRpGain(speedMultiplier: number = 1.0) {
+    const boost = speedMultiplier >= 2.0 ? 1.25 : speedMultiplier >= 1.5 ? 1.12 : 1.0;
+    this.tone(523.25 * boost, 0.07, 'triangle', 0.05, 0);
+    this.tone(659.25 * boost, 0.07, 'triangle', 0.05, 0.06);
+    this.tone(1046.5 * boost, 0.18, 'square', 0.045, 0.12);
+  }
+
+  public playRpLoss() {
+    this.tone(220, 0.11, 'sawtooth', 0.045, 0, 140);
+    this.tone(146.83, 0.2, 'square', 0.045, 0.1, 92.5);
+  }
+
+  public playRankAscension() {
+    const notes = [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98];
+    notes.forEach((n, idx) => {
+      this.tone(n, idx === notes.length - 1 ? 0.35 : 0.09, 'triangle', 0.055, idx * 0.075);
+    });
+  }
 }
 
 export const soundEngine = new SoundEngine();

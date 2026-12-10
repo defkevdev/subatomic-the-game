@@ -33,7 +33,7 @@ service cloud.firestore {
     }
 
     function isAdmin() {
-      return request.auth != null && request.auth.token.email == 'paekevinlee@gmail.com';
+      return isVerifiedUser() && request.auth.token.email == 'paekevinlee@gmail.com';
     }
 
     function isValidAvatarId(val) {
@@ -184,6 +184,15 @@ service cloud.firestore {
           'categoryStats',
           'rarestAnswers',
           'recentRuns',
+          'ehRankStep',
+          'ehRp',
+          'ehLastPlayedAtMs',
+          'ehRuns',
+          'ehPeakRankStep',
+          'ehBestCorrect',
+          'ehTotalAnswers',
+          'ehTotalCorrect',
+          'ehTotalDurationSec',
           'createdAt',
           'updatedAt'
         ])
@@ -215,6 +224,15 @@ service cloud.firestore {
         && (data.rarestAnswers.size() == 0 || data.rarestAnswers[0] is map)
         && data.recentRuns is list && data.recentRuns.size() <= 12
         && (data.recentRuns.size() == 0 || data.recentRuns[0] is map)
+        && (!('ehRankStep' in data) || (data.ehRankStep is int && data.ehRankStep >= 0 && data.ehRankStep <= 10000))
+        && (!('ehRp' in data) || (data.ehRp is int && data.ehRp >= 0 && data.ehRp <= 1000000))
+        && (!('ehLastPlayedAtMs' in data) || (data.ehLastPlayedAtMs is int && data.ehLastPlayedAtMs >= 0 && data.ehLastPlayedAtMs <= 9999999999999))
+        && (!('ehRuns' in data) || (data.ehRuns is int && data.ehRuns >= 0 && data.ehRuns <= 1000000))
+        && (!('ehPeakRankStep' in data) || (data.ehPeakRankStep is int && data.ehPeakRankStep >= 0 && data.ehPeakRankStep <= 10000))
+        && (!('ehBestCorrect' in data) || (data.ehBestCorrect is int && data.ehBestCorrect >= 0 && data.ehBestCorrect <= 100))
+        && (!('ehTotalAnswers' in data) || (data.ehTotalAnswers is int && data.ehTotalAnswers >= 0 && data.ehTotalAnswers <= 1000000))
+        && (!('ehTotalCorrect' in data) || (data.ehTotalCorrect is int && data.ehTotalCorrect >= 0 && data.ehTotalCorrect <= 1000000))
+        && (!('ehTotalDurationSec' in data) || ((data.ehTotalDurationSec is int || data.ehTotalDurationSec is float) && data.ehTotalDurationSec >= 0 && data.ehTotalDurationSec <= 100000000))
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -244,6 +262,9 @@ service cloud.firestore {
           'category',
           'bestScore',
           'bestScaleLabel',
+          'ehRankStep',
+          'ehRp',
+          'ehRuns',
           'updatedAt'
         ])
         && isValidId(data.uid)
@@ -253,10 +274,17 @@ service cloud.firestore {
         && isValidFrameId(data.frameId)
         && data.level is int && data.level >= 1 && data.level <= 333
         && isValidTitleId(data.equippedTitle)
-        && data.mode is string && data.mode in ['classic', 'foam']
+        && data.mode is string && data.mode in ['classic', 'foam', 'event_horizon']
         && isValidCategoryId(data.category)
-        && data.bestScore is int && data.bestScore > 0 && data.bestScore <= 10000000
+        && data.bestScore is int
+        && (
+          (data.mode == 'event_horizon' && data.bestScore >= 0 && data.bestScore <= 1000000000) ||
+          (data.mode != 'event_horizon' && data.bestScore > 0 && data.bestScore <= 10000000)
+        )
         && data.bestScaleLabel is string && data.bestScaleLabel.size() >= 1 && data.bestScaleLabel.size() <= 80
+        && (!('ehRankStep' in data) || (data.ehRankStep is int && data.ehRankStep >= 0 && data.ehRankStep <= 10000))
+        && (!('ehRp' in data) || (data.ehRp is int && data.ehRp >= 0 && data.ehRp <= 1000000))
+        && (!('ehRuns' in data) || (data.ehRuns is int && data.ehRuns >= 0 && data.ehRuns <= 1000000))
         && data.updatedAt is timestamp;
     }
 
@@ -270,7 +298,7 @@ service cloud.firestore {
 
     // 4. Feedback & Bug Reports Collection
     match /feedback_reports/{reportId} {
-      allow read, write: if request.auth != null && request.auth.token.email == 'paekevinlee@gmail.com';
+      allow read, write: if isAdmin();
       allow create: if isValidId(reportId)
         && isValidFeedback(incoming())
         && incoming().status == 'open'
@@ -280,7 +308,7 @@ service cloud.firestore {
 
     // 5. Support Donations Collection
     match /donations/{donationId} {
-      allow read, write: if request.auth != null && request.auth.token.email == 'paekevinlee@gmail.com';
+      allow read, write: if isAdmin();
       allow create: if isValidId(donationId)
         && isValidDonation(incoming())
         && incoming().status == 'pending'
@@ -290,7 +318,7 @@ service cloud.firestore {
 
     // 6. Authenticated Researcher Cloud Profiles
     match /users/{userId} {
-      allow read, write: if request.auth != null && request.auth.token.email == 'paekevinlee@gmail.com';
+      allow read, write: if isAdmin();
       allow get: if isValidId(userId) && isOwner(userId);
       allow create: if isOwner(userId)
         && isValidId(userId)
@@ -313,7 +341,7 @@ service cloud.firestore {
             'equippedTitle',
             'updatedAt'
           ]) ||
-          // Action 2: Sync completed run progression, XP, ranks & stats
+          // Action 2: Sync completed run progression, XP, ranks, stats & Event Horizon rank
           incoming().diff(existing()).affectedKeys().hasOnly([
             'xp',
             'level',
@@ -325,11 +353,25 @@ service cloud.firestore {
             'categoryStats',
             'rarestAnswers',
             'recentRuns',
+            'ehRankStep',
+            'ehRp',
+            'ehLastPlayedAtMs',
+            'ehRuns',
+            'ehPeakRankStep',
+            'ehBestCorrect',
+            'ehTotalAnswers',
+            'ehTotalCorrect',
+            'ehTotalDurationSec',
             'updatedAt'
           ]) ||
           // Action 3: Reset explored prompts archive
           incoming().diff(existing()).affectedKeys().hasOnly([
             'seenPromptIds',
+            'updatedAt'
+          ]) ||
+          // Action 4: Lock Event Horizon 12h cooldown timestamp on run start
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'ehLastPlayedAtMs',
             'updatedAt'
           ])
         );
@@ -338,12 +380,13 @@ service cloud.firestore {
 
     // 7. Global & Category Leaderboards (Public Top 50 Read, Verified Non-Admin Owner Write)
     match /leaderboards/{entryId} {
-      allow read, write: if request.auth != null && request.auth.token.email == 'paekevinlee@gmail.com';
+      allow read, write: if isAdmin();
       allow get: if isValidId(entryId);
       allow list: if request.query.limit <= 50
         && (
           resource.data.mode == 'classic'
           || resource.data.mode == 'foam'
+          || resource.data.mode == 'event_horizon'
           || (isVerifiedUser() && resource.data.uid == request.auth.uid)
         );
       allow create: if isVerifiedUser()
@@ -363,9 +406,10 @@ service cloud.firestore {
         && entryId == request.auth.uid + '_' + existing().mode + '_' + existing().category
         && incoming().updatedAt == request.time
         && (
-          // Action 1: Submit strictly higher Personal Best score
+          // Action 1: Submit strictly higher Personal Best score (Classic / Foam)
           (
-            incoming().bestScore > existing().bestScore
+            incoming().mode != 'event_horizon'
+            && incoming().bestScore > existing().bestScore
             && incoming().diff(existing()).affectedKeys().hasOnly([
               'displayName',
               'avatarId',
@@ -389,6 +433,23 @@ service cloud.firestore {
               'equippedTitle',
               'updatedAt'
             ])
+          ) ||
+          // Action 3: Event Horizon Ranked live rank update (promotion or demotion)
+          (
+            incoming().mode == 'event_horizon'
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName',
+              'avatarId',
+              'frameId',
+              'level',
+              'equippedTitle',
+              'bestScore',
+              'bestScaleLabel',
+              'ehRankStep',
+              'ehRp',
+              'ehRuns',
+              'updatedAt'
+            ])
           )
         );
       allow delete: if isValidId(entryId)
@@ -397,7 +458,7 @@ service cloud.firestore {
 
     // 8. Game Visits & Telemetry Collection
     match /game_visits/{visitId} {
-      allow read, write: if request.auth != null && request.auth.token.email == 'paekevinlee@gmail.com';
+      allow read, write: if isAdmin();
       allow create: if isValidId(visitId)
         && isValidVisit(incoming())
         && incoming().createdAt == request.time;

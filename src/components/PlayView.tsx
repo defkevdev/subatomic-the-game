@@ -1,24 +1,33 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Activity, Pause, Volume2, VolumeX, Languages, SkipForward } from 'lucide-react';
+import { Activity, Pause, Volume2, VolumeX, Languages, SkipForward, Heart } from 'lucide-react';
 import { CATEGORIES } from '../data/prompts';
 import {
   AnswerEntry,
   GameMode,
   Language,
-  TimerSetting,
+  RarityTier,
   TriviaPrompt,
 } from '../types/game';
+import { getEventHorizonRankSnapshot } from '../utils/eventHorizonRank';
 import { getLiveSpellingHints } from '../utils/matcher';
 import { formatQuantumScale } from '../utils/quantumScale';
 import { getPromptScale, SCALE_TAG_META } from '../utils/promptScale';
+import { EventHorizonBadge } from './EventHorizonBadge';
 import { ScaleReferenceIcon } from './ScaleReferenceIcon';
+
+export interface EventHorizonRpFeedback {
+  id: number;
+  rpDelta: number;
+  speedLabel: string;
+  tier: RarityTier;
+}
 
 interface PlayViewProps {
   language: Language;
   muted: boolean;
   showTranslation: boolean;
   mode: GameMode;
-  timerSetting: TimerSetting;
+  timerSetting: number;
   currentPrompt: TriviaPrompt;
   promptIndex: number;
   totalPrompts: number | null;
@@ -30,6 +39,9 @@ interface PlayViewProps {
   shakeTrigger: number;
   quantumStreak: number;
   isVerifying?: boolean;
+  ehRankStep?: number;
+  ehRp?: number;
+  ehRpFeedback?: EventHorizonRpFeedback | null;
   onSubmitGuess: (guess: string) => void;
   onPassPrompt: () => void;
   onTogglePause: () => void;
@@ -54,6 +66,9 @@ export const PlayView: React.FC<PlayViewProps> = ({
   shakeTrigger,
   quantumStreak,
   isVerifying = false,
+  ehRankStep = 0,
+  ehRp = 0,
+  ehRpFeedback = null,
   onSubmitGuess,
   onPassPrompt,
   onTogglePause,
@@ -64,9 +79,11 @@ export const PlayView: React.FC<PlayViewProps> = ({
   const inputRef = useRef<HTMLInputElement | null>(null);
 
   const th = language === 'th';
+  const isEh = mode === 'event_horizon';
   const formattedScale = formatQuantumScale(scaleExponent);
   const categoryMeta = CATEGORIES.find((c) => c.id === currentPrompt.category);
-  const isQuantumStreak = quantumStreak >= 2;
+  const isQuantumStreak = !isEh && quantumStreak >= 2;
+  const ehSnap = isEh ? getEventHorizonRankSnapshot(ehRankStep, ehRp) : null;
 
   useEffect(() => {
     setInputValue('');
@@ -85,6 +102,7 @@ export const PlayView: React.FC<PlayViewProps> = ({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (isVerifying) return;
     const trimmed = inputValue.trim();
     if (!trimmed) return;
     onSubmitGuess(trimmed);
@@ -93,13 +111,55 @@ export const PlayView: React.FC<PlayViewProps> = ({
 
   const timerPct =
     timerSetting > 0 ? Math.max(0, Math.min(100, (timeLeft / timerSetting) * 100)) : 100;
-  const isUrgent = timerSetting > 0 && timeLeft <= 5;
+  const isUrgent = timerSetting > 0 && timeLeft <= 5 && !isVerifying;
 
   return (
     <div className="relative z-10 min-h-dvh w-full flex flex-col justify-between pointer-events-none">
+      {/* Event Horizon Urgent Crimson Edge Vignette during Last 5s */}
+      {isEh && isUrgent && (
+        <div
+          aria-hidden="true"
+          className="fixed inset-0 z-10 pointer-events-none eh-urgent-vignette"
+        />
+      )}
+
+      {/* Floating +RP / -RP Center Feedback Burst */}
+      {ehRpFeedback && (
+        <div
+          key={ehRpFeedback.id}
+          aria-live="polite"
+          className="fixed left-1/2 top-1/3 z-30 pointer-events-none select-none animate-eh-rp-float"
+        >
+          <div
+            className={`px-5 py-2.5 border-2 text-center shadow-[0_0_24px_rgba(2,6,23,0.95)] ${
+              ehRpFeedback.rpDelta >= 0
+                ? 'bg-[#091529]/95 border-[#FACC15] text-[#FEF08A]'
+                : 'bg-rose-950/95 border-rose-500 text-rose-200'
+            }`}
+          >
+            <div className="font-pixel text-lg sm:text-xl font-bold tracking-wider">
+              {ehRpFeedback.rpDelta >= 0 ? `+${ehRpFeedback.rpDelta} RP` : `${ehRpFeedback.rpDelta} RP`}
+            </div>
+            <div
+              className={`font-pixel text-[11px] tracking-widest mt-0.5 ${
+                ehRpFeedback.rpDelta >= 0 ? 'text-[#38BDF8]' : 'text-rose-300'
+              }`}
+            >
+              {ehRpFeedback.speedLabel}
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Unobtrusive Top Perimeter Pixel HUD */}
-      <header className="w-full px-5 sm:px-8 pt-4 pb-2 flex items-start justify-between gap-4">
-        <div className="pointer-events-auto flex flex-wrap items-center gap-x-5 gap-y-2 bg-[#071122]/92 border-2 border-[#38BDF8]/55 px-4 py-2.5 pixel-panel">
+      <header className="w-full px-5 sm:px-8 pt-4 pb-2 flex items-start justify-between gap-4 relative z-20">
+        <div
+          className={`pointer-events-auto flex flex-wrap items-center gap-x-5 gap-y-2 px-4 py-2.5 pixel-panel ${
+            isEh
+              ? 'bg-[#10071D]/94 border-2 border-[#FACC15]/75'
+              : 'bg-[#071122]/92 border-2 border-[#38BDF8]/55'
+          }`}
+        >
           <div>
             <div className="font-pixel text-[10px] text-slate-400">
               {th ? 'ขนาดปัจจุบัน' : 'SIZE'}
@@ -132,31 +192,52 @@ export const PlayView: React.FC<PlayViewProps> = ({
               {th ? 'ข้อที่' : 'PROMPT'}
             </div>
             <div className="font-pixel text-sm font-bold text-slate-100">
-              {mode === 'classic' && totalPrompts !== null
-                ? `${promptIndex + 1}/${totalPrompts}`
-                : `#${promptIndex + 1}`}
+              {totalPrompts !== null ? `${promptIndex + 1}/${totalPrompts}` : `#${promptIndex + 1}`}
             </div>
           </div>
 
-          {mode === 'endless' && (
+          {(mode === 'endless' || isEh) && (
             <>
               <div className="h-8 w-0.5 bg-slate-700" />
               <div>
                 <div className="font-pixel text-[10px] text-slate-400">
-                  {th ? 'เสถียรภาพ' : 'COHERENCE'}
+                  {isEh ? (th ? 'ชีวิต' : 'LIVES') : th ? 'เสถียรภาพ' : 'COHERENCE'}
                 </div>
                 <div
                   className="flex items-center gap-1 mt-0.5"
-                  aria-label={`Coherence ${coherence} of 3`}
+                  aria-label={`Lives ${coherence} of 3`}
                 >
-                  {[0, 1, 2].map((idx) => (
-                    <Activity
-                      key={idx}
-                      className={`w-4 h-4 ${
-                        idx < coherence ? 'text-[#38BDF8]' : 'text-slate-600'
-                      }`}
-                    />
-                  ))}
+                  {[0, 1, 2].map((idx) =>
+                    isEh ? (
+                      <Heart
+                        key={idx}
+                        className={`w-4 h-4 ${
+                          idx < coherence
+                            ? 'text-rose-400 fill-rose-500'
+                            : 'text-slate-700'
+                        }`}
+                      />
+                    ) : (
+                      <Activity
+                        key={idx}
+                        className={`w-4 h-4 ${
+                          idx < coherence ? 'text-[#38BDF8]' : 'text-slate-600'
+                        }`}
+                      />
+                    )
+                  )}
+                </div>
+              </div>
+            </>
+          )}
+
+          {isEh && ehSnap && (
+            <>
+              <div className="h-8 w-0.5 bg-amber-500/35 hidden md:block" />
+              <div className="flex flex-col gap-0.5">
+                <EventHorizonBadge rankStep={ehRankStep} rp={ehRp} size="xs" />
+                <div className="font-mono-num text-[10px] text-amber-200">
+                  {ehSnap.rp}/{ehSnap.maxRp} RP
                 </div>
               </div>
             </>
@@ -205,177 +286,230 @@ export const PlayView: React.FC<PlayViewProps> = ({
       </header>
 
       {/* Center Stage (Active Prompt) */}
-      <main className="flex-1 flex items-center justify-center px-4 sm:px-6 py-4">
+      <main className="flex-1 flex items-center justify-center px-4 sm:px-6 py-4 relative z-20">
         <div
           className={`pointer-events-auto w-full max-w-xl border-2 p-6 sm:p-8 space-y-6 transition-shadow duration-300 ${
-            isQuantumStreak
+            isEh
+              ? `bg-gradient-to-b from-[#160827]/96 via-[#12091E]/96 to-[#070B19]/97 ${
+                  isUrgent
+                    ? 'border-[#EF4444] shadow-[0_0_28px_rgba(239,68,68,0.48)] eh-border-tremor'
+                    : 'border-[#FACC15] shadow-[0_0_26px_rgba(250,204,21,0.25),0_0_40px_rgba(168,85,247,0.22)]'
+                }`
+              : isQuantumStreak
               ? 'bg-gradient-to-b from-[#170C2E]/96 via-[#0C122B]/96 to-[#071122]/96 border-[#FACC15] pixel-streak-glow'
               : 'bg-[#071122]/94 border-[#38BDF8]/75 pixel-cta-glow'
           }`}
         >
-            {/* Category + Quantum Streak + Timer Row */}
-            <div className="flex flex-wrap items-center justify-between gap-2.5 text-xs">
-              <div className="flex flex-wrap items-center gap-2">
-                <span
-                  className={`font-pixel tracking-wide ${
-                    isQuantumStreak ? 'text-amber-300' : 'text-[#38BDF8]'
-                  }`}
-                >
-                  {categoryMeta ? (th ? categoryMeta.labelTh : categoryMeta.labelEn) : ''}
+          {/* Category + Quantum Streak + Timer Row */}
+          <div className="flex flex-wrap items-center justify-between gap-2.5 text-xs">
+            <div className="flex flex-wrap items-center gap-2">
+              {isEh && (
+                <span className="font-pixel text-[10px] px-1.5 py-0.5 border border-[#FACC15]/70 bg-amber-950/60 text-[#FACC15]">
+                  EVENT HORIZON
                 </span>
-                {(() => {
-                  const scaleTag = getPromptScale(currentPrompt);
-                  const meta = SCALE_TAG_META[scaleTag];
-                  return (
+              )}
+              <span
+                className={`font-pixel tracking-wide ${
+                  isEh
+                    ? 'text-purple-300'
+                    : isQuantumStreak
+                    ? 'text-amber-300'
+                    : 'text-[#38BDF8]'
+                }`}
+              >
+                {categoryMeta ? (th ? categoryMeta.labelTh : categoryMeta.labelEn) : currentPrompt.category.toUpperCase()}
+              </span>
+              {(() => {
+                const scaleTag = getPromptScale(currentPrompt);
+                const meta = SCALE_TAG_META[scaleTag];
+                return (
+                  <span
+                    className={`inline-flex items-center gap-1 font-pixel text-[10px] px-2 py-0.5 border ${meta.borderClass} ${meta.bgClass} ${meta.textClass}`}
+                    title={th ? meta.comparisonTh : meta.comparisonEn}
+                  >
                     <span
-                      className={`inline-flex items-center gap-1 font-pixel text-[10px] px-2 py-0.5 border ${meta.borderClass} ${meta.bgClass} ${meta.textClass}`}
-                      title={th ? meta.comparisonTh : meta.comparisonEn}
-                    >
-                      <span
-                        className="inline-block w-1.5 h-1.5 rounded-full"
-                        style={{ backgroundColor: meta.color }}
-                      />
-                      <span>{th ? meta.labelTh : meta.labelEn}</span>
-                    </span>
-                  );
-                })()}
-                {isQuantumStreak && (
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 bg-gradient-to-r from-purple-900/95 via-fuchsia-900/85 to-amber-900/85 border border-[#FACC15] font-pixel text-[11px] font-bold text-amber-200 tracking-wide whitespace-nowrap">
-                    <span>⚡ QUANTUM STREAK x{quantumStreak}</span>
-                    <span className="font-mono-num text-purple-200/90">1.25×</span>
+                      className="inline-block w-1.5 h-1.5 rounded-full"
+                      style={{ backgroundColor: meta.color }}
+                    />
+                    <span>{th ? meta.labelTh : meta.labelEn}</span>
+                  </span>
+                );
+              })()}
+              {isQuantumStreak && (
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 bg-gradient-to-r from-purple-900/95 via-fuchsia-900/85 to-amber-900/85 border border-[#FACC15] font-pixel text-[11px] font-bold text-amber-200 tracking-wide whitespace-nowrap">
+                  <span>⚡ QUANTUM STREAK x{quantumStreak}</span>
+                  <span className="font-mono-num text-purple-200/90">1.25×</span>
+                </span>
+              )}
+            </div>
+            {timerSetting > 0 ? (
+              <div className="flex items-center gap-2">
+                {isVerifying && (
+                  <span className="font-pixel text-[10px] px-2 py-0.5 border border-cyan-400/75 bg-cyan-950/75 text-cyan-200 animate-pulse">
+                    {th ? '⏸ หยุดเวลา · AI กำลังตรวจ...' : '⏸ TIMER FROZEN · VALIDATING'}
                   </span>
                 )}
-              </div>
-              {timerSetting > 0 ? (
                 <span
-                  className={`font-pixel font-bold text-sm px-2.5 py-0.5 border-2 ${
-                    isUrgent
-                      ? 'text-rose-300 border-[#FF3B7F] bg-rose-950/60'
+                  className={`font-pixel font-bold text-sm px-2.5 py-0.5 border-2 font-mono-num ${
+                    isVerifying
+                      ? 'text-cyan-200 border-cyan-400 bg-cyan-950/60'
+                      : isUrgent
+                      ? 'text-rose-200 border-[#EF4444] bg-rose-950/75 animate-pulse'
+                      : isEh
+                      ? 'text-amber-200 border-amber-400/70 bg-amber-950/40'
                       : 'text-slate-200 border-slate-600 bg-slate-900/80'
                   }`}
                 >
-                  {timeLeft}s
+                  {isEh
+                    ? timeLeft <= 5
+                      ? `${Math.max(0, timeLeft).toFixed(1)}s`
+                      : `${Math.ceil(timeLeft)}s`
+                    : `${Math.ceil(timeLeft)}s`}
                 </span>
-              ) : (
-                <span className="font-pixel text-slate-400">
-                  {th ? 'ไม่จับเวลา' : 'RELAXED'}
-                </span>
-              )}
-            </div>
-
-            {/* Pixel Countdown Bar */}
-            {timerSetting > 0 && (
-              <div className="w-full h-2.5 bg-slate-900 border border-slate-700 overflow-hidden">
-                <div
-                  className={`h-full transition-[width] duration-300 ease-linear ${
-                    isUrgent ? 'bg-[#FF3B7F]' : 'bg-[#38BDF8]'
-                  }`}
-                  style={{ width: `${timerPct}%` }}
-                />
               </div>
+            ) : (
+              <span className="font-pixel text-slate-400">
+                {th ? 'ไม่จับเวลา' : 'RELAXED'}
+              </span>
             )}
+          </div>
 
-            {/* Prompt Question */}
-            <div className="space-y-2">
-              <h2 className="font-sans text-2xl sm:text-3xl font-bold text-white leading-snug text-balance">
-                {currentPrompt.prompt}
-              </h2>
-              {showTranslation && (
-                <p className="text-sm text-cyan-200/85 leading-relaxed">
-                  {currentPrompt.promptTh}
-                </p>
-              )}
-            </div>
-
-            {/* Pixel Input Form */}
-            <form onSubmit={handleSubmit} className="space-y-3">
+          {/* Pixel Countdown Bar */}
+          {timerSetting > 0 && (
+            <div className="w-full h-2.5 bg-slate-900 border border-slate-700 overflow-hidden">
               <div
-                key={shakeTrigger}
-                className={`flex flex-col sm:flex-row gap-2.5 ${
-                  shakeTrigger > 0 ? 'animate-input-shake' : ''
+                className={`h-full ${isEh ? 'transition-none' : 'transition-[width] duration-300 ease-linear'} ${
+                  isVerifying
+                    ? 'bg-cyan-400 animate-pulse'
+                    : isUrgent
+                    ? 'bg-gradient-to-r from-[#E11D48] via-[#EF4444] to-[#FB7185] shadow-[0_0_12px_rgba(239,68,68,0.85)]'
+                    : isEh
+                    ? 'bg-gradient-to-r from-[#FACC15] via-[#C084FC] to-[#38BDF8]'
+                    : 'bg-[#38BDF8]'
+                }`}
+                style={{ width: `${timerPct}%` }}
+              />
+            </div>
+          )}
+
+          {/* Prompt Question */}
+          <div className="space-y-2">
+            <h2 className="font-sans text-2xl sm:text-3xl font-bold text-white leading-snug text-balance">
+              {currentPrompt.prompt}
+            </h2>
+            {showTranslation && (
+              <p className="text-sm text-cyan-200/85 leading-relaxed">
+                {currentPrompt.promptTh}
+              </p>
+            )}
+          </div>
+
+          {/* Pixel Input Form */}
+          <form onSubmit={handleSubmit} className="space-y-3">
+            <div
+              key={shakeTrigger}
+              className={`flex flex-col sm:flex-row gap-2.5 ${
+                shakeTrigger > 0 ? 'animate-input-shake' : ''
+              }`}
+            >
+              <input
+                ref={inputRef}
+                type="text"
+                value={inputValue}
+                onChange={(e) => setInputValue(e.target.value)}
+                disabled={isVerifying}
+                placeholder={
+                  isEh
+                    ? th
+                      ? 'ตอบให้ตรงเงื่อนไขภายใน 15 วินาที (ตอบผิดเสีย 1 ชีวิต & -RP)...'
+                      : 'Answer accurately within 15s (mistake = -1 life & -RP)...'
+                    : th
+                    ? 'พิมพ์คำตอบ (ภาษาไทย หรือ English)...'
+                    : 'Type your answer (English or ไทย)...'
+                }
+                autoComplete="off"
+                autoCorrect="off"
+                spellCheck={false}
+                className={`flex-1 px-4 py-3.5 bg-[#0B172B] border-2 focus:outline-none text-white placeholder:text-slate-400 text-base font-mono-num disabled:opacity-70 disabled:cursor-wait ${
+                  isEh
+                    ? 'border-amber-400/50 focus:border-[#FACC15]'
+                    : 'border-[#38BDF8]/45 focus:border-[#38BDF8]'
+                }`}
+              />
+              <button
+                type="submit"
+                disabled={!inputValue.trim() || isVerifying}
+                className={`px-6 py-3.5 disabled:bg-slate-800 disabled:text-slate-500 border-2 disabled:border-slate-700 font-pixel font-bold text-sm tracking-wider transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:cursor-not-allowed ${
+                  isEh
+                    ? 'bg-[#FACC15] hover:bg-amber-300 border-[#FACC15] text-slate-950'
+                    : 'bg-[#38BDF8] hover:bg-cyan-300 border-[#38BDF8] text-slate-950'
                 }`}
               >
-                <input
-                  ref={inputRef}
-                  type="text"
-                  value={inputValue}
-                  onChange={(e) => setInputValue(e.target.value)}
-                  disabled={isVerifying}
-                  placeholder={
-                    th
-                      ? 'พิมพ์คำตอบ (ภาษาไทย หรือ English)...'
-                      : 'Type your answer (English or ไทย)...'
-                  }
-                  autoComplete="off"
-                  autoCorrect="off"
-                  spellCheck={false}
-                  className="flex-1 px-4 py-3.5 bg-[#0B172B] border-2 border-[#38BDF8]/45 focus:border-[#38BDF8] focus:outline-none text-white placeholder:text-slate-400 text-base font-mono-num disabled:opacity-70 disabled:cursor-wait"
-                />
-                <button
-                  type="submit"
-                  disabled={!inputValue.trim() || isVerifying}
-                  className="px-6 py-3.5 bg-[#38BDF8] hover:bg-cyan-300 disabled:bg-slate-800 disabled:text-slate-500 border-2 border-[#38BDF8] disabled:border-slate-700 text-slate-950 font-pixel font-bold text-sm tracking-wider transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:cursor-not-allowed"
-                >
-                  {isVerifying ? (
-                    <span className="animate-pulse">{th ? 'กำลังตรวจสอบ...' : 'VERIFYING...'}</span>
-                  ) : (
-                    <span>{th ? 'ส่งคำตอบ' : 'SUBMIT'}</span>
-                  )}
-                </button>
-              </div>
+                {isVerifying ? (
+                  <span className="animate-pulse">{th ? 'AI กำลังตรวจ...' : 'VALIDATING...'}</span>
+                ) : (
+                  <span>{th ? 'ส่งคำตอบ' : 'SUBMIT'}</span>
+                )}
+              </button>
+            </div>
 
-              {/* Wrong Guess Feedback + Pass Action */}
-              <div className="flex items-center justify-between gap-3 min-h-[24px] text-xs">
-                <div className="text-rose-300/90 font-mono-num">
-                  {wrongAttempts.length > 0 && (
-                    <span>
-                      {th ? 'ยังไม่พบในคลังคำตอบ: ' : 'Not recognized: '}
-                      <span className="text-slate-300">
-                        {wrongAttempts.slice(-3).join(' · ')}
-                      </span>
+            {/* Wrong Guess Feedback + Pass Action */}
+            <div className="flex items-center justify-between gap-3 min-h-[24px] text-xs">
+              <div className="text-rose-300/90 font-mono-num">
+                {wrongAttempts.length > 0 && (
+                  <span>
+                    {th ? 'ยังไม่พบในคลังคำตอบ: ' : 'Not recognized: '}
+                    <span className="text-slate-300">
+                      {wrongAttempts.slice(-3).join(' · ')}
                     </span>
-                  )}
-                </div>
-                <button
-                  type="button"
-                  onClick={onPassPrompt}
-                  className="inline-flex items-center gap-1 text-slate-400 hover:text-slate-100 font-pixel text-[11px] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                >
-                  <SkipForward className="w-3.5 h-3.5" />
-                  <span>{th ? 'ยอมแพ้ข้อนี้' : 'PASS'}</span>
-                </button>
-              </div>
-
-              {/* Live & Post-Submit Spelling Correction Helper */}
-              {activeSuggestions.length > 0 && (
-                <div className="flex flex-wrap items-center gap-2 pt-1">
-                  <span className="text-xs text-amber-300 font-medium">
-                    {th
-                      ? 'ตัวช่วยแก้คำผิด (คลิกเพื่อส่ง):'
-                      : 'Spelling helper (click to submit):'}
                   </span>
-                  {activeSuggestions.map((sug) => (
-                    <button
-                      key={sug.label}
-                      type="button"
-                      onClick={() => {
-                        setInputValue('');
-                        onSubmitGuess(sug.label);
-                      }}
-                      className="px-3 py-1 bg-amber-500/15 hover:bg-amber-400/25 border-2 border-amber-400/70 text-amber-200 text-xs font-mono-num font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                    >
-                      {sug.label}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </form>
-          </div>
+                )}
+              </div>
+              <button
+                type="button"
+                disabled={isVerifying}
+                onClick={onPassPrompt}
+                className="inline-flex items-center gap-1 text-slate-400 hover:text-slate-100 disabled:opacity-40 font-pixel text-[11px] transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:cursor-not-allowed"
+              >
+                <SkipForward className="w-3.5 h-3.5" />
+                <span>{th ? 'ยอมแพ้ข้อนี้' : 'PASS'}</span>
+              </button>
+            </div>
+
+            {/* Live & Post-Submit Spelling Correction Helper */}
+            {!isEh && activeSuggestions.length > 0 && (
+              <div className="flex flex-wrap items-center gap-2 pt-1">
+                <span className="text-xs text-amber-300 font-medium">
+                  {th
+                    ? 'ตัวช่วยแก้คำผิด (คลิกเพื่อส่ง):'
+                    : 'Spelling helper (click to submit):'}
+                </span>
+                {activeSuggestions.map((sug) => (
+                  <button
+                    key={sug.label}
+                    type="button"
+                    onClick={() => {
+                      setInputValue('');
+                      onSubmitGuess(sug.label);
+                    }}
+                    className="px-3 py-1 bg-amber-500/15 hover:bg-amber-400/25 border-2 border-amber-400/70 text-amber-200 text-xs font-mono-num font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    {sug.label}
+                  </button>
+                ))}
+              </div>
+            )}
+          </form>
+        </div>
       </main>
 
       {/* Bottom Quiet Pixel Hint */}
-      <footer className="px-5 sm:px-8 pb-5 text-right text-[11px] text-slate-400/80 font-pixel tracking-wide hidden sm:block">
-        {th
+      <footer className="px-5 sm:px-8 pb-5 text-right text-[11px] text-slate-400/80 font-pixel tracking-wide hidden sm:block relative z-20">
+        {isEh
+          ? th
+            ? 'ตอบไว ≤3s รับ x2.0 RP · หยุดนาฬิการะหว่างรอ AI ตรวจ'
+            : 'SPEED ≤3s = x2.0 RP · CLOCK FREEZES DURING AI VALIDATION'
+          : th
           ? 'พิมพ์คำตอบที่หายากที่สุด · กด ENTER เพื่อส่ง'
           : 'AIM FOR THE RAREST ANSWER · ENTER TO SUBMIT'}
       </footer>

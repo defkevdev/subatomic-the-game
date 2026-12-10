@@ -65,13 +65,15 @@ export interface RunXpBreakdown {
   depthBonusXp: number;
   rarityBonusXp: number;
   streakBonusXp: number;
+  multiplier: number;
   totalEarnedXp: number;
 }
 
 export function calculateRunXpBreakdown(
   results: RoundResult[],
   totalPoints: number,
-  scaleExponent: number
+  scaleExponent: number,
+  mode: 'classic' | 'endless' | 'event_horizon' = 'classic'
 ): RunXpBreakdown {
   const basePointsXp = Math.max(0, Math.round(totalPoints));
   const depthBonusXp = Math.max(0, Math.round(scaleExponent * 14));
@@ -89,13 +91,16 @@ export function calculateRunXpBreakdown(
 
   const streakBonusXp = maxStreak >= 2 ? (maxStreak - 1) * 18 : 0;
   const rawTotal = basePointsXp + depthBonusXp + rarityBonusXp + streakBonusXp;
-  const totalEarnedXp = results.length > 0 ? Math.max(20, rawTotal) : 0;
+  const baseEarned = results.length > 0 ? Math.max(20, rawTotal) : 0;
+  const multiplier = mode === 'event_horizon' ? 2.5 : 1;
+  const totalEarnedXp = Math.round(baseEarned * multiplier);
 
   return {
     basePointsXp,
     depthBonusXp,
     rarityBonusXp,
     streakBonusXp,
+    multiplier,
     totalEarnedXp,
   };
 }
@@ -490,13 +495,22 @@ export function createDefaultResearcherProfile(
     categoryStats: {},
     rarestAnswers: [],
     recentRuns: [],
+    ehRankStep: 0,
+    ehRp: 0,
+    ehLastPlayedAtMs: 0,
+    ehRuns: 0,
+    ehPeakRankStep: 0,
+    ehBestCorrect: 0,
+    ehTotalAnswers: 0,
+    ehTotalCorrect: 0,
+    ehTotalDurationSec: 0,
   };
 }
 
 export function applyRunToResearcherProfile(
   prev: ResearcherProfile,
   params: {
-    mode: 'classic' | 'endless';
+    mode: 'classic' | 'endless' | 'event_horizon';
     category: PromptCategory;
     results: RoundResult[];
     totalPoints: number;
@@ -504,6 +518,9 @@ export function applyRunToResearcherProfile(
     earnedRankId: QuantumRankId;
     runRecord: ResearcherProfile['recentRuns'][number];
     seenPromptIdsMerged: string[];
+    ehNextRankStep?: number;
+    ehNextRp?: number;
+    ehLastPlayedAtMs?: number;
   }
 ): {
   nextProfile: ResearcherProfile;
@@ -521,9 +538,12 @@ export function applyRunToResearcherProfile(
     earnedRankId,
     runRecord,
     seenPromptIdsMerged,
+    ehNextRankStep,
+    ehNextRp,
+    ehLastPlayedAtMs,
   } = params;
 
-  const xpBreakdown = calculateRunXpBreakdown(results, totalPoints, scaleExponent);
+  const xpBreakdown = calculateRunXpBreakdown(results, totalPoints, scaleExponent, mode);
   const prevLevelState = getLevelStateFromTotalXp(prev.xp);
   const nextTotalXp = prev.xp + xpBreakdown.totalEarnedXp;
   const nextLevelState = getLevelStateFromTotalXp(nextTotalXp);
@@ -532,6 +552,7 @@ export function applyRunToResearcherProfile(
   let quarkCount = 0;
   let planckCount = 0;
   let correctCount = 0;
+  let runDurationSec = 0;
   const newRarest = [...prev.rarestAnswers];
   const seenAnswerKeys = new Set(
     newRarest.map((item) => `${item.promptId}::${item.answerLabel.toLowerCase()}`)
@@ -542,6 +563,7 @@ export function applyRunToResearcherProfile(
     if (r.tier !== 'miss') correctCount += 1;
     if (r.tier === 'deep_cut') quarkCount += 1;
     if (r.tier === 'krillion') planckCount += 1;
+    runDurationSec += r.answerElapsedSec ?? 0;
 
     if ((r.tier === 'deep_cut' || r.tier === 'krillion') && r.matchedAnswer) {
       const key = `${r.prompt.id}::${r.matchedAnswer.label.toLowerCase()}`;
@@ -572,7 +594,6 @@ export function applyRunToResearcherProfile(
     level: nextLevelState.level,
   });
 
-  // Auto-upgrade equippedTitle if the player was using the previous highest unlocked title
   const nextEquippedTitle =
     prev.equippedTitle === prevHighestAutoTitle
       ? nextHighestAutoTitle
@@ -595,6 +616,16 @@ export function applyRunToResearcherProfile(
     },
   };
 
+  const nextEhRankStep = typeof ehNextRankStep === 'number' ? ehNextRankStep : prev.ehRankStep ?? 0;
+  const nextEhRp = typeof ehNextRp === 'number' ? ehNextRp : prev.ehRp ?? 0;
+  const isEh = mode === 'event_horizon';
+  const nextEhRuns = isEh ? (prev.ehRuns ?? 0) + 1 : prev.ehRuns ?? 0;
+  const nextEhPeakRankStep = Math.max(prev.ehPeakRankStep ?? 0, nextEhRankStep, prev.ehRankStep ?? 0);
+  const nextEhBestCorrect = isEh ? Math.max(prev.ehBestCorrect ?? 0, correctCount) : (prev.ehBestCorrect ?? 0);
+  const nextEhTotalAnswers = isEh ? (prev.ehTotalAnswers ?? 0) + results.length : (prev.ehTotalAnswers ?? 0);
+  const nextEhTotalCorrect = isEh ? (prev.ehTotalCorrect ?? 0) + correctCount : (prev.ehTotalCorrect ?? 0);
+  const nextEhTotalDurationSec = isEh ? (prev.ehTotalDurationSec ?? 0) + runDurationSec : (prev.ehTotalDurationSec ?? 0);
+
   const nextProfile: ResearcherProfile = {
     ...prev,
     xp: nextTotalXp,
@@ -610,7 +641,7 @@ export function applyRunToResearcherProfile(
           ? Math.max(prev.stats.bestClassicExponent, scaleExponent)
           : prev.stats.bestClassicExponent,
       bestEndlessExponent:
-        mode === 'endless'
+        mode === 'endless' || mode === 'event_horizon'
           ? Math.max(prev.stats.bestEndlessExponent, scaleExponent)
           : prev.stats.bestEndlessExponent,
       totalPlanckHits: prev.stats.totalPlanckHits + planckCount,
@@ -620,6 +651,18 @@ export function applyRunToResearcherProfile(
     categoryStats: nextCategoryStats,
     rarestAnswers: newRarest.slice(0, 60),
     recentRuns: [runRecord, ...prev.recentRuns].slice(0, 12),
+    ehRankStep: nextEhRankStep,
+    ehRp: nextEhRp,
+    ehLastPlayedAtMs:
+      typeof ehLastPlayedAtMs === 'number'
+        ? ehLastPlayedAtMs
+        : prev.ehLastPlayedAtMs ?? 0,
+    ehRuns: nextEhRuns,
+    ehPeakRankStep: nextEhPeakRankStep,
+    ehBestCorrect: nextEhBestCorrect,
+    ehTotalAnswers: nextEhTotalAnswers,
+    ehTotalCorrect: nextEhTotalCorrect,
+    ehTotalDurationSec: Number(nextEhTotalDurationSec.toFixed(2)),
   };
 
   return {

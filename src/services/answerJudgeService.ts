@@ -1,4 +1,4 @@
-import { AnswerEntry, RarityTier, TriviaPrompt } from '../types/game';
+import { AnswerEntry, GameMode, RarityTier, TriviaPrompt } from '../types/game';
 import { cacheVerifiedAnswer } from '../utils/answerCache';
 import { matchAnswerWithCorrection } from '../utils/matcher';
 import { getPromptScale, SCALE_TAG_META } from '../utils/promptScale';
@@ -12,7 +12,18 @@ export interface JudgeOutcome {
   source: AnswerVerifySource;
   suggestions: AnswerEntry[];
   aiMatchedEntity?: string;
+  reasonEn?: string;
+  reasonTh?: string;
 }
+
+const VALID_TIERS = new Set<Exclude<RarityTier, 'miss'>>([
+  'plankton',
+  'too_clever',
+  'schooler',
+  'rare',
+  'deep_cut',
+  'krillion',
+]);
 
 /**
  * Two-level Answer Verification Pipeline for SUBATOMIC:
@@ -24,14 +35,11 @@ export interface JudgeOutcome {
  * 2. Level 2 (AI Semantic Judge):
  *    If Level 1 fails, sends [prompt + target scale range + playerAnswer] to Gemini via /api/verify-answer.
  *    Verifies if entity exists, satisfies prompt criteria, and matches the physical scale magnitude.
- *
- * 3. Auto-Cache:
- *    If AI Semantic Judge confirms isCorrect: true, persists the verified rare answer into
- *    localStorage for this prompt so subsequent attempts verify instantly in Level 1.
  */
 export async function verifyAnswerTwoLevels(
   prompt: TriviaPrompt,
-  rawInput: string
+  rawInput: string,
+  mode: GameMode = 'classic'
 ): Promise<JudgeOutcome> {
   const trimmed = rawInput.trim();
   if (!trimmed) {
@@ -44,6 +52,9 @@ export async function verifyAnswerTwoLevels(
     };
   }
 
+  const scaleTag = getPromptScale(prompt);
+  const scaleMeta = SCALE_TAG_META[scaleTag];
+
   // === Level 1: In-device Normalization, Fuzzy Matching & Cache Lookup ===
   const localOutcome = matchAnswerWithCorrection(prompt, trimmed);
   if (localOutcome.matched) {
@@ -53,12 +64,12 @@ export async function verifyAnswerTwoLevels(
       autoCorrected: localOutcome.autoCorrected,
       source: localOutcome.isFromCache ? 'cached_rare' : 'preset_alias',
       suggestions: [],
+      reasonEn: `Matched ${scaleMeta.labelEn} target`,
+      reasonTh: `ตรงตามเงื่อนไขและสเกล ${scaleMeta.labelTh}`,
     };
   }
 
   // === Level 2: AI Semantic Judge (gemini-flash-lite-latest) ===
-  const scaleTag = getPromptScale(prompt);
-  const scaleMeta = SCALE_TAG_META[scaleTag];
   const scaleRange = `${scaleMeta.labelEn} (${scaleMeta.comparisonEn}) / ${scaleMeta.labelTh} (${scaleMeta.comparisonTh})`;
 
   try {
@@ -73,6 +84,7 @@ export async function verifyAnswerTwoLevels(
         promptTh: prompt.promptTh,
         scaleRange,
         playerAnswer: trimmed,
+        mode,
       }),
     });
 
@@ -84,24 +96,49 @@ export async function verifyAnswerTwoLevels(
         autoCorrected: false,
         source: 'rejected',
         suggestions: localOutcome.suggestions,
+        reasonEn: 'Unable to verify with AI judge.',
+        reasonTh: 'ไม่สามารถเชื่อมต่อระบบตรวจคำตอบ AI ได้',
       };
     }
 
-    const data: { isCorrect?: boolean; matchedEntity?: string; error?: string } = await res.json();
+    const data: {
+      isCorrect?: boolean;
+      matchedEntity?: string;
+      tier?: string;
+      reasonEn?: string;
+      reasonTh?: string;
+      error?: string;
+    } = await res.json();
 
     if (data.isCorrect) {
       const canonicalName = (data.matchedEntity || trimmed).trim();
       const isSubatomic = scaleTag === 'subatomic';
-      const tier: Exclude<RarityTier, 'miss'> = isSubatomic ? 'krillion' : 'deep_cut';
-      const sharePct = isSubatomic ? 1 : 3;
+      const rawTier = String(data.tier ?? '') as Exclude<RarityTier, 'miss'>;
+      const tier: Exclude<RarityTier, 'miss'> = VALID_TIERS.has(rawTier)
+        ? rawTier
+        : isSubatomic
+        ? 'krillion'
+        : 'deep_cut';
+      const sharePct =
+        tier === 'krillion'
+          ? 1
+          : tier === 'deep_cut'
+          ? 3
+          : tier === 'rare'
+          ? 8
+          : tier === 'schooler'
+          ? 20
+          : 45;
 
-      // Auto-Cache verified rare answer in localStorage for subsequent instant local verification
-      cacheVerifiedAnswer(prompt.id, {
-        originalInput: trimmed,
-        matchedEntity: canonicalName,
-        tier,
-        sharePct,
-      });
+      // Auto-Cache verified rare answer for Classic/Foam prompts
+      if (!prompt.id.startsWith('eh_')) {
+        cacheVerifiedAnswer(prompt.id, {
+          originalInput: trimmed,
+          matchedEntity: canonicalName,
+          tier,
+          sharePct,
+        });
+      }
 
       const matchedEntry: AnswerEntry = {
         label: canonicalName,
@@ -117,6 +154,8 @@ export async function verifyAnswerTwoLevels(
         source: 'ai_judge',
         suggestions: [],
         aiMatchedEntity: canonicalName,
+        reasonEn: data.reasonEn || `Verified for ${scaleMeta.labelEn}`,
+        reasonTh: data.reasonTh || `ตรงตามสเกล ${scaleMeta.labelTh}`,
       };
     }
 
@@ -127,6 +166,8 @@ export async function verifyAnswerTwoLevels(
       autoCorrected: false,
       source: 'rejected',
       suggestions: localOutcome.suggestions,
+      reasonEn: data.reasonEn || 'Does not match prompt conditions or scale.',
+      reasonTh: data.reasonTh || 'คำตอบไม่ตรงเงื่อนไขหรือผิดสเกลขนาดทางกายภาพ',
     };
   } catch (err) {
     console.warn('[AI Semantic Judge] Request failed, falling back to reject:', err);
@@ -136,6 +177,9 @@ export async function verifyAnswerTwoLevels(
       autoCorrected: false,
       source: 'rejected',
       suggestions: localOutcome.suggestions,
+      reasonEn: 'Verification request failed.',
+      reasonTh: 'การตรวจสอบคำตอบขัดข้อง',
     };
   }
 }
+

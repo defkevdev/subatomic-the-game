@@ -1,9 +1,15 @@
-import React, { useEffect } from 'react';
-import { Volume2, VolumeX, BookOpen, Atom, Infinity as InfinityIcon, Timer, ShieldCheck, LogIn, Trophy } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Volume2, VolumeX, BookOpen, Atom, Infinity as InfinityIcon, Timer, ShieldCheck, LogIn, Trophy, Sparkles, Lock, Zap } from 'lucide-react';
 import { ALL_PROMPTS, CATEGORIES } from '../data/prompts';
 import { GameMode, Language, PromptCategory, QuantumStats, ResearcherProfile, TimerSetting } from '../types/game';
+import {
+  formatCooldownHMS,
+  getEventHorizonCooldownRemainingMs,
+  getEventHorizonRankSnapshot,
+} from '../utils/eventHorizonRank';
 import { getLevelStateFromTotalXp, MAX_RESEARCHER_LEVEL } from '../utils/researcherProfile';
 import { formatQuantumScale } from '../utils/quantumScale';
+import { EventHorizonBadge } from './EventHorizonBadge';
 import { PixelFrame } from './PixelFrame';
 
 interface TitleScreenProps {
@@ -15,12 +21,16 @@ interface TitleScreenProps {
   stats: QuantumStats;
   researcherProfile: ResearcherProfile | null;
   authBusy: boolean;
+  ehRankStep: number;
+  ehRp: number;
+  ehLastPlayedAtMs: number;
   onToggleLanguage: () => void;
   onToggleMute: () => void;
   onChangeMode: (m: GameMode) => void;
   onChangeCategory: (c: PromptCategory) => void;
   onChangeTimer: (t: TimerSetting) => void;
   onStartRun: () => void;
+  onStartEventHorizon: () => void;
   onOpenGuide: () => void;
   onOpenLeaderboard: () => void;
   onOpenAdmin: () => void;
@@ -37,18 +47,34 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   stats,
   researcherProfile,
   authBusy,
+  ehRankStep,
+  ehRp,
+  ehLastPlayedAtMs,
   onToggleLanguage,
   onToggleMute,
   onChangeMode,
   onChangeCategory,
   onChangeTimer,
   onStartRun,
+  onStartEventHorizon,
   onOpenGuide,
   onOpenLeaderboard,
   onOpenAdmin,
   onPlayerLogin,
   onOpenResearcherCard,
 }) => {
+  const [nowMs, setNowMs] = useState(() => Date.now());
+
+  useEffect(() => {
+    setNowMs(Date.now());
+    const remaining = getEventHorizonCooldownRemainingMs(ehLastPlayedAtMs, Date.now());
+    if (remaining <= 0) return;
+    const id = window.setInterval(() => {
+      setNowMs(Date.now());
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [ehLastPlayedAtMs]);
+
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Enter' || e.key === ' ') {
@@ -81,6 +107,10 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   const researcherLevel = researcherProfile
     ? getLevelStateFromTotalXp(researcherProfile.xp)
     : null;
+
+  const ehCooldownMs = getEventHorizonCooldownRemainingMs(ehLastPlayedAtMs, nowMs);
+  const isEhOnCooldown = ehCooldownMs > 0;
+  const ehSnap = getEventHorizonRankSnapshot(ehRankStep, ehRp);
 
   return (
     <div className="relative z-10 min-h-dvh w-full overflow-x-hidden flex flex-col justify-between bg-transparent text-slate-100">
@@ -198,7 +228,73 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
         </div>
 
         {/* Lower Subatomic Command Deck (below Quantum Horizon) */}
-        <div className="w-full max-w-2xl mt-20 sm:mt-24 space-y-4">
+        <div className="w-full max-w-2xl mt-16 sm:mt-20 space-y-3.5">
+          {/* Special Ranked Luxury Mode Card: EVENT HORIZON */}
+          <button
+            type="button"
+            disabled={isEhOnCooldown}
+            onClick={onStartEventHorizon}
+            className={`w-full text-left eh-luxury-card p-4 sm:p-5 transition-transform ${
+              isEhOnCooldown
+                ? 'opacity-85 cursor-not-allowed'
+                : 'hover:-translate-y-0.5 active:translate-y-0 cursor-pointer'
+            }`}
+          >
+            <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="min-w-0 space-y-1.5">
+                <div className="flex flex-wrap items-center gap-2 text-[10px] font-pixel tracking-wider text-[#FACC15]">
+                  <Sparkles className="w-3.5 h-3.5 text-[#FACC15] shrink-0" />
+                  <span>SPECIAL RANKED · 15s · LIVE AI</span>
+                  <span className="text-purple-300">· 2.5× EXP</span>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <span className="font-pixel text-lg sm:text-xl font-bold tracking-wider bg-gradient-to-r from-[#FEF08A] via-[#FACC15] to-[#E879F9] bg-clip-text text-transparent">
+                    EVENT HORIZON
+                  </span>
+                  <span className="font-pixel text-[10px] px-1.5 py-0.5 border border-purple-400/60 bg-purple-950/70 text-purple-200 whitespace-nowrap">
+                    {th ? '20 ข้อสดไม่ซ้ำ · 3 ชีวิต' : '20 LIVE PROMPTS · 3 LIVES'}
+                  </span>
+                </div>
+
+                <div className="font-mono-num text-[11px] text-slate-300/90">
+                  {th
+                    ? 'ล็อกทุกหมวดหมู่ · สุ่มทุกสเกลอัตโนมัติ · จับเวลา 15 วินาที (หยุดเวลาขณะ AI ตรวจ)'
+                    : 'All categories & scales · Fixed 15s clock (time-freeze during AI judging)'}
+                </div>
+              </div>
+
+              <div className="shrink-0 flex sm:flex-col items-center sm:items-end justify-between gap-2 pt-2 sm:pt-0 border-t sm:border-t-0 border-amber-500/25">
+                <div className="flex flex-col items-start sm:items-end gap-1">
+                  <EventHorizonBadge rankStep={ehRankStep} rp={ehRp} size="sm" />
+                  <div className="flex items-center gap-2 w-32">
+                    <div className="flex-1 h-1.5 bg-slate-950 border border-amber-500/40 overflow-hidden">
+                      <div
+                        className="h-full bg-gradient-to-r from-[#FACC15] via-[#C084FC] to-[#FB7185]"
+                        style={{ width: `${Math.max(4, ehSnap.progressPct)}%` }}
+                      />
+                    </div>
+                    <span className="font-mono-num text-[10px] text-amber-200 whitespace-nowrap">
+                      {ehSnap.rp}/{ehSnap.maxRp} RP
+                    </span>
+                  </div>
+                </div>
+
+                {isEhOnCooldown ? (
+                  <div className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-rose-950/85 border border-rose-400/70 font-mono-num text-xs font-bold text-rose-200 whitespace-nowrap shrink-0">
+                    <Lock className="w-3.5 h-3.5 text-rose-400" />
+                    <span>{formatCooldownHMS(ehCooldownMs)}</span>
+                  </div>
+                ) : (
+                  <div className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-400 text-slate-950 font-pixel text-[11px] font-bold tracking-wider whitespace-nowrap shrink-0 shadow-[0_0_16px_rgba(250,204,21,0.45)]">
+                    <Zap className="w-3.5 h-3.5" />
+                    <span>{th ? 'เข้าสู่แรงก์ 15s' : 'ENTER RANKED'}</span>
+                  </div>
+                )}
+              </div>
+            </div>
+          </button>
+
           {/* Primary Pixel CTA */}
           <button
             type="button"

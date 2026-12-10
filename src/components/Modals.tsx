@@ -11,6 +11,8 @@ import {
   Share2,
   Trophy,
   BookOpen,
+  Lock,
+  Sparkles,
 } from 'lucide-react';
 import { ALL_PROMPTS, getDeepestSampleAnswer, TIER_META } from '../data/prompts';
 import {
@@ -21,6 +23,12 @@ import {
   RarityTier,
   RoundResult,
 } from '../types/game';
+import {
+  formatCooldownHMS,
+  getEventHorizonCooldownRemainingMs,
+  getEventHorizonRankSnapshot,
+  PromotionKind,
+} from '../utils/eventHorizonRank';
 import { getQuantumRank } from '../utils/quantumRank';
 import {
   formatOrdersDelta,
@@ -33,12 +41,14 @@ import {
   MAX_RESEARCHER_LEVEL,
 } from '../utils/researcherProfile';
 import { soundEngine } from '../utils/sound';
+import { EventHorizonBadge } from './EventHorizonBadge';
 import { QuantumTrophy } from './QuantumTrophy';
 import { ScaleReferenceIcon } from './ScaleReferenceIcon';
 import { TierIcon } from './TierBadge';
 
 interface PauseModalProps {
   language: Language;
+  mode?: GameMode;
   onResume: () => void;
   onRestart: () => void;
   onMainMenu: () => void;
@@ -46,6 +56,7 @@ interface PauseModalProps {
 
 export const PauseModal: React.FC<PauseModalProps> = ({
   language,
+  mode = 'classic',
   onResume,
   onRestart,
   onMainMenu,
@@ -75,13 +86,15 @@ export const PauseModal: React.FC<PauseModalProps> = ({
           >
             {th ? 'ดำเนินการต่อ (ESC)' : 'RESUME (ESC)'}
           </button>
-          <button
-            type="button"
-            onClick={onRestart}
-            className="w-full py-3 bg-[#0A172D] hover:bg-[#13264A] border-2 border-slate-600 text-slate-100 font-pixel text-xs tracking-wide transition-colors cursor-pointer"
-          >
-            {th ? 'เริ่มรอบใหม่' : 'NEW RUN'}
-          </button>
+          {mode !== 'event_horizon' && (
+            <button
+              type="button"
+              onClick={onRestart}
+              className="w-full py-3 bg-[#0A172D] hover:bg-[#13264A] border-2 border-slate-600 text-slate-100 font-pixel text-xs tracking-wide transition-colors cursor-pointer"
+            >
+              {th ? 'เริ่มรอบใหม่' : 'NEW RUN'}
+            </button>
+          )}
           <button
             type="button"
             onClick={onMainMenu}
@@ -104,6 +117,16 @@ export interface GameOverXpSummary {
   leveledUp: boolean;
 }
 
+export interface GameOverEventHorizonSummary {
+  prevStep: number;
+  prevRp: number;
+  nextStep: number;
+  nextRp: number;
+  netRp: number;
+  promotionKind: PromotionKind;
+  cooldownLastPlayedAtMs: number;
+}
+
 interface GameOverModalProps {
   language: Language;
   mode: GameMode;
@@ -113,6 +136,7 @@ interface GameOverModalProps {
   totalPoints: number;
   isNewBest: boolean;
   xpSummary?: GameOverXpSummary | null;
+  ehSummary?: GameOverEventHorizonSummary | null;
   isLoggedIn?: boolean;
   onPlayerLogin?: () => void;
   onOpenResearcherCard?: () => void;
@@ -130,6 +154,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
   totalPoints,
   isNewBest,
   xpSummary,
+  ehSummary,
   isLoggedIn,
   onPlayerLogin,
   onOpenResearcherCard,
@@ -144,26 +169,51 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
   const [renderedCard, setRenderedCard] = useState<RenderedShareCard | null>(null);
   const [shareFeedback, setShareFeedback] = useState<string | null>(null);
   const [xpBarAnimated, setXpBarAnimated] = useState(false);
+  const [nowMs, setNowMs] = useState(() => Date.now());
 
   const th = language === 'th';
+  const isEh = mode === 'event_horizon';
   const rank = getQuantumRank(totalPoints, results.length);
   const zone = getQuantumZone(scaleExponent);
   const formatted = formatQuantumScale(scaleExponent);
 
   const prevLevelState = xpSummary ? getLevelStateFromTotalXp(xpSummary.prevXp) : null;
   const nextLevelState = xpSummary ? getLevelStateFromTotalXp(xpSummary.nextXp) : null;
+  const ehPrevSnap = ehSummary
+    ? getEventHorizonRankSnapshot(ehSummary.prevStep, ehSummary.prevRp)
+    : null;
+  const ehNextSnap = ehSummary
+    ? getEventHorizonRankSnapshot(ehSummary.nextStep, ehSummary.nextRp)
+    : null;
 
   useEffect(() => {
     setXpBarAnimated(false);
-    const id = window.setTimeout(() => setXpBarAnimated(true), 120);
+    const id = window.setTimeout(() => setXpBarAnimated(true), 140);
     return () => window.clearTimeout(id);
-  }, [xpSummary?.nextXp]);
+  }, [xpSummary?.nextXp, ehSummary?.nextStep, ehSummary?.nextRp]);
+
+  useEffect(() => {
+    if (!isEh || !ehSummary?.cooldownLastPlayedAtMs) return;
+    setNowMs(Date.now());
+    const id = window.setInterval(() => setNowMs(Date.now()), 1000);
+    return () => window.clearInterval(id);
+  }, [isEh, ehSummary?.cooldownLastPlayedAtMs]);
 
   const buildShareText = () => {
     const emojis = results.map((r) => TIER_META[r.tier].emoji).join('');
     const comparisonText = th ? formatted.comparisonTh : formatted.comparisonEn;
+    const modeTitle =
+      mode === 'event_horizon'
+        ? 'Event Horizon Ranked'
+        : mode === 'classic'
+        ? 'Classic 7'
+        : 'Quantum Foam Survival';
+    const ehLine = ehNextSnap && ehSummary
+      ? `Event Horizon Rank: ${ehNextSnap.displayLabel} (${ehSummary.netRp >= 0 ? `+${ehSummary.netRp}` : ehSummary.netRp} RP)`
+      : null;
     return [
-      `SUBATOMIC: UNLIMITED (${mode === 'classic' ? 'Classic 7' : 'Quantum Foam Survival'})`,
+      `SUBATOMIC: UNLIMITED (${modeTitle})`,
+      ...(ehLine ? [ehLine] : []),
       `Size: ${formatted.fullText} (${comparisonText}) · ${totalPoints} pts`,
       `Band: ${th ? zone.nameTh : zone.nameEn}`,
       `Rank: ${rank.titleEn} ${rank.emoji}`,
@@ -351,16 +401,25 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
     }
   };
 
+  const ehCooldownRemaining =
+    isEh && ehSummary
+      ? getEventHorizonCooldownRemainingMs(ehSummary.cooldownLastPlayedAtMs, nowMs)
+      : 0;
+
   return (
     <div className="fixed inset-0 z-40 flex items-center justify-center bg-slate-950/85 px-4 py-4 sm:py-6">
       <div
         className="w-full max-w-2xl bg-[#071122] border-2 p-5 sm:p-7 pixel-cta-glow space-y-4 max-h-[92dvh] flex flex-col"
-        style={{ borderColor: rank.id === 'singularity' ? '#FACC15' : '#38BDF8' }}
+        style={{ borderColor: isEh || rank.id === 'singularity' ? '#FACC15' : '#38BDF8' }}
       >
         {/* Top Rank Trophy Showcase */}
         <div className="shrink-0 flex flex-col items-center text-center pb-4 border-b-2 border-slate-700/70 space-y-2.5">
           <div className="font-pixel text-[11px] text-[#38BDF8] tracking-wide">
-            {mode === 'classic'
+            {mode === 'event_horizon'
+              ? th
+                ? 'สรุปผล EVENT HORIZON RANKED'
+                : 'EVENT HORIZON RANKED COMPLETE'
+              : mode === 'classic'
               ? th
                 ? 'สรุปผล CLASSIC SCALE'
                 : 'CLASSIC SCALE COMPLETE'
@@ -374,23 +433,96 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
             )}
           </div>
 
-          <QuantumTrophy rankId={rank.id} className="w-24 h-24" />
+          {isEh && ehSummary && ehPrevSnap && ehNextSnap ? (
+            <div className="w-full max-w-lg eh-luxury-card px-4 py-3.5 space-y-2.5 text-left">
+              <div className="relative z-10 flex flex-wrap items-center justify-between gap-2">
+                <EventHorizonBadge
+                  rankStep={ehSummary.nextStep}
+                  rp={ehSummary.nextRp}
+                  size="lg"
+                />
+                <div
+                  className={`font-pixel text-sm sm:text-base font-bold px-2.5 py-1 border ${
+                    ehSummary.netRp >= 0
+                      ? 'bg-emerald-950/75 border-emerald-400 text-emerald-300'
+                      : 'bg-rose-950/75 border-rose-500 text-rose-300'
+                  }`}
+                >
+                  {ehSummary.netRp >= 0 ? `+${ehSummary.netRp} RP` : `${ehSummary.netRp} RP`}
+                </div>
+              </div>
 
-          <div className="space-y-0.5">
-            <h3
-              className={`font-pixel text-xl sm:text-2xl font-bold tracking-wider ${
-                rank.id === 'singularity'
-                  ? 'bg-gradient-to-r from-[#FACC15] via-[#FEF08A] to-[#C084FC] bg-clip-text text-transparent'
-                  : ''
-              }`}
-              style={rank.id === 'singularity' ? undefined : { color: rank.color }}
-            >
-              {rank.titleEn}
-            </h3>
-            <div className="font-sans text-sm font-semibold text-slate-200">
-              {rank.titleTh}
+              {ehSummary.promotionKind !== 'none' && (
+                <div
+                  className={`relative z-10 px-3 py-1.5 border font-pixel text-xs font-bold text-center tracking-wider ${
+                    ehSummary.promotionKind === 'demote'
+                      ? 'bg-rose-950/80 border-rose-400 text-rose-200'
+                      : 'bg-gradient-to-r from-amber-500/30 via-yellow-400/25 to-purple-600/30 border-[#FACC15] text-[#FEF08A] animate-pulse'
+                  }`}
+                >
+                  {ehSummary.promotionKind === 'star_up'
+                    ? `★ STAR ASCENSION ★! ${ehNextSnap.displayLabel}`
+                    : ehSummary.promotionKind === 'rank_up'
+                    ? `⚡ RANK UP! ${ehNextSnap.displayLabel}`
+                    : ehSummary.promotionKind === 'phase_up'
+                    ? `▲ PHASE UP! ${ehNextSnap.displayLabel}`
+                    : th
+                    ? `▼ ลดขั้นลงเป็น ${ehNextSnap.displayLabel}`
+                    : `▼ DEMOTED TO ${ehNextSnap.displayLabel}`}
+                </div>
+              )}
+
+              <div className="relative z-10 space-y-1">
+                <div className="w-full h-3 bg-[#050814] border border-amber-400/50 overflow-hidden">
+                  <div
+                    className={`h-full transition-all duration-700 ease-out ${
+                      ehSummary.netRp >= 0
+                        ? 'bg-gradient-to-r from-[#FACC15] via-[#C084FC] to-[#38BDF8]'
+                        : 'bg-gradient-to-r from-rose-500 to-amber-400'
+                    }`}
+                    style={{
+                      width: `${Math.max(
+                        3,
+                        xpBarAnimated
+                          ? ehNextSnap.progressPct
+                          : ehSummary.nextStep > ehSummary.prevStep
+                          ? 0
+                          : ehSummary.nextStep < ehSummary.prevStep
+                          ? 100
+                          : ehPrevSnap.progressPct
+                      )}%`,
+                    }}
+                  />
+                </div>
+                <div className="flex items-center justify-between text-[11px] font-mono-num text-slate-300">
+                  <span>{ehNextSnap.displayLabel}</span>
+                  <span className="text-amber-200 font-bold">
+                    {ehNextSnap.rp} / {ehNextSnap.maxRp} RP
+                  </span>
+                </div>
+              </div>
             </div>
-          </div>
+          ) : (
+            <>
+              <QuantumTrophy rankId={rank.id} className="w-24 h-24" />
+
+              <div className="space-y-0.5">
+                <h3
+                  className={`font-pixel text-xl sm:text-2xl font-bold tracking-wider ${
+                    rank.id === 'singularity'
+                      ? 'bg-gradient-to-r from-[#FACC15] via-[#FEF08A] to-[#C084FC] bg-clip-text text-transparent'
+                      : ''
+                  }`}
+                  style={rank.id === 'singularity' ? undefined : { color: rank.color }}
+                >
+                  {rank.titleEn}
+                </h3>
+                <div className="font-sans text-sm font-semibold text-slate-200">
+                  {rank.titleTh}
+                </div>
+              </div>
+            </>
+          )}
 
           {/* Final Scale + Reference Icon + Points */}
           <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs sm:text-sm text-slate-300">
@@ -409,9 +541,11 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
           </div>
 
           {/* Praise / Consolation Message */}
-          <div className="w-full max-w-lg bg-[#0B172B]/90 border border-slate-700/80 px-4 py-2 text-xs sm:text-sm text-slate-200 leading-relaxed font-sans">
-            {th ? rank.messageTh : rank.messageEn}
-          </div>
+          {!isEh && (
+            <div className="w-full max-w-lg bg-[#0B172B]/90 border border-slate-700/80 px-4 py-2 text-xs sm:text-sm text-slate-200 leading-relaxed font-sans">
+              {th ? rank.messageTh : rank.messageEn}
+            </div>
+          )}
 
           {/* Quantum XP Progress & Level Up Strip */}
           {xpSummary && prevLevelState && nextLevelState && (
@@ -424,6 +558,12 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
                   {xpSummary.leveledUp && (
                     <span className="px-1.5 py-0.5 bg-amber-400/20 border border-[#FACC15] font-pixel text-[10px] text-[#FEF08A] animate-pulse">
                       ⚡ LEVEL UP!
+                    </span>
+                  )}
+                  {isEh && (
+                    <span className="inline-flex items-center gap-1 px-1.5 py-0.5 bg-purple-900/60 border border-purple-400/70 font-pixel text-[10px] text-purple-200">
+                      <Sparkles className="w-3 h-3 text-[#FACC15]" />
+                      <span>2.5× EXP</span>
                     </span>
                   )}
                 </div>
@@ -504,6 +644,11 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
                       ? 'Decoherence (พลาดเป้า)'
                       : 'Decoherence'}
                   </div>
+                  {(res.aiReasonTh || res.aiReasonEn) && (
+                    <div className="text-[11px] text-purple-200/85 truncate mt-0.5">
+                      {th ? res.aiReasonTh || res.aiReasonEn : res.aiReasonEn || res.aiReasonTh}
+                    </div>
+                  )}
                   {deepSample && (
                     <div className="text-[11px] text-slate-400/80 truncate mt-0.5">
                       {th
@@ -515,6 +660,17 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
                 <div
                   className={`flex items-center gap-2 shrink-0 text-xs font-pixel ${meta.textClass}`}
                 >
+                  {res.rpDelta !== undefined && (
+                    <span
+                      className={`text-[10px] font-mono-num font-bold px-1.5 py-0.5 border ${
+                        res.rpDelta >= 0
+                          ? 'border-amber-400/60 text-amber-200 bg-amber-950/50'
+                          : 'border-rose-500/60 text-rose-300 bg-rose-950/50'
+                      }`}
+                    >
+                      {res.rpDelta >= 0 ? `+${res.rpDelta} RP` : `${res.rpDelta} RP`}
+                    </span>
+                  )}
                   {res.streakCount && res.streakCount >= 2 && (
                     <span className="text-[10px] text-amber-300 font-mono-num">
                       ⚡x{res.streakCount}
@@ -584,14 +740,25 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
               <span>{th ? 'สร้างการ์ดอวดเพื่อน' : 'SHARE CARD'}</span>
             </button>
 
-            <button
-              type="button"
-              onClick={onPlayAgain}
-              className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#091326] hover:bg-[#10213F] border-2 border-[#38BDF8] text-white font-pixel font-bold text-xs sm:text-sm tracking-wider transition-colors whitespace-nowrap shrink-0 cursor-pointer pixel-cta-glow"
-            >
-              <RotateCcw className="w-4 h-4" />
-              <span>{th ? 'เล่นรอบใหม่' : 'PLAY AGAIN'}</span>
-            </button>
+            {isEh && ehCooldownRemaining > 0 ? (
+              <button
+                type="button"
+                disabled
+                className="inline-flex items-center gap-2 px-4 py-2.5 bg-rose-950/75 border-2 border-rose-500/70 text-rose-200 font-mono-num font-bold text-xs tracking-wider whitespace-nowrap shrink-0 cursor-not-allowed"
+              >
+                <Lock className="w-4 h-4 text-rose-400" />
+                <span>COOLDOWN {formatCooldownHMS(ehCooldownRemaining)}</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={onPlayAgain}
+                className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#091326] hover:bg-[#10213F] border-2 border-[#38BDF8] text-white font-pixel font-bold text-xs sm:text-sm tracking-wider transition-colors whitespace-nowrap shrink-0 cursor-pointer pixel-cta-glow"
+              >
+                <RotateCcw className="w-4 h-4" />
+                <span>{th ? 'เล่นรอบใหม่' : 'PLAY AGAIN'}</span>
+              </button>
+            )}
           </div>
         </div>
       </div>
@@ -817,8 +984,18 @@ export const LogbookModal: React.FC<LogbookModalProps> = ({
                       <div className="flex items-center gap-2.5">
                         <span className={`font-semibold ${meta.textClass}`}>{meta.labelEn}</span>
                         <span className="text-slate-400 font-mono-num">
-                          {rec.mode === 'classic' ? 'Classic' : 'Foam'} · {rec.promptsCount}{' '}
-                          {th ? 'ข้อ' : 'prompts'}
+                          {rec.mode === 'event_horizon'
+                            ? 'Event Horizon'
+                            : rec.mode === 'classic'
+                            ? 'Classic'
+                            : 'Foam'}{' '}
+                          · {rec.promptsCount} {th ? 'ข้อ' : 'prompts'}
+                          {rec.ehNetRp !== undefined && (
+                            <span className={rec.ehNetRp >= 0 ? ' text-amber-300' : ' text-rose-300'}>
+                              {' '}
+                              · {rec.ehNetRp >= 0 ? `+${rec.ehNetRp} RP` : `${rec.ehNetRp} RP`}
+                            </span>
+                          )}
                         </span>
                       </div>
                       <span className="font-mono-num font-bold text-[#38BDF8]">
@@ -1003,14 +1180,105 @@ export const GuideModal: React.FC<GuideModalProps> = ({ language, onClose }) => 
                 </div>
                 <p className="text-slate-300 mt-1 leading-normal">
                   {th
-                    ? 'เล่นต่อเนื่องไม่จำกัดข้อ ตอบถูกขยายเวลา ตอบผิด/หมดเวลา/ซ้ำจะเสียพลังงานความเสถียร'
-                    : 'Endless survival. Maintain quantum coherence; wrong answers and duplicates deplete stability.'}
+                    ? 'ตอบผิดหรือตอบไม่ทันเวลา เสียชีวิต 1 ครั้ง (ไม่มีการได้ชีวิตคืนทุกกรณี) เกมจบเมื่อตอบผิด ตอบไม่ทัน หรือยอมแพ้รวมกัน 3 ครั้ง'
+                    : 'Incorrect answers or timeouts cost 1 life (lives are never restored). Game ends after 3 mistakes, timeouts, or surrenders total.'}
                 </p>
               </div>
             </div>
           </div>
 
-          {/* Section 2: Score Tier Table */}
+          {/* Section 2: Event Horizon Special Ranked Mode */}
+          <div className="space-y-3 bg-[#0B172B]/95 border border-[#FACC15]/40 p-4 shadow-[0_0_20px_rgba(250,204,21,0.12)]">
+            <div className="flex items-center gap-2">
+              <span className="w-1.5 h-3.5 bg-[#FACC15]" />
+              <h4 className="font-pixel text-xs sm:text-sm font-bold text-amber-300">
+                {th ? 'EVENT HORIZON (โหมดจัดอันดับพิเศษ 15 วินาที)' : 'EVENT HORIZON (Special Ranked Mode - 15s)'}
+              </h4>
+            </div>
+
+            {/* Overview & Rules */}
+            <div className="text-xs text-slate-200 space-y-2 leading-relaxed">
+              <p>
+                {th ? (
+                  <>
+                    <strong className="text-amber-200 font-semibold">ภาพรวมและกติกา:</strong> โหมดแข่งขันจัดอันดับความเร็วสูง (15 วินาทีต่อข้อ) สุ่มคำถามสดใหม่จาก AI 100% ทุกครั้งที่เริ่มรอบ (ไม่ซ้ำกับโหมด Classic และ Quantum Foam) บังคับสุ่มจากทุกหมวดหมู่ (ไม่สามารถเลือกหมวดเฉพาะได้) และใช้กติกา <span className="text-rose-400 font-bold">3 ชีวิต</span> (ตอบผิด / หมดเวลา / ยอมแพ้ เสีย 1 ชีวิต ครบ 3 ครั้งจบเกมทันที ไม่มีคืนชีวิต) พร้อมจำกัดสิทธิ์เข้าเล่น 1 รอบ ทุกๆ 12 ชั่วโมง (มีเวลานับถอยหลัง Cooldown บนปุ่มเข้าโหมด)
+                  </>
+                ) : (
+                  <>
+                    <strong className="text-amber-200 font-semibold">Overview & Rules:</strong> High-speed ranked mode (15s per question) with 100% fresh AI-generated questions every round (non-overlapping with Classic & Quantum Foam). Forced random categories, 3-lives rule (wrong answer / timeout / surrender costs 1 life, 3 strikes = game over instantly, no life recovery). Cooldown limit of 1 play every 12 hours (countdown timer displayed on mode entry button).
+                  </>
+                )}
+              </p>
+            </div>
+
+            {/* Scoring, Speed Bonus & EXP */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs pt-1">
+              <div className="bg-[#071122]/90 border border-slate-700/80 p-3 space-y-1.5">
+                <div className="font-pixel text-[11px] font-bold text-[#38BDF8]">
+                  {th ? '⚡ โบนัสความเร็ว RP (Speed Bonus)' : '⚡ Speed Multiplier & RP'}
+                </div>
+                <ul className="text-slate-300 space-y-1 text-[11px] leading-relaxed">
+                  <li>• {th ? 'ภายใน 3 วินาทีแรก: Speed x2.0 (RP & คะแนนสูงสุด)' : 'Within 3s: Speed x2.0 (Max RP & Score)'}</li>
+                  <li>• {th ? '3.01 - 7.00 วินาที: Speed x1.5' : '3.01 - 7.00s: Speed x1.5'}</li>
+                  <li>• {th ? '7.01 - 15.00 วินาที: ตัวคูณปกติ x1.0' : '7.01 - 15.00s: Normal x1.0'}</li>
+                  <li>• {th ? 'ตอบผิด/หมดเวลา/ยอมแพ้: หัก RP ทันที (-40 RP ปกติ / -55 RP ใน SINGULARITY ★) อาจลดเฟส แรงค์ หรือดาวได้' : 'Wrong/Timeout/Surrender: Immediate RP penalty (-40 RP normal / -55 RP Singularity ★), can demote phase/rank/star.'}</li>
+                </ul>
+              </div>
+
+              <div className="bg-[#071122]/90 border border-slate-700/80 p-3 space-y-1.5">
+                <div className="font-pixel text-[11px] font-bold text-[#FACC15]">
+                  {th ? '✨ โบนัส EXP & ข้อจำกัดรอบ' : '✨ EXP Bonus & Restrictions'}
+                </div>
+                <ul className="text-slate-300 space-y-1 text-[11px] leading-relaxed">
+                  <li>• {th ? 'โบนัส EXP: ได้รับ EXP มากกว่าโหมดปกติ 2.5 เท่า' : 'EXP Bonus: Earn 2.5x more EXP than normal mode.'}</li>
+                  <li>• {th ? 'คำถามสดใหม่จาก AI: อัลกอริทึมสร้างคำถามใหม่แบบไดนามิก ป้องกันการจำคำตอบ' : 'Fresh AI Questions: Dynamically synthesized questions, preventing repetition.'}</li>
+                  <li>• {th ? 'ระบบจัดอันดับสากล: บันทึกแต้ม RP และแรงค์ลงลีดเดอร์บอร์ดเรียลไทม์' : 'Global Ranking: Syncs RP and rank to global leaderboard in real-time.'}</li>
+                </ul>
+              </div>
+            </div>
+
+            {/* Rank Tiers & Prestige Star System */}
+            <div className="space-y-2 pt-2 border-t border-[#FACC15]/20">
+              <div className="font-pixel text-[11px] font-bold text-amber-200">
+                {th ? '🏆 ตารางแรงค์ 6 ระดับ (3 Phases ต่อแรงค์) และระบบ Prestige Star' : '🏆 6 Rank Tiers (3 Phases Each) & Prestige Star System'}
+              </div>
+              
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5 text-[11px]">
+                <div className="bg-[#071122]/80 border border-sky-400/40 p-2">
+                  <div className="font-pixel font-bold text-sky-400">1. QUARK</div>
+                  <div className="text-slate-300 text-[10px]">Phase I–III • 100 RP</div>
+                </div>
+                <div className="bg-[#071122]/80 border border-emerald-400/40 p-2">
+                  <div className="font-pixel font-bold text-emerald-400">2. LEPTON</div>
+                  <div className="text-slate-300 text-[10px]">Phase I–III • 150 RP</div>
+                </div>
+                <div className="bg-[#071122]/80 border border-violet-400/40 p-2">
+                  <div className="font-pixel font-bold text-violet-400">3. HADRON</div>
+                  <div className="text-slate-300 text-[10px]">Phase I–III • 200 RP</div>
+                </div>
+                <div className="bg-[#071122]/80 border border-pink-400/40 p-2">
+                  <div className="font-pixel font-bold text-pink-400">4. BOSON</div>
+                  <div className="text-slate-300 text-[10px]">Phase I–III • 250 RP</div>
+                </div>
+                <div className="bg-[#071122]/80 border border-orange-400/40 p-2">
+                  <div className="font-pixel font-bold text-orange-400">5. NEUTRON STAR</div>
+                  <div className="text-slate-300 text-[10px]">Phase I–III • 300 RP</div>
+                </div>
+                <div className="bg-[#071122]/80 border border-amber-400/60 p-2">
+                  <div className="font-pixel font-bold text-amber-300">6. SINGULARITY</div>
+                  <div className="text-slate-300 text-[10px]">Phase I–III • 400 RP</div>
+                </div>
+              </div>
+
+              <div className="bg-[#071122]/90 border border-amber-500/30 p-2.5 text-[11px] text-slate-300 leading-relaxed">
+                <p>
+                  ⭐ <strong className="text-amber-200">{th ? 'ระบบ SINGULARITY ★ (Prestige Star):' : 'SINGULARITY ★ (Prestige Star System):'}</strong> {th ? 'เมื่อเก็บ RP เต็ม 400/400 ของ SINGULARITY III จะเลื่อนขั้นเป็น SINGULARITY ★ 1, ★ 2, ★ 3 ... ได้ไม่จำกัด โดยเพดาน RP ของแต่ละดาวจะเพิ่มขึ้นทีละ +150 RP ต่อดาว และมีความเข้มงวดในการคิดคะแนนสูงขึ้น' : 'When RP reaches max 400/400 of SINGULARITY III, advances to SINGULARITY ★ 1, ★ 2, ★ 3 ... indefinitely. Each star increases RP ceiling by +150 RP and has stricter scoring rigor.'}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* Section 3: Score Tier Table */}
           <div className="space-y-2.5">
             <div className="flex items-center gap-2">
               <span className="w-1.5 h-3.5 bg-[#FACC15]" />

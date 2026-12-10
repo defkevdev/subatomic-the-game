@@ -137,6 +137,15 @@ function hydrateProfileFromDoc(
     recentRuns: Array.isArray(data.recentRuns)
       ? (data.recentRuns as ResearcherProfile['recentRuns']).slice(0, 12)
       : [],
+    ehRankStep: Math.max(0, Math.min(10000, Math.floor(Number(data.ehRankStep ?? 0)))),
+    ehRp: Math.max(0, Math.min(1000000, Math.floor(Number(data.ehRp ?? 0)))),
+    ehLastPlayedAtMs: Math.max(0, Math.floor(Number(data.ehLastPlayedAtMs ?? 0))),
+    ehRuns: Math.max(0, Math.floor(Number(data.ehRuns ?? 0))),
+    ehPeakRankStep: Math.max(0, Math.min(10000, Math.floor(Number(data.ehPeakRankStep ?? data.ehRankStep ?? 0)))),
+    ehBestCorrect: Math.max(0, Math.floor(Number(data.ehBestCorrect ?? 0))),
+    ehTotalAnswers: Math.max(0, Math.floor(Number(data.ehTotalAnswers ?? 0))),
+    ehTotalCorrect: Math.max(0, Math.floor(Number(data.ehTotalCorrect ?? 0))),
+    ehTotalDurationSec: Math.max(0, Number(data.ehTotalDurationSec ?? 0)),
   };
 }
 
@@ -163,6 +172,15 @@ function buildCreatePayload(profile: ResearcherProfile) {
     categoryStats: sanitizeCategoryStats(profile.categoryStats),
     rarestAnswers: profile.rarestAnswers.slice(0, 60),
     recentRuns: profile.recentRuns.slice(0, 12),
+    ehRankStep: Math.max(0, Math.floor(profile.ehRankStep ?? 0)),
+    ehRp: Math.max(0, Math.floor(profile.ehRp ?? 0)),
+    ehLastPlayedAtMs: Math.max(0, Math.floor(profile.ehLastPlayedAtMs ?? 0)),
+    ehRuns: Math.max(0, Math.floor(profile.ehRuns ?? 0)),
+    ehPeakRankStep: Math.max(0, Math.floor(profile.ehPeakRankStep ?? profile.ehRankStep ?? 0)),
+    ehBestCorrect: Math.max(0, Math.floor(profile.ehBestCorrect ?? 0)),
+    ehTotalAnswers: Math.max(0, Math.floor(profile.ehTotalAnswers ?? 0)),
+    ehTotalCorrect: Math.max(0, Math.floor(profile.ehTotalCorrect ?? 0)),
+    ehTotalDurationSec: Number((profile.ehTotalDurationSec ?? 0).toFixed(2)),
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   };
@@ -281,6 +299,15 @@ export async function syncResearcherRunProgress(
       categoryStats: sanitizeCategoryStats(profile.categoryStats),
       rarestAnswers: profile.rarestAnswers.slice(0, 60),
       recentRuns: profile.recentRuns.slice(0, 12),
+      ehRankStep: Math.max(0, Math.floor(profile.ehRankStep ?? 0)),
+      ehRp: Math.max(0, Math.floor(profile.ehRp ?? 0)),
+      ehLastPlayedAtMs: Math.max(0, Math.floor(profile.ehLastPlayedAtMs ?? 0)),
+      ehRuns: Math.max(0, Math.floor(profile.ehRuns ?? 0)),
+      ehPeakRankStep: Math.max(0, Math.floor(profile.ehPeakRankStep ?? profile.ehRankStep ?? 0)),
+      ehBestCorrect: Math.max(0, Math.floor(profile.ehBestCorrect ?? 0)),
+      ehTotalAnswers: Math.max(0, Math.floor(profile.ehTotalAnswers ?? 0)),
+      ehTotalCorrect: Math.max(0, Math.floor(profile.ehTotalCorrect ?? 0)),
+      ehTotalDurationSec: Number((profile.ehTotalDurationSec ?? 0).toFixed(2)),
       updatedAt: serverTimestamp(),
     });
   } catch (error) {
@@ -314,3 +341,19 @@ export async function updateCloudSeenPrompts(
     handleFirestoreError(error, OperationType.UPDATE, path);
   }
 }
+
+export async function updateCloudEventHorizonCooldown(
+  uid: string,
+  lastPlayedAtMs: number
+): Promise<void> {
+  const path = `${USERS_COLLECTION}/${uid}`;
+  try {
+    await updateDoc(doc(db, USERS_COLLECTION, uid), {
+      ehLastPlayedAtMs: Math.max(0, Math.floor(lastPlayedAtMs)),
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+

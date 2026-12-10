@@ -11,24 +11,32 @@ import { FoamGlitchPulseOverlay, ScaleDiveOverlay } from './components/ScaleDive
 import { TitleScreen } from './components/TitleScreen';
 import { PlayView } from './components/PlayView';
 import { QuantumShrinkOverlay } from './components/QuantumShrinkOverlay';
-import { GameOverModal, GameOverXpSummary, GuideModal, LogbookModal, PauseModal } from './components/Modals';
-import { RotateCcw } from 'lucide-react';
+import {
+  GameOverEventHorizonSummary,
+  GameOverModal,
+  GameOverXpSummary,
+  GuideModal,
+  LogbookModal,
+  PauseModal,
+} from './components/Modals';
+import { RotateCcw, Sparkles } from 'lucide-react';
 import { AdminModal } from './components/AdminModal';
 import { ResearcherIdModal } from './components/ResearcherIdModal';
 import { LeaderboardModal } from './components/LeaderboardModal';
 import { SupportCreatorButton } from './components/SupportCreatorButton';
 import {
   getOverallQuantumTier,
-  selectQuantumPrompts,
   selectQuantumPromptsStrict,
   TIER_META,
 } from './data/prompts';
 import { auth, isVerifiedAdminUser, signInWithGoogle, signOutGoogle } from './firebase';
 import { submitLeaderboardScore, syncLeaderboardProfile } from './lib/leaderboard';
+import { generateEventHorizonQuestions } from './services/eventHorizonService';
 import {
   loadOrCreateResearcherProfile,
   resetCloudSeenPrompts,
   syncResearcherRunProgress,
+  updateCloudEventHorizonCooldown,
   updateCloudSeenPrompts,
 } from './services/researcherService';
 import { recordGameVisit } from './services/supportService';
@@ -47,9 +55,16 @@ import {
   TimerSetting,
   TriviaPrompt,
 } from './types/game';
-import { matchAnswerWithCorrection } from './utils/matcher';
 import { verifyAnswerTwoLevels } from './services/answerJudgeService';
 import { getAnswerVisualTheme } from './utils/answerTheme';
+import {
+  applyEventHorizonRpDelta,
+  calculateEventHorizonRoundRp,
+  EVENT_HORIZON_TIME_LIMIT_SEC,
+  getEventHorizonCooldownRemainingMs,
+  getEventHorizonRankSnapshot,
+  PromotionKind,
+} from './utils/eventHorizonRank';
 import { getQuantumRank } from './utils/quantumRank';
 import { formatQuantumScale } from './utils/quantumScale';
 import {
@@ -60,10 +75,13 @@ import {
 import { soundEngine } from './utils/sound';
 import {
   appendSeenIdsOrdered,
+  loadLocalEventHorizonState,
   loadPrefs,
   loadStats,
-  markPromptsSeen,
+  LocalEventHorizonState,
+  resetLocalEventHorizonCooldown,
   resetSeenPrompts,
+  saveLocalEventHorizonState,
   savePrefs,
   saveRunResult,
   setCustomSeenPrompts,
@@ -95,6 +113,18 @@ export default function App() {
   const [authBusy, setAuthBusy] = useState(false);
   const [guestXp, setGuestXp] = useState(0);
   const [lastXpSummary, setLastXpSummary] = useState<GameOverXpSummary | null>(null);
+  const [ehLocalState, setEhLocalState] = useState(() => loadLocalEventHorizonState());
+  const [ehLiveStep, setEhLiveStep] = useState(() => loadLocalEventHorizonState().rankStep);
+  const [ehLiveRp, setEhLiveRp] = useState(() => loadLocalEventHorizonState().rp);
+  const [ehRunNetRp, setEhRunNetRp] = useState(0);
+  const [lastEhSummary, setLastEhSummary] = useState<GameOverEventHorizonSummary | null>(null);
+  const [ehGenerationError, setEhGenerationError] = useState<string | null>(null);
+  const [ehRpFeedback, setEhRpFeedback] = useState<{
+    id: number;
+    rpDelta: number;
+    speedLabel: string;
+    tier: RarityTier;
+  } | null>(null);
 
   // Active quantum shrinkage state
   const [promptQueue, setPromptQueue] = useState<TriviaPrompt[]>([]);
@@ -104,7 +134,7 @@ export default function App() {
   const [scaleExponent, setScaleExponent] = useState(0);
   const [shrinkStartExponent, setShrinkStartExponent] = useState(0);
   const [totalPoints, setTotalPoints] = useState(0);
-  /** Quantum Foam Survival stability (0..3) */
+  /** Quantum Foam Survival stability / Event Horizon Lives (0..3) */
   const [coherence, setCoherence] = useState(3);
   const [timeLeft, setTimeLeft] = useState<number>(timerSetting);
   const [wrongAttempts, setWrongAttempts] = useState<string[]>([]);
@@ -123,11 +153,25 @@ export default function App() {
     return () => window.clearTimeout(timer);
   }, [poolResetNotice]);
 
+  useEffect(() => {
+    if (!ehRpFeedback) return;
+    const timer = window.setTimeout(() => setEhRpFeedback(null), 1650);
+    return () => window.clearTimeout(timer);
+  }, [ehRpFeedback]);
+
   const [isVerifyingAnswer, setIsVerifyingAnswer] = useState(false);
   const verifyingRef = useRef(false);
   const roundLockedRef = useRef(false);
   const diveHandledRef = useRef(false);
   const shrinkHandledRef = useRef(false);
+  const lastStandardModeRef = useRef<'classic' | 'endless'>(
+    initialPrefs.current.mode === 'endless' ? 'endless' : 'classic'
+  );
+  const ehElapsedMsRef = useRef(0);
+  const ehLastTickTsRef = useRef<number | null>(null);
+  const ehLastHeartbeatSecRef = useRef(6);
+  const ehRunStartStepRef = useRef(0);
+  const ehRunStartRpRef = useRef(0);
   const statsRef = useRef(stats);
   statsRef.current = stats;
 
@@ -204,29 +248,68 @@ export default function App() {
     }
   }, []);
 
+  // Derive authoritative Event Horizon Rank/RP/Cooldown combining localStorage + cloud profile
+  const effectiveEhRankStep =
+    researcherProfile && (researcherProfile.ehRuns ?? 0) >= ehLocalState.runs
+      ? researcherProfile.ehRankStep ?? ehLocalState.rankStep
+      : ehLocalState.rankStep;
+  const effectiveEhRp =
+    researcherProfile && (researcherProfile.ehRuns ?? 0) >= ehLocalState.runs
+      ? researcherProfile.ehRp ?? ehLocalState.rp
+      : ehLocalState.rp;
+  const effectiveEhRuns = Math.max(ehLocalState.runs, researcherProfile?.ehRuns ?? 0);
+  const effectiveEhLastPlayedAtMs = Math.max(
+    ehLocalState.lastPlayedAtMs,
+    researcherProfile?.ehLastPlayedAtMs ?? 0
+  );
+
   // Sync mute state to audio synth
   useEffect(() => {
     soundEngine.setMuted(muted);
   }, [muted]);
 
-  // Persist user preferences
+  // Persist user preferences (never store event_horizon as sticky default menu mode)
   useEffect(() => {
+    const standardMode: 'classic' | 'endless' =
+      mode === 'event_horizon' ? lastStandardModeRef.current : mode;
+    if (mode !== 'event_horizon') {
+      lastStandardModeRef.current = mode;
+    }
     savePrefs({
       language,
       muted,
       showPromptTranslation: showTranslation,
-      mode,
+      mode: standardMode,
       category,
       timerSetting,
     });
   }, [language, muted, showTranslation, mode, category, timerSetting]);
 
+  const handleResetMyEventHorizonCooldown = useCallback(async () => {
+    resetLocalEventHorizonCooldown();
+    setEhLocalState((prev) => ({ ...prev, lastPlayedAtMs: 0 }));
+    if (researcherProfile) {
+      setResearcherProfile((prev) =>
+        prev ? { ...prev, ehLastPlayedAtMs: 0 } : null
+      );
+      await updateCloudEventHorizonCooldown(researcherProfile.uid, 0);
+    }
+    setLastEhSummary((prev) =>
+      prev ? { ...prev, cooldownLastPlayedAtMs: 0 } : prev
+    );
+  }, [researcherProfile]);
+
   const startNewRun = useCallback(
     (overrideMode?: GameMode, overrideCategory?: PromptCategory, overrideTimer?: TimerSetting) => {
       void recordGameVisit();
-      const activeMode = overrideMode ?? mode;
+      const rawMode = overrideMode ?? mode;
+      const activeMode: GameMode =
+        rawMode === 'event_horizon' ? lastStandardModeRef.current : rawMode;
       const activeCat = overrideCategory ?? category;
       const activeTimer = overrideTimer ?? timerSetting;
+      if (mode === 'event_horizon') {
+        setMode(activeMode);
+      }
 
       // 1. Authoritative seenPromptIds: from Firestore profile if logged in, or local guest stats
       const baseSeenIds = researcherProfile
@@ -236,7 +319,6 @@ export default function App() {
       const effectiveSeen = appendSeenIdsOrdered(baseSeenIds, activeShownIds);
 
       // 2. Strict non-repeating sampling with realistic scale progression (km -> m -> cm -> mm -> µm -> nm -> subatomic)
-      // Always draw 7 prompts per wave (1 full scale progression) so Endless mode never exhausts a category upfront
       const count = CLASSIC_COUNT;
       const selection = selectQuantumPromptsStrict(activeCat, count, effectiveSeen);
 
@@ -267,6 +349,7 @@ export default function App() {
       verifyingRef.current = false;
       setIsVerifyingAnswer(false);
       diveHandledRef.current = false;
+      setLastEhSummary(null);
       setPromptQueue(selection.prompts);
       setPromptIndex(0);
       setResults([]);
@@ -297,12 +380,102 @@ export default function App() {
     ]
   );
 
+  const startEventHorizonRun = useCallback(async () => {
+    void recordGameVisit();
+    const cooldownMs = getEventHorizonCooldownRemainingMs(effectiveEhLastPlayedAtMs);
+    if (cooldownMs > 0) return;
+
+    if (mode !== 'event_horizon') {
+      lastStandardModeRef.current = mode;
+    }
+
+    setEhGenerationError(null);
+    setGameState('EVENT_HORIZON_LOADING');
+
+    try {
+      const { prompts: liveQuestions } = await generateEventHorizonQuestions();
+
+      // Lock 12h cooldown in BOTH localStorage and Firestore immediately upon successful synthesis
+      const nowMs = Date.now();
+      const nextLocalEh: LocalEventHorizonState = {
+        rankStep: effectiveEhRankStep,
+        rp: effectiveEhRp,
+        lastPlayedAtMs: nowMs,
+        runs: effectiveEhRuns,
+      };
+      saveLocalEventHorizonState(nextLocalEh);
+      setEhLocalState(nextLocalEh);
+
+      if (researcherProfile) {
+        setResearcherProfile((prev) =>
+          prev ? { ...prev, ehLastPlayedAtMs: nowMs } : null
+        );
+        void updateCloudEventHorizonCooldown(researcherProfile.uid, nowMs).catch((err) => {
+          console.error('Failed to lock cloud Event Horizon cooldown:', err);
+        });
+      }
+
+      ehRunStartStepRef.current = effectiveEhRankStep;
+      ehRunStartRpRef.current = effectiveEhRp;
+      setEhLiveStep(effectiveEhRankStep);
+      setEhLiveRp(effectiveEhRp);
+      setEhRunNetRp(0);
+      setEhRpFeedback(null);
+      setLastEhSummary(null);
+
+      roundLockedRef.current = false;
+      verifyingRef.current = false;
+      setIsVerifyingAnswer(false);
+      diveHandledRef.current = false;
+      ehElapsedMsRef.current = 0;
+      ehLastTickTsRef.current = null;
+      ehLastHeartbeatSecRef.current = 6;
+
+      setMode('event_horizon');
+      setPromptQueue(liveQuestions);
+      setPromptIndex(0);
+      setResults([]);
+      setScaleExponent(0);
+      setShrinkStartExponent(0);
+      setTotalPoints(0);
+      setCoherence(3);
+      setTimeLeft(EVENT_HORIZON_TIME_LIMIT_SEC);
+      setWrongAttempts([]);
+      setSpellingSuggestions([]);
+      setShakeTrigger(0);
+      setIsNewBest(false);
+      setQuantumStreak(0);
+      setDiveDirection('idle');
+      setFoamGlitchPulse(0);
+      setGameState('PLAYING');
+      soundEngine.playEventHorizonStart();
+    } catch (err) {
+      console.error('Event Horizon live generation failed:', err);
+      setEhGenerationError(
+        language === 'th'
+          ? 'ไม่สามารถสังเคราะห์คำถามสดจาก Gemini AI ได้ในขณะนี้ (โควตายังไม่ถูกหัก กรุณาลองใหม่)'
+          : 'Could not synthesize live Gemini questions right now (cooldown was not consumed).'
+      );
+    }
+  }, [
+    effectiveEhLastPlayedAtMs,
+    effectiveEhRankStep,
+    effectiveEhRp,
+    effectiveEhRuns,
+    language,
+    mode,
+    researcherProfile,
+  ]);
+
   const finishRound = useCallback(
     (
       tier: RarityTier,
       userInput: string,
       matchedAnswer: RoundResult['matchedAnswer'],
-      autoCorrectedFrom?: string
+      autoCorrectedFrom?: string,
+      aiReasonEn?: string,
+      aiReasonTh?: string,
+      answerElapsedSec?: number
     ) => {
       if (roundLockedRef.current) return;
       roundLockedRef.current = true;
@@ -312,13 +485,60 @@ export default function App() {
       const currentPrompt = promptQueue[promptIndex];
       if (!currentPrompt) return;
 
+      const isEh = mode === 'event_horizon';
       const meta = TIER_META[tier];
       const isHighTier = tier === 'rare' || tier === 'deep_cut' || tier === 'krillion';
-      const nextStreak = isHighTier ? quantumStreak + 1 : 0;
-      const streakActive = nextStreak >= 2;
+      const nextStreak = !isEh && isHighTier ? quantumStreak + 1 : 0;
+      const streakActive = !isEh && nextStreak >= 2;
       const streakMultiplier = streakActive ? 1.25 : 1;
+
+      let rpDelta: number | undefined;
+      let speedMultiplier: number | undefined;
+      let speedLabel: string | undefined;
+
+      if (isEh) {
+        const isPrestige = ehLiveStep >= 18;
+        const usedSec =
+          answerElapsedSec !== undefined
+            ? answerElapsedSec
+            : Math.min(EVENT_HORIZON_TIME_LIMIT_SEC, Math.max(0, ehElapsedMsRef.current / 1000));
+        const rpOutcome = calculateEventHorizonRoundRp({
+          tier,
+          elapsedSec: usedSec,
+          isPrestigeStar: isPrestige,
+        });
+        const transition = applyEventHorizonRpDelta(ehLiveStep, ehLiveRp, rpOutcome.rpDelta);
+        rpDelta = transition.appliedDelta;
+        speedMultiplier = rpOutcome.speedMultiplier;
+        speedLabel = rpOutcome.speedLabel;
+
+        setEhLiveStep(transition.nextStep);
+        setEhLiveRp(transition.nextRp);
+        setEhRunNetRp((prev) => prev + transition.appliedDelta);
+        const savedEh: LocalEventHorizonState = {
+          rankStep: transition.nextStep,
+          rp: transition.nextRp,
+          lastPlayedAtMs: effectiveEhLastPlayedAtMs,
+          runs: effectiveEhRuns,
+        };
+        saveLocalEventHorizonState(savedEh);
+        setEhLocalState(savedEh);
+        setEhRpFeedback({
+          id: Date.now(),
+          rpDelta: transition.appliedDelta,
+          speedLabel: rpOutcome.speedLabel,
+          tier,
+        });
+        if (transition.appliedDelta >= 0) {
+          soundEngine.playRpGain(rpOutcome.speedMultiplier);
+        } else {
+          soundEngine.playRpLoss();
+        }
+      }
+
       const roundOrdersShrunk = Number((meta.ordersShrunk * streakMultiplier).toFixed(4));
-      const roundPoints = Math.round(meta.points * streakMultiplier);
+      const basePts = Math.round(meta.points * streakMultiplier);
+      const roundPoints = isEh && speedMultiplier ? Math.round(basePts * speedMultiplier) : basePts;
 
       const roundResult: RoundResult = {
         prompt: currentPrompt,
@@ -332,6 +552,12 @@ export default function App() {
         wrongAttempts,
         streakCount: streakActive ? nextStreak : undefined,
         streakMultiplier: streakActive ? streakMultiplier : undefined,
+        rpDelta,
+        speedMultiplier,
+        speedLabel,
+        answerElapsedSec,
+        aiReasonEn,
+        aiReasonTh,
       };
 
       setQuantumStreak(nextStreak);
@@ -341,9 +567,6 @@ export default function App() {
 
       if (tier !== 'miss') {
         setScaleExponent((prev) => prev + roundOrdersShrunk);
-        if (mode === 'endless' && (tier === 'deep_cut' || tier === 'krillion')) {
-          setCoherence((prev) => Math.min(3, prev + 1));
-        }
 
         diveHandledRef.current = false;
         shrinkHandledRef.current = false;
@@ -355,8 +578,8 @@ export default function App() {
           soundEngine.playStreakActivate(nextStreak);
         }
         setGameState('DIVING');
-      } else if (mode === 'endless') {
-        // Quantum Foam wrong/missed round: red Pixel Glitch Shake + recoil depth back upward 1 step
+      } else if (mode === 'endless' || isEh) {
+        // Wrong/missed round: red Pixel Glitch Shake + recoil depth back upward 1 step + lose 1 life
         const recoilStep = Math.min(scaleExponent, 1.0);
         const recoiledExp = Math.max(0, Number((scaleExponent - recoilStep).toFixed(4)));
         setScaleExponent(recoiledExp);
@@ -375,12 +598,64 @@ export default function App() {
         setGameState('SHRINKING');
       }
     },
-    [promptQueue, promptIndex, timeLeft, wrongAttempts, mode, scaleExponent, quantumStreak]
+    [
+      promptQueue,
+      promptIndex,
+      timeLeft,
+      wrongAttempts,
+      mode,
+      scaleExponent,
+      quantumStreak,
+      ehLiveStep,
+      ehLiveRp,
+      effectiveEhLastPlayedAtMs,
+      effectiveEhRuns,
+    ]
   );
 
-  // Countdown timer during PLAYING
+  // Countdown timer during PLAYING (with smooth high-precision 15s clock + freeze during AI verification in Event Horizon)
   useEffect(() => {
-    if (gameState !== 'PLAYING' || timerSetting === 0) return;
+    if (gameState !== 'PLAYING') {
+      ehLastTickTsRef.current = null;
+      return;
+    }
+
+    if (mode === 'event_horizon') {
+      if (isVerifyingAnswer) {
+        ehLastTickTsRef.current = null;
+        return;
+      }
+
+      ehLastTickTsRef.current = performance.now();
+      const intervalId = window.setInterval(() => {
+        const now = performance.now();
+        const prevTs = ehLastTickTsRef.current ?? now;
+        const deltaMs = Math.max(0, now - prevTs);
+        ehLastTickTsRef.current = now;
+        ehElapsedMsRef.current += deltaMs;
+
+        const remaining = Math.max(
+          0,
+          EVENT_HORIZON_TIME_LIMIT_SEC - ehElapsedMsRef.current / 1000
+        );
+        setTimeLeft(remaining);
+
+        if (remaining <= 5 && remaining > 0) {
+          const ceilSec = Math.ceil(remaining);
+          if (ceilSec < ehLastHeartbeatSecRef.current) {
+            ehLastHeartbeatSecRef.current = ceilSec;
+            soundEngine.playHeartbeatTick();
+          }
+        }
+      }, 50);
+
+      return () => {
+        window.clearInterval(intervalId);
+        ehLastTickTsRef.current = null;
+      };
+    }
+
+    if (timerSetting === 0 || isVerifyingAnswer) return;
 
     const intervalId = window.setInterval(() => {
       setTimeLeft((prev) => {
@@ -396,14 +671,23 @@ export default function App() {
     }, 1000);
 
     return () => window.clearInterval(intervalId);
-  }, [gameState, timerSetting]);
+  }, [gameState, mode, timerSetting, isVerifyingAnswer]);
 
   // Trigger Decoherence (Miss) when clock reaches 0
   useEffect(() => {
-    if (gameState === 'PLAYING' && timerSetting > 0 && timeLeft === 0) {
-      finishRound('miss', '', null);
+    const activeLimit = mode === 'event_horizon' ? EVENT_HORIZON_TIME_LIMIT_SEC : timerSetting;
+    if (gameState === 'PLAYING' && activeLimit > 0 && timeLeft <= 0) {
+      finishRound(
+        'miss',
+        '',
+        null,
+        undefined,
+        mode === 'event_horizon' ? 'Time expired (15.0s limit).' : undefined,
+        mode === 'event_horizon' ? 'หมดเวลา 15 วินาที' : undefined,
+        EVENT_HORIZON_TIME_LIMIT_SEC
+      );
     }
-  }, [gameState, timerSetting, timeLeft, finishRound]);
+  }, [gameState, mode, timerSetting, timeLeft, finishRound]);
 
   // Esc key to toggle pause or close modals
   useEffect(() => {
@@ -441,25 +725,14 @@ export default function App() {
     const currentPrompt = promptQueue[promptIndex];
     if (!currentPrompt) return;
 
-    // Level 1: Immediate in-device normalization and fuzzy matching against presets & cached rare answers
-    const quickOutcome = matchAnswerWithCorrection(currentPrompt, guess);
-    if (quickOutcome.matched) {
-      setSpellingSuggestions([]);
-      finishRound(
-        quickOutcome.matched.tier,
-        guess,
-        quickOutcome.matched,
-        quickOutcome.autoCorrected ? guess : undefined
-      );
-      return;
-    }
+    const capturedElapsedSec = Number((ehElapsedMsRef.current / 1000).toFixed(2));
 
-    // Level 2: AI Semantic Judge (gemini-flash-lite-latest)
+    // Pause timer while running Two-Level Verification (instant for Level 1, Time Freeze for Level 2 AI)
     verifyingRef.current = true;
     setIsVerifyingAnswer(true);
 
     try {
-      const outcome = await verifyAnswerTwoLevels(currentPrompt, guess);
+      const outcome = await verifyAnswerTwoLevels(currentPrompt, guess, mode);
 
       // Verify the round is still active and prompt hasn't changed during evaluation
       if (
@@ -475,7 +748,23 @@ export default function App() {
           outcome.matched.tier,
           guess,
           outcome.matched,
-          outcome.autoCorrected ? guess : undefined
+          outcome.autoCorrected ? guess : undefined,
+          outcome.reasonEn,
+          outcome.reasonTh,
+          capturedElapsedSec
+        );
+      } else if (mode === 'event_horizon') {
+        // In Event Horizon, wrong answer immediately costs 1 life & deducts RP with AI explanation
+        setSpellingSuggestions([]);
+        setFoamGlitchPulse((prev) => prev + 1);
+        finishRound(
+          'miss',
+          guess,
+          null,
+          undefined,
+          outcome.reasonEn,
+          outcome.reasonTh,
+          capturedElapsedSec
         );
       } else {
         soundEngine.playReject();
@@ -488,9 +777,21 @@ export default function App() {
       }
     } catch (err) {
       console.error('[AI Verification Error]:', err);
-      soundEngine.playReject();
-      setWrongAttempts((prev) => (prev.includes(guess) ? prev : [...prev, guess]));
-      setShakeTrigger((prev) => prev + 1);
+      if (mode === 'event_horizon') {
+        finishRound(
+          'miss',
+          guess,
+          null,
+          undefined,
+          'Verification error.',
+          'ไม่สามารถตรวจคำตอบได้',
+          capturedElapsedSec
+        );
+      } else {
+        soundEngine.playReject();
+        setWrongAttempts((prev) => (prev.includes(guess) ? prev : [...prev, guess]));
+        setShakeTrigger((prev) => prev + 1);
+      }
     } finally {
       verifyingRef.current = false;
       setIsVerifyingAnswer(false);
@@ -498,33 +799,94 @@ export default function App() {
   };
 
   const handlePassPrompt = () => {
-    if (gameState !== 'PLAYING' || roundLockedRef.current) return;
-    finishRound('miss', '', null);
+    if (gameState !== 'PLAYING' || roundLockedRef.current || verifyingRef.current) return;
+    finishRound(
+      'miss',
+      '',
+      null,
+      undefined,
+      mode === 'event_horizon' ? 'Skipped / Passed by player.' : undefined,
+      mode === 'event_horizon' ? 'ผู้เล่นกดยอมแพ้ข้อนี้' : undefined,
+      Number((ehElapsedMsRef.current / 1000).toFixed(2))
+    );
   };
 
   const finalizeRun = useCallback(
     (finalResults: RoundResult[], finalScaleExp: number, finalPoints: number) => {
+      const isEh = mode === 'event_horizon';
       const planckHits = finalResults.filter((r) => r.tier === 'krillion').length;
       const overallTier = getOverallQuantumTier(finalPoints, finalResults.length);
       const earnedRank = getQuantumRank(finalPoints, finalResults.length);
 
       const previousBest =
         mode === 'classic' ? stats.bestClassicExponent : stats.bestEndlessExponent;
-      setIsNewBest(finalScaleExp > previousBest && finalScaleExp > 0);
+      setIsNewBest(!isEh && finalScaleExp > previousBest && finalScaleExp > 0);
+
+      let nextEhRuns = effectiveEhRuns;
+      if (isEh) {
+        nextEhRuns = effectiveEhRuns + 1;
+        const startStep = ehRunStartStepRef.current;
+        const startRp = ehRunStartRpRef.current;
+        let promotionKind: PromotionKind = 'none';
+        if (ehLiveStep > startStep) {
+          if (ehLiveStep >= 18) {
+            promotionKind = 'star_up';
+          } else if (Math.floor(ehLiveStep / 3) > Math.floor(startStep / 3)) {
+            promotionKind = 'rank_up';
+          } else {
+            promotionKind = 'phase_up';
+          }
+        } else if (ehLiveStep < startStep) {
+          promotionKind = 'demote';
+        }
+
+        if (
+          promotionKind === 'phase_up' ||
+          promotionKind === 'rank_up' ||
+          promotionKind === 'star_up'
+        ) {
+          soundEngine.playRankAscension();
+        }
+
+        const savedEh: LocalEventHorizonState = {
+          rankStep: ehLiveStep,
+          rp: ehLiveRp,
+          lastPlayedAtMs: effectiveEhLastPlayedAtMs,
+          runs: nextEhRuns,
+        };
+        saveLocalEventHorizonState(savedEh);
+        setEhLocalState(savedEh);
+        setLastEhSummary({
+          prevStep: startStep,
+          prevRp: startRp,
+          nextStep: ehLiveStep,
+          nextRp: ehLiveRp,
+          netRp: ehRunNetRp,
+          promotionKind,
+          cooldownLastPlayedAtMs: effectiveEhLastPlayedAtMs,
+        });
+      } else {
+        setLastEhSummary(null);
+      }
+
+      const ehCorrectCount = isEh ? finalResults.filter((r) => r.tier !== 'miss').length : undefined;
+      const ehTotalDuration = isEh ? finalResults.reduce((sum, r) => sum + (r.answerElapsedSec ?? 0), 0) : 0;
+      const ehAvgSpeedSec = isEh && finalResults.length > 0 ? Number((ehTotalDuration / finalResults.length).toFixed(2)) : undefined;
 
       const record: QuantumRunRecord = {
         id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
         dateIso: new Date().toISOString(),
         mode,
-        category,
+        category: isEh ? 'all' : category,
         totalScaleExponent: finalScaleExp,
         totalPoints: finalPoints,
         promptsCount: finalResults.length,
         planckHits,
         overallTier,
+        ...(isEh ? { ehNetRp: ehRunNetRp, ehCorrectCount, ehAvgSpeedSec } : {}),
       };
 
-      const seenIds = finalResults.map((r) => r.prompt.id);
+      const seenIds = isEh ? [] : finalResults.map((r) => r.prompt.id);
       const updatedLocalStats = saveRunResult(stats, record, seenIds);
       setStats(updatedLocalStats);
 
@@ -532,13 +894,21 @@ export default function App() {
         const mergedSeen = appendSeenIdsOrdered(researcherProfile.seenPromptIds, seenIds);
         const applied = applyRunToResearcherProfile(researcherProfile, {
           mode,
-          category,
+          category: isEh ? 'all' : category,
           results: finalResults,
           totalPoints: finalPoints,
           scaleExponent: finalScaleExp,
           earnedRankId: earnedRank.id,
           runRecord: record,
           seenPromptIdsMerged: mergedSeen,
+          ...(isEh
+            ? {
+                ehRankStep: ehLiveStep,
+                ehRp: ehLiveRp,
+                ehLastPlayedAtMs: effectiveEhLastPlayedAtMs,
+                ehRuns: nextEhRuns,
+              }
+            : {}),
         });
         setLastXpSummary({
           prevXp: researcherProfile.xp,
@@ -558,17 +928,34 @@ export default function App() {
 
         const activeAuthUser = auth.currentUser;
         if (activeAuthUser && !isVerifiedAdminUser(activeAuthUser)) {
-          const bestScaleLabel = formatQuantumScale(finalScaleExp).fullText;
-          void submitLeaderboardScore({
-            user: activeAuthUser,
-            profile: applied.nextProfile,
-            mode,
-            category,
-            totalPoints: finalPoints,
-            bestScaleLabel,
-          }).catch((err) => {
-            console.error('Leaderboard score submit error:', err);
-          });
+          if (isEh) {
+            const ehSnap = getEventHorizonRankSnapshot(ehLiveStep, ehLiveRp);
+            void submitLeaderboardScore({
+              user: activeAuthUser,
+              profile: applied.nextProfile,
+              mode: 'event_horizon',
+              category: 'all',
+              totalPoints: ehSnap.rankedSortScore,
+              bestScaleLabel: ehSnap.displayLabel,
+              ehRankStep: ehLiveStep,
+              ehRp: ehLiveRp,
+              ehRuns: nextEhRuns,
+            }).catch((err) => {
+              console.error('Event Horizon leaderboard submit error:', err);
+            });
+          } else {
+            const bestScaleLabel = formatQuantumScale(finalScaleExp).fullText;
+            void submitLeaderboardScore({
+              user: activeAuthUser,
+              profile: applied.nextProfile,
+              mode,
+              category,
+              totalPoints: finalPoints,
+              bestScaleLabel,
+            }).catch((err) => {
+              console.error('Leaderboard score submit error:', err);
+            });
+          }
 
           if (
             applied.leveledUp ||
@@ -580,7 +967,12 @@ export default function App() {
           }
         }
       } else {
-        const xpBreakdown = calculateRunXpBreakdown(finalResults, finalPoints, finalScaleExp);
+        const xpBreakdown = calculateRunXpBreakdown(
+          finalResults,
+          finalPoints,
+          finalScaleExp,
+          mode
+        );
         const prevState = getLevelStateFromTotalXp(guestXp);
         const nextXp = guestXp + xpBreakdown.totalEarnedXp;
         const nextState = getLevelStateFromTotalXp(nextXp);
@@ -597,7 +989,18 @@ export default function App() {
 
       setGameState('GAME_OVER');
     },
-    [mode, category, stats, researcherProfile, guestXp]
+    [
+      mode,
+      category,
+      stats,
+      researcherProfile,
+      guestXp,
+      effectiveEhRuns,
+      ehLiveStep,
+      ehLiveRp,
+      ehRunNetRp,
+      effectiveEhLastPlayedAtMs,
+    ]
   );
 
   const currentPrompt = promptQueue[promptIndex];
@@ -622,7 +1025,9 @@ export default function App() {
 
     const shouldEnd =
       (mode === 'classic' && promptIndex + 1 >= CLASSIC_COUNT) ||
-      (mode === 'endless' && coherence <= 0);
+      (mode === 'endless' && coherence <= 0) ||
+      (mode === 'event_horizon' &&
+        (coherence <= 0 || promptIndex + 1 >= promptQueue.length));
 
     if (shouldEnd) {
       finalizeRun(results, scaleExponent, totalPoints);
@@ -659,27 +1064,32 @@ export default function App() {
     }
 
     const nextPrompt = nextQueue[nextIdx];
-    const finalSeenIds = nextPrompt
-      ? appendSeenIdsOrdered(latestSeenIds, [nextPrompt.id])
-      : latestSeenIds;
+    if (mode !== 'event_horizon') {
+      const finalSeenIds = nextPrompt
+        ? appendSeenIdsOrdered(latestSeenIds, [nextPrompt.id])
+        : latestSeenIds;
 
-    if (seenModified || nextPrompt) {
-      setStats((prev) => setCustomSeenPrompts(prev, finalSeenIds));
-      if (researcherProfile) {
-        setResearcherProfile((prev) =>
-          prev ? { ...prev, seenPromptIds: finalSeenIds } : null
-        );
-        void updateCloudSeenPrompts(researcherProfile.uid, finalSeenIds).catch((err) => {
-          console.error('Cloud seen prompts update error:', err);
-        });
+      if (seenModified || nextPrompt) {
+        setStats((prev) => setCustomSeenPrompts(prev, finalSeenIds));
+        if (researcherProfile) {
+          setResearcherProfile((prev) =>
+            prev ? { ...prev, seenPromptIds: finalSeenIds } : null
+          );
+          void updateCloudSeenPrompts(researcherProfile.uid, finalSeenIds).catch((err) => {
+            console.error('Cloud seen prompts update error:', err);
+          });
+        }
       }
     }
 
     roundLockedRef.current = false;
     verifyingRef.current = false;
     setIsVerifyingAnswer(false);
+    ehElapsedMsRef.current = 0;
+    ehLastTickTsRef.current = null;
+    ehLastHeartbeatSecRef.current = 6;
     setPromptIndex(nextIdx);
-    setTimeLeft(timerSetting);
+    setTimeLeft(mode === 'event_horizon' ? EVENT_HORIZON_TIME_LIMIT_SEC : timerSetting);
     setWrongAttempts([]);
     setSpellingSuggestions([]);
     setShakeTrigger(0);
@@ -723,32 +1133,125 @@ export default function App() {
         visible={gameState !== 'TITLE_MENU'}
       />
 
-      {gameState === 'PLAYING' && mode === 'endless' && (
-        <FoamGlitchPulseOverlay pulseKey={foamGlitchPulse} />
+      {(gameState === 'PLAYING' || mode === 'endless' || mode === 'event_horizon') &&
+        (mode === 'endless' || mode === 'event_horizon') && (
+          <FoamGlitchPulseOverlay pulseKey={foamGlitchPulse} />
+        )}
+
+      {/* Floating +RP / -RP burst visible even as Dive transition starts */}
+      {mode === 'event_horizon' && gameState === 'DIVING' && ehRpFeedback && (
+        <div
+          key={`dive-rp-${ehRpFeedback.id}`}
+          aria-live="polite"
+          className="fixed left-1/2 top-1/4 z-30 pointer-events-none select-none animate-eh-rp-float"
+        >
+          <div
+            className={`px-5 py-2.5 border-2 text-center shadow-[0_0_24px_rgba(2,6,23,0.95)] ${
+              ehRpFeedback.rpDelta >= 0
+                ? 'bg-[#091529]/95 border-[#FACC15] text-[#FEF08A]'
+                : 'bg-rose-950/95 border-rose-500 text-rose-200'
+            }`}
+          >
+            <div className="font-pixel text-lg sm:text-xl font-bold tracking-wider">
+              {ehRpFeedback.rpDelta >= 0 ? `+${ehRpFeedback.rpDelta} RP` : `${ehRpFeedback.rpDelta} RP`}
+            </div>
+            <div
+              className={`font-pixel text-[11px] tracking-widest mt-0.5 ${
+                ehRpFeedback.rpDelta >= 0 ? 'text-[#38BDF8]' : 'text-rose-300'
+              }`}
+            >
+              {ehRpFeedback.speedLabel}
+            </div>
+          </div>
+        </div>
       )}
 
       {gameState === 'TITLE_MENU' && (
         <TitleScreen
           language={language}
           muted={muted}
-          mode={mode}
+          mode={mode === 'event_horizon' ? lastStandardModeRef.current : mode}
           category={category}
           timerSetting={timerSetting}
           stats={stats}
           researcherProfile={researcherProfile}
           authBusy={authBusy}
+          ehRankStep={effectiveEhRankStep}
+          ehRp={effectiveEhRp}
+          ehLastPlayedAtMs={effectiveEhLastPlayedAtMs}
           onToggleLanguage={() => setLanguage((l) => (l === 'th' ? 'en' : 'th'))}
           onToggleMute={() => setMuted((m) => !m)}
-          onChangeMode={setMode}
+          onChangeMode={(nextMode) => {
+            if (nextMode !== 'event_horizon') {
+              lastStandardModeRef.current = nextMode;
+            }
+            setMode(nextMode);
+          }}
           onChangeCategory={setCategory}
           onChangeTimer={setTimerSetting}
           onStartRun={() => startNewRun()}
+          onStartEventHorizon={() => void startEventHorizonRun()}
           onOpenGuide={() => setGuideOpen(true)}
           onOpenLeaderboard={() => setLeaderboardOpen(true)}
           onOpenAdmin={() => setAdminOpen(true)}
           onPlayerLogin={() => void handlePlayerLogin()}
           onOpenResearcherCard={() => setResearcherCardOpen(true)}
         />
+      )}
+
+      {gameState === 'EVENT_HORIZON_LOADING' && (
+        <div className="fixed inset-0 z-40 flex items-center justify-center bg-[#050814]/94 px-4">
+          <div className="w-full max-w-lg eh-luxury-card p-6 sm:p-8 text-center space-y-5">
+            <div className="relative z-10 flex flex-col items-center gap-4">
+              <div className="relative w-16 h-16 flex items-center justify-center">
+                <div className="absolute inset-0 border-2 border-[#FACC15] rounded-full animate-ping opacity-35" />
+                <div className="w-14 h-14 border-2 border-[#FACC15] border-t-[#C084FC] border-b-rose-500 rounded-full animate-spin flex items-center justify-center">
+                  <Sparkles className="w-6 h-6 text-[#FEF08A]" />
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <div className="font-pixel text-xs tracking-[0.22em] text-purple-300">
+                  SPECIAL RANKED · 15s · LIVE AI
+                </div>
+                <h2 className="font-pixel text-base sm:text-lg font-bold tracking-wider text-[#FACC15]">
+                  SYNTHESIZING EVENT HORIZON ANOMALIES...
+                </h2>
+                <p className="text-xs sm:text-sm text-slate-300 font-sans">
+                  {language === 'th'
+                    ? 'กำลังสร้างชุดคำถามสดใหม่ 20 ข้อไม่ซ้ำจากทุกสเกลด้วย Gemini AI...'
+                    : 'Generating 20 zero-overlap live questions across all physical scales...'}
+                </p>
+              </div>
+
+              {ehGenerationError && (
+                <div className="w-full bg-rose-950/75 border border-rose-500/70 p-4 space-y-3">
+                  <div className="text-xs sm:text-sm text-rose-200">{ehGenerationError}</div>
+                  <div className="flex flex-wrap items-center justify-center gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => void startEventHorizonRun()}
+                      className="px-4 py-2 bg-[#FACC15] hover:bg-amber-300 text-slate-950 font-pixel text-xs font-bold cursor-pointer"
+                    >
+                      {language === 'th' ? 'ลองสังเคราะห์ใหม่' : 'RETRY'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEhGenerationError(null);
+                        setMode(lastStandardModeRef.current);
+                        setGameState('TITLE_MENU');
+                      }}
+                      className="px-4 py-2 bg-slate-900 hover:bg-slate-800 border border-slate-600 text-slate-200 font-pixel text-xs cursor-pointer"
+                    >
+                      {language === 'th' ? 'กลับหน้าหลัก' : 'BACK TO MENU'}
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
       )}
 
       {gameState === 'DIVING' && latestResult && diveDirection !== 'idle' && (
@@ -771,7 +1274,9 @@ export default function App() {
           endExponent={scaleExponent}
           isLastPrompt={
             (mode === 'classic' && promptIndex + 1 >= CLASSIC_COUNT) ||
-            (mode === 'endless' && coherence <= 0)
+            (mode === 'endless' && coherence <= 0) ||
+            (mode === 'event_horizon' &&
+              (coherence <= 0 || promptIndex + 1 >= promptQueue.length))
           }
           onComplete={handleShrinkComplete}
         />
@@ -783,10 +1288,16 @@ export default function App() {
           muted={muted}
           showTranslation={showTranslation}
           mode={mode}
-          timerSetting={timerSetting}
+          timerSetting={mode === 'event_horizon' ? EVENT_HORIZON_TIME_LIMIT_SEC : timerSetting}
           currentPrompt={currentPrompt}
           promptIndex={promptIndex}
-          totalPrompts={mode === 'classic' ? CLASSIC_COUNT : null}
+          totalPrompts={
+            mode === 'classic'
+              ? CLASSIC_COUNT
+              : mode === 'event_horizon'
+              ? promptQueue.length
+              : null
+          }
           scaleExponent={scaleExponent}
           coherence={coherence}
           timeLeft={timeLeft}
@@ -795,6 +1306,9 @@ export default function App() {
           shakeTrigger={shakeTrigger}
           quantumStreak={quantumStreak}
           isVerifying={isVerifyingAnswer}
+          ehRankStep={ehLiveStep}
+          ehRp={ehLiveRp}
+          ehRpFeedback={ehRpFeedback}
           onSubmitGuess={handleSubmitGuess}
           onPassPrompt={handlePassPrompt}
           onTogglePause={() => {
@@ -810,9 +1324,15 @@ export default function App() {
       {gameState === 'PAUSED' && (
         <PauseModal
           language={language}
+          mode={mode}
           onResume={() => setGameState('PLAYING')}
           onRestart={() => startNewRun()}
-          onMainMenu={() => setGameState('TITLE_MENU')}
+          onMainMenu={() => {
+            if (mode === 'event_horizon') {
+              setMode(lastStandardModeRef.current);
+            }
+            setGameState('TITLE_MENU');
+          }}
         />
       )}
 
@@ -820,18 +1340,30 @@ export default function App() {
         <GameOverModal
           language={language}
           mode={mode}
-          category={category}
+          category={mode === 'event_horizon' ? 'all' : category}
           results={results}
           scaleExponent={scaleExponent}
           totalPoints={totalPoints}
           isNewBest={isNewBest}
           xpSummary={lastXpSummary}
+          ehSummary={mode === 'event_horizon' ? lastEhSummary : null}
           isLoggedIn={Boolean(researcherProfile)}
           onPlayerLogin={() => void handlePlayerLogin()}
           onOpenResearcherCard={() => setResearcherCardOpen(true)}
           onOpenLeaderboard={() => setLeaderboardOpen(true)}
-          onPlayAgain={() => startNewRun()}
-          onMainMenu={() => setGameState('TITLE_MENU')}
+          onPlayAgain={() => {
+            if (mode === 'event_horizon') {
+              void startEventHorizonRun();
+            } else {
+              startNewRun();
+            }
+          }}
+          onMainMenu={() => {
+            if (mode === 'event_horizon') {
+              setMode(lastStandardModeRef.current);
+            }
+            setGameState('TITLE_MENU');
+          }}
         />
       )}
 
@@ -907,6 +1439,7 @@ export default function App() {
       {adminOpen && (
         <AdminModal
           language={language}
+          onResetMyEventHorizonCooldown={handleResetMyEventHorizonCooldown}
           onClose={() => setAdminOpen(false)}
         />
       )}

@@ -35,6 +35,7 @@ import { Language } from '../types/game';
 
 interface AdminModalProps {
   language: Language;
+  onResetMyEventHorizonCooldown?: () => Promise<void> | void;
   onClose: () => void;
 }
 
@@ -52,12 +53,18 @@ function formatDateTime(ms: number): string {
   }
 }
 
-export const AdminModal: React.FC<AdminModalProps> = ({ language, onClose }) => {
+export const AdminModal: React.FC<AdminModalProps> = ({
+  language,
+  onResetMyEventHorizonCooldown,
+  onClose,
+}) => {
   const th = language === 'th';
   const [authReady, setAuthReady] = useState(false);
   const [user, setUser] = useState<User | null>(auth.currentUser);
   const [authLoading, setAuthLoading] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
+  const [ehResetBusy, setEhResetBusy] = useState(false);
+  const [ehResetDone, setEhResetDone] = useState(false);
 
   const [activeTab, setActiveTab] = useState<'donations' | 'feedback' | 'users'>('donations');
   const [donations, setDonations] = useState<DonationRecordDoc[]>([]);
@@ -167,6 +174,22 @@ export const AdminModal: React.FC<AdminModalProps> = ({ language, onClose }) => 
       setFeedbacks((prev) => prev.filter((f) => f.id !== id));
     } catch (err) {
       setDataError(err instanceof Error ? err.message : 'Failed to delete feedback');
+    }
+  };
+
+  const handleResetEhCooldown = async () => {
+    if (!onResetMyEventHorizonCooldown || ehResetBusy) return;
+    setEhResetBusy(true);
+    setEhResetDone(false);
+    setDataError(null);
+    try {
+      await onResetMyEventHorizonCooldown();
+      setEhResetDone(true);
+      window.setTimeout(() => setEhResetDone(false), 3500);
+    } catch (err) {
+      setDataError(err instanceof Error ? err.message : 'Failed to reset Event Horizon cooldown');
+    } finally {
+      setEhResetBusy(false);
     }
   };
 
@@ -338,6 +361,39 @@ export const AdminModal: React.FC<AdminModalProps> = ({ language, onClose }) => 
                 </div>
               </div>
             </div>
+
+            {/* Admin Event Horizon Testing Controls */}
+            {onResetMyEventHorizonCooldown && (
+              <div className="flex flex-wrap items-center justify-between gap-3 bg-[#10071D]/90 border border-[#FACC15]/55 px-4 py-3">
+                <div className="min-w-0">
+                  <div className="font-pixel text-xs font-bold text-[#FACC15]">
+                    {th ? 'เครื่องมือทดสอบโหมด EVENT HORIZON' : 'EVENT HORIZON TESTING TOOL'}
+                  </div>
+                  <div className="text-xs text-slate-300 mt-0.5">
+                    {th
+                      ? 'รีเซตเวลารอ Cooldown 12 ชั่วโมงของบัญชีแอดมินเพื่อทดสอบโหมด Special Ranked ได้ทันที'
+                      : 'Clear your 12-hour Event Horizon cooldown in localStorage & Firestore for immediate testing.'}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  disabled={ehResetBusy}
+                  onClick={() => void handleResetEhCooldown()}
+                  className="inline-flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-amber-400 to-yellow-300 hover:from-amber-300 hover:to-yellow-200 disabled:opacity-60 border border-amber-200 text-slate-950 font-pixel text-[11px] font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${ehResetBusy ? 'animate-spin' : ''}`} />
+                  <span>
+                    {ehResetDone
+                      ? th
+                        ? 'รีเซต Cooldown สำเร็จ ✓'
+                        : 'COOLDOWN RESET ✓'
+                      : th
+                      ? 'รีเซต Cooldown โหมด Event Horizon ของฉัน'
+                      : 'RESET MY EVENT HORIZON COOLDOWN'}
+                  </span>
+                </button>
+              </div>
+            )}
 
             {dataError && (
               <div className="px-3 py-2 bg-rose-950/40 border border-rose-500/40 text-xs text-rose-200 font-mono-num">

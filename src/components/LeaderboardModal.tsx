@@ -8,6 +8,7 @@ import {
   Medal,
   RefreshCw,
   ShieldAlert,
+  Sparkles,
   Trophy,
   X,
 } from 'lucide-react';
@@ -27,7 +28,9 @@ import {
   PromptCategory,
   ResearcherProfile,
 } from '../types/game';
+import { getEventHorizonRankSnapshot } from '../utils/eventHorizonRank';
 import { getTitleMeta } from '../utils/researcherProfile';
+import { EventHorizonBadge } from './EventHorizonBadge';
 import { PixelFrame } from './PixelFrame';
 
 interface LeaderboardModalProps {
@@ -115,20 +118,23 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
     indexUrl: string | null;
   } | null>(null);
 
+  const activeCategoryQuery: PromptCategory =
+    selectedMode === 'event_horizon' ? 'all' : selectedCategory;
+
   const loadLeaderboard = useCallback(async () => {
     setLoading(true);
     setErrorState(null);
     setMyExternalEntry(null);
 
     try {
-      const top50 = await fetchLeaderboardTop50(selectedMode, selectedCategory);
+      const top50 = await fetchLeaderboardTop50(selectedMode, activeCategoryQuery);
       setEntries(top50);
 
       // If logged-in non-admin player isn't in Top 50, check their personal best with 1 single-doc read
       if (currentUid && !isAdmin) {
         const alreadyInTop50 = top50.some((e) => e.uid === currentUid);
         if (!alreadyInTop50) {
-          const own = await fetchMyLeaderboardEntry(currentUid, selectedMode, selectedCategory);
+          const own = await fetchMyLeaderboardEntry(currentUid, selectedMode, activeCategoryQuery);
           setMyExternalEntry(own);
         }
       }
@@ -142,7 +148,7 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
     } finally {
       setLoading(false);
     }
-  }, [selectedMode, selectedCategory, currentUid, isAdmin]);
+  }, [selectedMode, activeCategoryQuery, currentUid, isAdmin]);
 
   useEffect(() => {
     void loadLeaderboard();
@@ -239,16 +245,30 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
           {th ? titleMeta.titleTh : titleMeta.titleEn}
         </div>
 
-        {/* Score & Smallest Scale */}
-        <div className="w-full mt-2.5 pt-2 border-t border-slate-700/70 space-y-0.5">
-          <div className="font-mono-num tabular-nums text-base sm:text-lg font-bold text-white leading-tight">
-            {entry.bestScore.toLocaleString()}{' '}
-            <span className="text-[11px] font-normal text-slate-400">pts</span>
+        {/* Score & Smallest Scale OR Event Horizon Rank + RP */}
+        {selectedMode === 'event_horizon' ? (
+          (() => {
+            const snap = getEventHorizonRankSnapshot(entry.ehRankStep ?? 0, entry.ehRp ?? 0);
+            return (
+              <div className="w-full mt-2.5 pt-2 border-t border-amber-500/30 flex flex-col items-center gap-1">
+                <EventHorizonBadge rankStep={snap.rankStep} rp={snap.rp} size="sm" />
+                <div className="font-mono-num text-[11px] text-amber-200 font-bold">
+                  {snap.rp} / {snap.maxRp} RP
+                </div>
+              </div>
+            );
+          })()
+        ) : (
+          <div className="w-full mt-2.5 pt-2 border-t border-slate-700/70 space-y-0.5">
+            <div className="font-mono-num tabular-nums text-base sm:text-lg font-bold text-white leading-tight">
+              {entry.bestScore.toLocaleString()}{' '}
+              <span className="text-[11px] font-normal text-slate-400">pts</span>
+            </div>
+            <div className="font-mono-num text-[11px] text-[#38BDF8] truncate">
+              {entry.bestScaleLabel}
+            </div>
           </div>
-          <div className="font-mono-num text-[11px] text-[#38BDF8] truncate">
-            {entry.bestScaleLabel}
-          </div>
-        </div>
+        )}
       </div>
     );
   };
@@ -270,8 +290,10 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
                 {th ? 'อันดับโลก (GLOBAL TOP 50)' : 'GLOBAL LEADERBOARD (TOP 50)'}
               </h3>
               <div className="flex flex-wrap items-center gap-x-2 text-xs text-slate-400 mt-0.5">
-                <span className="text-[#38BDF8] font-medium">
-                  {selectedMode === 'classic'
+                <span className={selectedMode === 'event_horizon' ? 'text-[#FACC15] font-medium' : 'text-[#38BDF8] font-medium'}>
+                  {selectedMode === 'event_horizon'
+                    ? 'EVENT HORIZON RANKED'
+                    : selectedMode === 'classic'
                     ? th
                       ? 'CLASSIC (7 ข้อ)'
                       : 'CLASSIC (7 Prompts)'
@@ -279,7 +301,11 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
                 </span>
                 <span aria-hidden="true">·</span>
                 <span className="text-slate-200 truncate">
-                  {selectedCategory === 'all'
+                  {selectedMode === 'event_horizon'
+                    ? th
+                      ? 'เรียงตาม Rank / ★ / RP สูงสุด'
+                      : 'Sorted by Rank · Stars · RP'
+                    : selectedCategory === 'all'
                     ? th
                       ? 'รวมทุกหมวด (All Depths)'
                       : 'All Depths'
@@ -316,7 +342,7 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
         {/* Mode & Category Filter Bar */}
         <div className="px-4 sm:px-6 py-3.5 border-b border-slate-800/90 bg-[#081326] space-y-3 shrink-0">
           {/* Mode Toggle */}
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
             <button
               type="button"
               onClick={() => setSelectedMode('classic')}
@@ -350,36 +376,55 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
               />
               <span>QUANTUM FOAM (∞)</span>
             </button>
+
+            <button
+              type="button"
+              onClick={() => setSelectedMode('event_horizon')}
+              className={`inline-flex items-center justify-center gap-2 py-2.5 px-3 border-2 text-xs font-pixel font-bold tracking-wide transition-colors whitespace-nowrap cursor-pointer ${
+                selectedMode === 'event_horizon'
+                  ? 'bg-gradient-to-r from-amber-500/20 via-purple-600/20 to-rose-600/20 border-[#FACC15] text-[#FEF08A] shadow-[0_0_16px_rgba(250,204,21,0.28)]'
+                  : 'bg-[#0A172D] border-slate-700 text-slate-400 hover:text-amber-200 hover:border-amber-500/60'
+              }`}
+            >
+              <Sparkles
+                className={`w-4 h-4 shrink-0 ${
+                  selectedMode === 'event_horizon' ? 'text-[#FACC15]' : 'text-slate-500'
+                }`}
+              />
+              <span>EVENT HORIZON RANKED</span>
+            </button>
           </div>
 
-          {/* Category Filter Strip */}
-          <div className="flex flex-wrap gap-1.5 max-h-[84px] overflow-y-auto pr-1">
-            {CATEGORIES.map((cat) => {
-              const active = selectedCategory === cat.id;
-              const label =
-                cat.id === 'all'
-                  ? th
-                    ? 'รวมทุกหมวด (All Depths)'
-                    : 'All Depths'
-                  : th
-                  ? cat.labelTh
-                  : cat.labelEn;
-              return (
-                <button
-                  key={cat.id}
-                  type="button"
-                  onClick={() => setSelectedCategory(cat.id)}
-                  className={`px-2.5 py-1 border text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                    active
-                      ? 'bg-[#38BDF8] border-[#38BDF8] text-slate-950 font-bold'
-                      : 'bg-[#0A172D] border-slate-700/90 text-slate-300 hover:border-cyan-400/60 hover:text-white'
-                  }`}
-                >
-                  {label}
-                </button>
-              );
-            })}
-          </div>
+          {/* Category Filter Strip (Classic & Foam only; Event Horizon locks all scales) */}
+          {selectedMode !== 'event_horizon' && (
+            <div className="flex flex-wrap gap-1.5 max-h-[84px] overflow-y-auto pr-1">
+              {CATEGORIES.map((cat) => {
+                const active = selectedCategory === cat.id;
+                const label =
+                  cat.id === 'all'
+                    ? th
+                      ? 'รวมทุกหมวด (All Depths)'
+                      : 'All Depths'
+                    : th
+                    ? cat.labelTh
+                    : cat.labelEn;
+                return (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    onClick={() => setSelectedCategory(cat.id)}
+                    className={`px-2.5 py-1 border text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                      active
+                        ? 'bg-[#38BDF8] border-[#38BDF8] text-slate-950 font-bold'
+                        : 'bg-[#0A172D] border-slate-700/90 text-slate-300 hover:border-cyan-400/60 hover:text-white'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
 
         {/* Main Scrollable Leaderboard Body */}
@@ -481,7 +526,15 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
                 <section aria-label={th ? 'อันดับ 4 ถึง 50' : 'Ranks 4 to 50'} className="space-y-2">
                   <div className="flex items-center justify-between px-3 text-[11px] text-slate-400 font-pixel">
                     <span>{th ? 'อันดับ 4 – 50' : 'RANKS #4 – #50'}</span>
-                    <span>{th ? 'คะแนน / สเกลเล็กสุด' : 'SCORE / SMALLEST SCALE'}</span>
+                    <span>
+                      {selectedMode === 'event_horizon'
+                        ? th
+                          ? 'ยศ / ดาว ★ / แต้ม RP'
+                          : 'RANK / STARS / RP'
+                        : th
+                        ? 'คะแนน / สเกลเล็กสุด'
+                        : 'SCORE / SMALLEST SCALE'}
+                    </span>
                   </div>
 
                   <div className="max-h-[420px] overflow-y-auto pr-1 space-y-1.5 border border-slate-800/80 bg-[#050C1B]/65 p-2">
@@ -489,6 +542,10 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
                       const rankNum = idx + 4;
                       const isSelf = Boolean(currentUid && entry.uid === currentUid);
                       const titleMeta = getTitleMeta(entry.equippedTitle);
+                      const ehSnap =
+                        selectedMode === 'event_horizon'
+                          ? getEventHorizonRankSnapshot(entry.ehRankStep ?? 0, entry.ehRp ?? 0)
+                          : null;
 
                       return (
                         <div
@@ -515,7 +572,15 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
                             />
 
                             <div className="min-w-0">
-                              <div className="flex items-center gap-1.5 min-w-0">
+                              <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                                {ehSnap && (
+                                  <EventHorizonBadge
+                                    rankStep={ehSnap.rankStep}
+                                    rp={ehSnap.rp}
+                                    size="xs"
+                                    showText={false}
+                                  />
+                                )}
                                 <span className="text-xs sm:text-sm font-bold text-white truncate">
                                   {entry.displayName}
                                 </span>
@@ -543,13 +608,30 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
                           </div>
 
                           <div className="text-right shrink-0">
-                            <div className="font-mono-num tabular-nums text-xs sm:text-sm font-bold text-white">
-                              {entry.bestScore.toLocaleString()}{' '}
-                              <span className="text-[10px] font-normal text-slate-400">pts</span>
-                            </div>
-                            <div className="font-mono-num text-[11px] text-[#38BDF8] whitespace-nowrap">
-                              {entry.bestScaleLabel}
-                            </div>
+                            {ehSnap ? (
+                              <>
+                                <div className="flex justify-end">
+                                  <EventHorizonBadge
+                                    rankStep={ehSnap.rankStep}
+                                    rp={ehSnap.rp}
+                                    size="xs"
+                                  />
+                                </div>
+                                <div className="font-mono-num text-[11px] text-amber-200 whitespace-nowrap mt-0.5">
+                                  {ehSnap.rp} / {ehSnap.maxRp} RP
+                                </div>
+                              </>
+                            ) : (
+                              <>
+                                <div className="font-mono-num tabular-nums text-xs sm:text-sm font-bold text-white">
+                                  {entry.bestScore.toLocaleString()}{' '}
+                                  <span className="text-[10px] font-normal text-slate-400">pts</span>
+                                </div>
+                                <div className="font-mono-num text-[11px] text-[#38BDF8] whitespace-nowrap">
+                                  {entry.bestScaleLabel}
+                                </div>
+                              </>
+                            )}
                           </div>
                         </div>
                       );
@@ -627,13 +709,32 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
                 </div>
               </div>
               <div className="text-right shrink-0 ml-auto">
-                <div className="font-mono-num tabular-nums text-sm font-bold text-white">
-                  {myTop50Entry.bestScore.toLocaleString()}{' '}
-                  <span className="text-[11px] font-normal text-slate-400">pts</span>
-                </div>
-                <div className="font-mono-num text-[11px] text-[#38BDF8]">
-                  {myTop50Entry.bestScaleLabel}
-                </div>
+                {selectedMode === 'event_horizon' ? (
+                  (() => {
+                    const snap = getEventHorizonRankSnapshot(
+                      myTop50Entry.ehRankStep ?? 0,
+                      myTop50Entry.ehRp ?? 0
+                    );
+                    return (
+                      <>
+                        <EventHorizonBadge rankStep={snap.rankStep} rp={snap.rp} size="xs" />
+                        <div className="font-mono-num text-[11px] text-amber-200 mt-0.5">
+                          {snap.rp} / {snap.maxRp} RP
+                        </div>
+                      </>
+                    );
+                  })()
+                ) : (
+                  <>
+                    <div className="font-mono-num tabular-nums text-sm font-bold text-white">
+                      {myTop50Entry.bestScore.toLocaleString()}{' '}
+                      <span className="text-[11px] font-normal text-slate-400">pts</span>
+                    </div>
+                    <div className="font-mono-num text-[11px] text-[#38BDF8]">
+                      {myTop50Entry.bestScaleLabel}
+                    </div>
+                  </>
+                )}
               </div>
             </div>
           ) : (
@@ -670,13 +771,32 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
               </div>
               {myExternalEntry && (
                 <div className="text-right shrink-0 ml-auto">
-                  <div className="font-mono-num tabular-nums text-sm font-bold text-white">
-                    {myExternalEntry.bestScore.toLocaleString()}{' '}
-                    <span className="text-[11px] font-normal text-slate-400">pts</span>
-                  </div>
-                  <div className="font-mono-num text-[11px] text-[#38BDF8]">
-                    {myExternalEntry.bestScaleLabel}
-                  </div>
+                  {selectedMode === 'event_horizon' ? (
+                    (() => {
+                      const snap = getEventHorizonRankSnapshot(
+                        myExternalEntry.ehRankStep ?? 0,
+                        myExternalEntry.ehRp ?? 0
+                      );
+                      return (
+                        <>
+                          <EventHorizonBadge rankStep={snap.rankStep} rp={snap.rp} size="xs" />
+                          <div className="font-mono-num text-[11px] text-amber-200 mt-0.5">
+                            {snap.rp} / {snap.maxRp} RP
+                          </div>
+                        </>
+                      );
+                    })()
+                  ) : (
+                    <>
+                      <div className="font-mono-num tabular-nums text-sm font-bold text-white">
+                        {myExternalEntry.bestScore.toLocaleString()}{' '}
+                        <span className="text-[11px] font-normal text-slate-400">pts</span>
+                      </div>
+                      <div className="font-mono-num text-[11px] text-[#38BDF8]">
+                        {myExternalEntry.bestScaleLabel}
+                      </div>
+                    </>
+                  )}
                 </div>
               )}
             </div>

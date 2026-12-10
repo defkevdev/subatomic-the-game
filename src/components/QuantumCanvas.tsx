@@ -572,27 +572,31 @@ export const QuantumCanvas: React.FC<QuantumCanvasProps> = React.memo(
           }
         }
 
-        // 6. Right-Edge Friendly Metric Scale Ruler: 1 km -> 1 m -> 1 cm -> 1 mm -> 1 µm -> 1 nm
+        // 6. Right-Edge Friendly Metric Scale Ruler: 1 km -> 1 m -> 1 cm -> 1 mm -> 1 µm -> 1 nm (Enhanced & Prominent)
         if (width > 560 && !hideRulerRef.current) {
-          const rulerX = width - 34;
-          const rulerTop = inTitle ? Math.round(height * 0.46) : Math.round(height * 0.16);
-          const rulerBottom = Math.round(height * 0.88);
+          const rulerX = width - 72;
+          const rulerTop = inTitle ? Math.round(height * 0.44) : Math.round(height * 0.14);
+          const rulerBottom = Math.round(height * 0.90);
           const rulerH = rulerBottom - rulerTop;
 
           ctx.save();
-          ctx.fillStyle = 'rgba(148, 163, 184, 0.28)';
-          ctx.fillRect(rulerX, rulerTop, 2, rulerH);
+          // Thicker vertical axis line with glow
+          ctx.shadowColor = 'rgba(56, 189, 248, 0.55)';
+          ctx.shadowBlur = 10;
+          ctx.fillStyle = 'rgba(56, 189, 248, 0.38)';
+          ctx.fillRect(rulerX, rulerTop, 4, rulerH);
 
-          ctx.font = '700 9px "Silkscreen", "JetBrains Mono", monospace';
+          ctx.font = '700 13px "Silkscreen", "JetBrains Mono", monospace';
           ctx.textAlign = 'right';
 
           const maxRulerExp = inTitle ? 14 : Math.max(14, Math.ceil((currentExp + 1) / 2) * 2);
 
-          // Minor tick marks along ruler
+          // Minor tick marks along ruler (larger & clearer)
+          ctx.shadowBlur = 0;
           for (let ord = 0; ord <= maxRulerExp; ord++) {
             const ty = snap(rulerTop + (rulerH * ord) / maxRulerExp, 2);
-            ctx.fillStyle = 'rgba(148, 163, 184, 0.25)';
-            ctx.fillRect(rulerX - 5, ty, 5, 2);
+            ctx.fillStyle = 'rgba(148, 163, 184, 0.45)';
+            ctx.fillRect(rulerX - 10, ty, 10, 2);
           }
 
           // Major named metric milestones (1 km -> 1 m -> 1 cm -> 1 mm -> 1 µm -> 1 nm)
@@ -605,32 +609,56 @@ export const QuantumCanvas: React.FC<QuantumCanvasProps> = React.memo(
           for (const m of milestones) {
             if (m.orders > maxRulerExp) continue;
             const ty = snap(rulerTop + (rulerH * m.orders) / maxRulerExp, 2);
+            
+            // Major tick mark
             ctx.fillStyle = isRainbow
-              ? `hsla(${(rainbowHue + m.orders * 25) % 360}, 90%, 65%, 0.65)`
+              ? `hsla(${(rainbowHue + m.orders * 25) % 360}, 95%, 70%, 0.85)`
               : isCustomAmbience
-              ? `rgba(${tr}, ${tg}, ${tb}, 0.55)`
-              : 'rgba(56, 189, 248, 0.5)';
-            ctx.fillRect(rulerX - 10, ty, 10, 2);
+              ? `rgba(${tr}, ${tg}, ${tb}, 0.8)`
+              : 'rgba(56, 189, 248, 0.85)';
+            ctx.fillRect(rulerX - 20, ty - 1, 20, 3);
 
-            if (ty - lastLabelY >= 14) {
+            if (ty - lastLabelY >= 22) {
+              // High contrast text with strong shadow / glow for dark background visibility
+              ctx.shadowColor = 'rgba(0, 0, 0, 0.95)';
+              ctx.shadowBlur = 8;
+              ctx.shadowOffsetX = 2;
+              ctx.shadowOffsetY = 2;
+
               ctx.fillStyle =
-                m.orders >= 12 ? 'rgba(250, 204, 21, 0.78)' : 'rgba(148, 163, 184, 0.7)';
-              ctx.fillText(m.label, rulerX - 14, ty + 3);
+                m.orders >= 12 ? '#FDE047' : m.orders >= 9 ? '#C084FC' : '#E0F2FE';
+              ctx.fillText(m.label, rulerX - 26, ty + 5);
               lastLabelY = ty;
             }
           }
 
-          // Active scale marker on ruler
+          // Highly prominent active scale marker on ruler (glowing highlight badge/pill with arrow)
           const activePct = inTitle ? 0 : Math.min(1, Math.max(0, currentExp / maxRulerExp));
           const activeY = snap(rulerTop + rulerH * activePct, 2);
-          ctx.fillStyle = inTitle
+          
+          const activeColor = inTitle
             ? '#38BDF8'
             : isRainbow
-            ? `hsl(${rainbowHue}, 95%, 64%)`
+            ? `hsl(${rainbowHue}, 95%, 68%)`
             : isCustomAmbience
             ? theme.primary
             : accentColorRef.current;
-          ctx.fillRect(rulerX - 12, activeY - 2, 14, 4);
+
+          // Outer glowing backdrop box for active marker
+          ctx.shadowColor = activeColor;
+          ctx.shadowBlur = 16;
+          ctx.fillStyle = activeColor;
+          ctx.fillRect(rulerX - 24, activeY - 6, 32, 12);
+
+          // Inner bright core pill
+          ctx.shadowBlur = 4;
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(rulerX - 20, activeY - 3, 24, 6);
+
+          // Pointer arrow tip pointing to exact ruler level
+          ctx.fillStyle = '#0F172A';
+          ctx.fillRect(rulerX - 16, activeY - 1, 16, 2);
+
           ctx.restore();
         }
 

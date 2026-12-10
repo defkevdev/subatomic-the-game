@@ -25,13 +25,14 @@ export type PromptCategory =
   | 'poker'
   | 'gambling';
 
-export type GameMode = 'classic' | 'endless';
+export type GameMode = 'classic' | 'endless' | 'event_horizon';
 export type TimerSetting = 30 | 45 | 0; // 0 = relaxed (untimed)
 export type Language = 'th' | 'en';
 export type DiveDirection = 'idle' | 'down' | 'recoil_up';
 
 export type GameState =
   | 'TITLE_MENU'
+  | 'EVENT_HORIZON_LOADING'
   | 'PLAYING'
   | 'DIVING'
   | 'SHRINKING'
@@ -39,6 +40,21 @@ export type GameState =
   | 'GAME_OVER';
 
 export type MetricScaleTag = 'km' | 'm' | 'cm' | 'mm' | 'µm' | 'nm' | 'subatomic';
+
+export type EventHorizonRankTier =
+  | 'quark'
+  | 'lepton'
+  | 'hadron'
+  | 'boson'
+  | 'neutron_star'
+  | 'singularity';
+
+export interface EventHorizonRankProgress {
+  rankStep: number; // 0..17 for standard tiers (6 tiers * 3 phases), >= 18 for Singularity Stars
+  rp: number;
+  lastPlayedAtMs: number;
+  runs: number;
+}
 
 export interface AnswerEntry {
   label: string;
@@ -69,6 +85,13 @@ export interface RoundResult {
   wrongAttempts: string[];
   streakCount?: number;
   streakMultiplier?: number;
+  /** Event Horizon Ranked metadata */
+  rpDelta?: number;
+  speedMultiplier?: number;
+  speedLabel?: string;
+  answerElapsedSec?: number;
+  aiReasonEn?: string;
+  aiReasonTh?: string;
 }
 
 export interface QuantumRunRecord {
@@ -82,6 +105,9 @@ export interface QuantumRunRecord {
   promptsCount: number;
   planckHits: number;
   overallTier: RarityTier;
+  ehNetRp?: number;
+  ehCorrectCount?: number;
+  ehAvgSpeedSec?: number;
 }
 
 export interface QuantumStats {
@@ -166,5 +192,16 @@ export interface ResearcherProfile {
   categoryStats: Partial<Record<PromptCategory, CategoryMastery>>;
   rarestAnswers: RarestDiscoveryEntry[];
   recentRuns: QuantumRunRecord[];
+  /** Event Horizon Ranked progression */
+  ehRankStep?: number;
+  ehRp?: number;
+  ehLastPlayedAtMs?: number;
+  ehRuns?: number;
+  ehPeakRankStep?: number;
+  ehBestCorrect?: number;
+  ehTotalAnswers?: number;
+  ehTotalCorrect?: number;
+  ehTotalDurationSec?: number;
 }
+
 
