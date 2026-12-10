@@ -1,0 +1,93 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Shared Hardened Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn()
+        && request.auth.token.email == 'paekevinlee@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+
+    // 3. Entity Validators
+    function isValidFeedback(data) {
+      return data.keys().hasAll(['kind', 'senderName', 'message', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['kind', 'senderName', 'message', 'status', 'createdAt', 'updatedAt'])
+        && data.kind is string && data.kind in ['suggestion', 'bug']
+        && data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 60
+        && data.message is string && data.message.size() >= 2 && data.message.size() <= 1000
+        && data.status is string && data.status in ['open', 'resolved']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDonation(data) {
+      return data.keys().hasAll(['donorName', 'amountThb', 'transferRef', 'note', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['donorName', 'amountThb', 'transferRef', 'note', 'status', 'createdAt', 'updatedAt'])
+        && data.donorName is string && data.donorName.size() >= 1 && data.donorName.size() <= 60
+        && (data.amountThb is int || data.amountThb is float) && data.amountThb > 0 && data.amountThb <= 1000000
+        && data.transferRef is string && data.transferRef.size() <= 60
+        && data.note is string && data.note.size() <= 400
+        && data.status is string && data.status in ['pending', 'verified', 'rejected']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // 4. Feedback & Bug Reports Collection
+    match /feedback_reports/{reportId} {
+      allow get: if isAdmin() && isValidId(reportId);
+      allow list: if isAdmin();
+      allow create: if isValidId(reportId)
+        && isValidFeedback(incoming())
+        && incoming().status == 'open'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(reportId)
+        && isValidFeedback(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(reportId);
+    }
+
+    // 5. Support Donations Collection
+    match /donations/{donationId} {
+      allow get: if isAdmin() && isValidId(donationId);
+      allow list: if isAdmin();
+      allow create: if isValidId(donationId)
+        && isValidDonation(incoming())
+        && incoming().status == 'pending'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(donationId)
+        && isValidDonation(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(donationId);
+    }
+  }
+}

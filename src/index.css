@@ -1,0 +1,102 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --font-pixel: 'Silkscreen', 'Noto Sans Thai', monospace;
+    --font-display: 'Silkscreen', 'Noto Sans Thai', monospace;
+    --font-sans: 'Plus Jakarta Sans', 'Noto Sans Thai', system-ui, -apple-system, sans-serif;
+    --font-mono: 'JetBrains Mono', 'Noto Sans Thai', ui-monospace, SFMono-Regular, monospace;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+    font-family: var(--font-sans);
+    image-rendering: pixelated;
+  }
+}
+
+.font-pixel {
+  font-family: var(--font-pixel);
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-mono-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Chromatic retro pixel title shadow matching 8-bit Krillion look */
+.pixel-title-shadow {
+  text-shadow:
+    3px 3px 0 #ff3b7f,
+    -2px -2px 0 #38bdf8,
+    0 0 18px rgba(56, 189, 248, 0.35);
+}
+
+/* Subtle non-intrusive CRT horizontal scanlines across viewport */
+.crt-scanlines {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    rgba(2, 6, 23, 0.14) 0px,
+    rgba(2, 6, 23, 0.14) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+}
+
+/* Crisp pixel-box panel border & hard offset shadow */
+.pixel-panel {
+  border-radius: 0;
+  border-width: 2px;
+  box-shadow: 4px 4px 0 rgba(2, 6, 23, 0.85);
+}
+
+.pixel-cta-glow {
+  border-radius: 0;
+  border-width: 2px;
+  box-shadow:
+    0 0 20px rgba(56, 189, 248, 0.28),
+    4px 4px 0 rgba(2, 6, 23, 0.9);
+}
+
+.pixel-streak-glow {
+  border-radius: 0;
+  border-width: 2px;
+  box-shadow:
+    0 0 28px rgba(168, 85, 247, 0.52),
+    0 0 14px rgba(250, 204, 21, 0.45),
+    4px 4px 0 rgba(2, 6, 23, 0.92);
+}
+
+@keyframes input-shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-8px); }
+  40% { transform: translateX(8px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(4px); }
+}
+
+.animate-input-shake {
+  animation: input-shake 220ms steps(4, end) both;
+}
+
+@keyframes pixel-float {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-4px); }
+}
+
+.animate-pixel-float {
+  animation: pixel-float 2.2s steps(4, end) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-input-shake,
+  .animate-pixel-float {
+    animation: none !important;
+  }
+}

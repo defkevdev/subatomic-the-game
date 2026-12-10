@@ -1,0 +1,6 @@
+{
+  "name": "Krillion Unlimited",
+  "description": "An unlimited deep-sea rarity trivia game. Think of obscure correct answers to sink deeper into the ocean trench.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

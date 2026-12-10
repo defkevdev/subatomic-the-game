@@ -1,0 +1,508 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import { onAuthStateChanged, User } from 'firebase/auth';
+import {
+  Check,
+  LogIn,
+  LogOut,
+  RefreshCw,
+  ShieldCheck,
+  Trash2,
+  X,
+} from 'lucide-react';
+import {
+  ADMIN_EMAIL,
+  auth,
+  isVerifiedAdminUser,
+  signInAdminWithGoogle,
+  signOutAdmin,
+} from '../firebase';
+import {
+  deleteDonationRecord,
+  deleteFeedbackReport,
+  DonationRecordDoc,
+  DonationStatus,
+  FeedbackReportDoc,
+  FeedbackStatus,
+  fetchAdminDonations,
+  fetchAdminFeedbackReports,
+  updateDonationStatus,
+  updateFeedbackStatus,
+} from '../services/supportService';
+import { Language } from '../types/game';
+
+interface AdminModalProps {
+  language: Language;
+  onClose: () => void;
+}
+
+function formatDateTime(ms: number): string {
+  try {
+    return new Date(ms).toLocaleString('th-TH', {
+      day: '2-digit',
+      month: 'short',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+  } catch {
+    return '-';
+  }
+}
+
+export const AdminModal: React.FC<AdminModalProps> = ({ language, onClose }) => {
+  const th = language === 'th';
+  const [authReady, setAuthReady] = useState(false);
+  const [user, setUser] = useState<User | null>(auth.currentUser);
+  const [authLoading, setAuthLoading] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
+
+  const [activeTab, setActiveTab] = useState<'donations' | 'feedback'>('donations');
+  const [donations, setDonations] = useState<DonationRecordDoc[]>([]);
+  const [feedbacks, setFeedbacks] = useState<FeedbackReportDoc[]>([]);
+  const [loadingData, setLoadingData] = useState(false);
+  const [dataError, setDataError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const unsub = onAuthStateChanged(auth, (u) => {
+      setUser(u);
+      setAuthReady(true);
+    });
+    return unsub;
+  }, []);
+
+  const isAdmin = isVerifiedAdminUser(user);
+
+  const loadDashboardData = useCallback(async () => {
+    if (!authReady || !isAdmin) return;
+    setLoadingData(true);
+    setDataError(null);
+    try {
+      const [donList, fbList] = await Promise.all([
+        fetchAdminDonations(100),
+        fetchAdminFeedbackReports(100),
+      ]);
+      setDonations(donList);
+      setFeedbacks(fbList);
+    } catch (err) {
+      setDataError(err instanceof Error ? err.message : 'Failed to load admin records.');
+    } finally {
+      setLoadingData(false);
+    }
+  }, [authReady, isAdmin]);
+
+  useEffect(() => {
+    if (authReady && isAdmin) {
+      void loadDashboardData();
+    }
+  }, [authReady, isAdmin, loadDashboardData]);
+
+  const handleGoogleSignIn = async () => {
+    setAuthLoading(true);
+    setAuthError(null);
+    try {
+      await signInAdminWithGoogle();
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Sign-in failed';
+      if (!msg.includes('popup-closed-by-user')) {
+        setAuthError(msg);
+      }
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
+  const handleSignOut = async () => {
+    setAuthLoading(true);
+    try {
+      await signOutAdmin();
+      setDonations([]);
+      setFeedbacks([]);
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
+  const handleDonationStatus = async (id: string, status: DonationStatus) => {
+    try {
+      await updateDonationStatus(id, status);
+      setDonations((prev) => prev.map((d) => (d.id === id ? { ...d, status } : d)));
+    } catch (err) {
+      setDataError(err instanceof Error ? err.message : 'Failed to update status');
+    }
+  };
+
+  const handleDeleteDonation = async (id: string) => {
+    try {
+      await deleteDonationRecord(id);
+      setDonations((prev) => prev.filter((d) => d.id !== id));
+    } catch (err) {
+      setDataError(err instanceof Error ? err.message : 'Failed to delete donation');
+    }
+  };
+
+  const handleFeedbackStatus = async (id: string, status: FeedbackStatus) => {
+    try {
+      await updateFeedbackStatus(id, status);
+      setFeedbacks((prev) => prev.map((f) => (f.id === id ? { ...f, status } : f)));
+    } catch (err) {
+      setDataError(err instanceof Error ? err.message : 'Failed to update feedback');
+    }
+  };
+
+  const handleDeleteFeedback = async (id: string) => {
+    try {
+      await deleteFeedbackReport(id);
+      setFeedbacks((prev) => prev.filter((f) => f.id !== id));
+    } catch (err) {
+      setDataError(err instanceof Error ? err.message : 'Failed to delete feedback');
+    }
+  };
+
+  const verifiedTotalThb = donations
+    .filter((d) => d.status === 'verified')
+    .reduce((sum, d) => sum + d.amountThb, 0);
+  const pendingTotalThb = donations
+    .filter((d) => d.status === 'pending')
+    .reduce((sum, d) => sum + d.amountThb, 0);
+  const verifiedDonorsCount = donations.filter((d) => d.status === 'verified').length;
+  const openBugsCount = feedbacks.filter((f) => f.kind === 'bug' && f.status === 'open').length;
+
+  return (
+    <div className="fixed inset-0 z-40 flex items-center justify-center bg-slate-950/88 backdrop-blur-xs px-4 py-6">
+      <div className="w-full max-w-3xl bg-[#071122]/98 border-2 border-[#38BDF8]/70 pixel-cta-glow p-5 sm:p-7 space-y-5 max-h-[90dvh] flex flex-col font-sans">
+        {/* Header */}
+        <div className="flex items-center justify-between gap-3 pb-3 border-b border-slate-800">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <ShieldCheck className="w-5 h-5 text-[#38BDF8] shrink-0" />
+            <div className="min-w-0">
+              <h3 className="font-pixel text-base sm:text-lg font-bold text-white truncate">
+                {th ? 'ระบบหลังบ้านแอดมิน' : 'ADMIN DASHBOARD'}
+              </h3>
+              <p className="text-[11px] text-slate-400 font-mono-num truncate">
+                {user?.email
+                  ? `${user.email}${isAdmin ? ' · Verified Admin' : ' · Unauthorized'}`
+                  : `SCB : 4058454859 · ${ADMIN_EMAIL}`}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            {isAdmin && (
+              <button
+                type="button"
+                onClick={() => void loadDashboardData()}
+                disabled={loadingData}
+                title={th ? 'รีเฟรชข้อมูล' : 'Refresh'}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#0B172B] hover:bg-[#132242] border border-slate-600 text-xs font-medium text-slate-200 transition-colors cursor-pointer disabled:opacity-50"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${loadingData ? 'animate-spin' : ''}`} />
+                <span className="hidden sm:inline">{th ? 'รีเฟรช' : 'Refresh'}</span>
+              </button>
+            )}
+            {user && (
+              <button
+                type="button"
+                onClick={() => void handleSignOut()}
+                disabled={authLoading}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#0B172B] hover:bg-rose-950/60 border border-slate-600 hover:border-rose-400/60 text-xs font-medium text-slate-200 transition-colors cursor-pointer"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">{th ? 'ออกจากระบบ' : 'Sign Out'}</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close"
+              className="p-1.5 text-slate-400 hover:text-white transition-colors cursor-pointer"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+        </div>
+
+        {/* Auth Gate */}
+        {!authReady ? (
+          <div className="py-12 text-center text-sm text-slate-400">
+            {th ? 'กำลังตรวจสอบสิทธิ์...' : 'Checking authentication...'}
+          </div>
+        ) : !user ? (
+          <div className="py-8 px-4 bg-[#0B172B]/70 border border-slate-800 text-center space-y-4">
+            <div className="space-y-1.5">
+              <div className="text-base font-bold text-white">
+                {th ? 'เข้าสู่ระบบแอดมินด้วย Google (Gmail)' : 'Admin Google Sign-In'}
+              </div>
+              <p className="text-xs text-slate-400 max-w-md mx-auto">
+                {th
+                  ? `เฉพาะบัญชี ${ADMIN_EMAIL} เท่านั้นที่สามารถเข้าดูสถิติยอดโอนสนับสนุนและรายการแจ้งบัคได้`
+                  : `Restricted to ${ADMIN_EMAIL} to view donations, bugs, and player feedback.`}
+              </p>
+            </div>
+            {authError && (
+              <div className="text-xs text-rose-300 font-mono-num">{authError}</div>
+            )}
+            <button
+              type="button"
+              onClick={() => void handleGoogleSignIn()}
+              disabled={authLoading}
+              className="inline-flex items-center gap-2 px-5 py-3 bg-[#38BDF8] hover:bg-cyan-300 border-2 border-[#38BDF8] text-slate-950 font-pixel font-bold text-xs tracking-wide transition-colors cursor-pointer disabled:opacity-60"
+            >
+              <LogIn className="w-4 h-4" />
+              <span>{authLoading ? 'Signing in...' : 'Sign in with Gmail'}</span>
+            </button>
+          </div>
+        ) : !isAdmin ? (
+          <div className="py-8 px-4 bg-rose-950/25 border border-rose-500/40 text-center space-y-4">
+            <div className="space-y-1.5">
+              <div className="text-base font-bold text-rose-300">
+                {th ? 'บัญชีนี้ไม่มีสิทธิ์เข้าถึงหลังบ้าน' : 'Access Denied'}
+              </div>
+              <p className="text-xs text-slate-300">
+                {th
+                  ? `คุณล็อกอินด้วย ${user.email} กรุณาเปลี่ยนไปใช้บัญชี ${ADMIN_EMAIL}`
+                  : `Signed in as ${user.email}. Please sign in with ${ADMIN_EMAIL}.`}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => void handleGoogleSignIn()}
+              disabled={authLoading}
+              className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#0B172B] hover:bg-[#132242] border border-[#38BDF8]/60 text-xs font-pixel text-cyan-200 cursor-pointer"
+            >
+              <LogIn className="w-4 h-4" />
+              <span>{th ? 'สลับบัญชี Gmail' : 'Switch Gmail Account'}</span>
+            </button>
+          </div>
+        ) : (
+          <>
+            {/* KPI Stats Strip */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              <div className="bg-[#0B172B]/85 border border-slate-800 px-3.5 py-2.5">
+                <div className="text-[11px] text-slate-400">
+                  {th ? 'ยอดโอนยืนยันแล้ว' : 'Verified THB'}
+                </div>
+                <div className="font-mono-num text-lg font-bold text-emerald-400 mt-0.5">
+                  ฿{verifiedTotalThb.toLocaleString()}
+                </div>
+              </div>
+              <div className="bg-[#0B172B]/85 border border-slate-800 px-3.5 py-2.5">
+                <div className="text-[11px] text-slate-400">
+                  {th ? 'รอยืนยันยอด' : 'Pending THB'}
+                </div>
+                <div className="font-mono-num text-lg font-bold text-amber-300 mt-0.5">
+                  ฿{pendingTotalThb.toLocaleString()}
+                </div>
+              </div>
+              <div className="bg-[#0B172B]/85 border border-slate-800 px-3.5 py-2.5">
+                <div className="text-[11px] text-slate-400">
+                  {th ? 'จำนวนผู้สนับสนุน' : 'Verified Donors'}
+                </div>
+                <div className="font-mono-num text-lg font-bold text-[#38BDF8] mt-0.5">
+                  {verifiedDonorsCount} / {donations.length}
+                </div>
+              </div>
+              <div className="bg-[#0B172B]/85 border border-slate-800 px-3.5 py-2.5">
+                <div className="text-[11px] text-slate-400">
+                  {th ? 'บัครอแก้ไข / ทั้งหมด' : 'Open Bugs / Total'}
+                </div>
+                <div className="font-mono-num text-lg font-bold text-[#F472B6] mt-0.5">
+                  {openBugsCount} / {feedbacks.length}
+                </div>
+              </div>
+            </div>
+
+            {dataError && (
+              <div className="px-3 py-2 bg-rose-950/40 border border-rose-500/40 text-xs text-rose-200 font-mono-num">
+                {dataError}
+              </div>
+            )}
+
+            {/* Tab Switcher */}
+            <div className="inline-flex p-1 bg-[#0B172B] border border-slate-700/70 gap-1 self-start">
+              <button
+                type="button"
+                onClick={() => setActiveTab('donations')}
+                className={`px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                  activeTab === 'donations'
+                    ? 'bg-[#38BDF8]/18 text-[#38BDF8] border border-[#38BDF8]/50'
+                    : 'text-slate-400 hover:text-slate-200 border border-transparent'
+                }`}
+              >
+                {th ? `แจ้งโอนสนับสนุน (${donations.length})` : `Donations (${donations.length})`}
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('feedback')}
+                className={`px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                  activeTab === 'feedback'
+                    ? 'bg-[#38BDF8]/18 text-[#38BDF8] border border-[#38BDF8]/50'
+                    : 'text-slate-400 hover:text-slate-200 border border-transparent'
+                }`}
+              >
+                {th ? `แจ้งบัค & คำแนะนำ (${feedbacks.length})` : `Bugs & Feedback (${feedbacks.length})`}
+              </button>
+            </div>
+
+            {/* Records List */}
+            <div className="flex-1 overflow-y-auto space-y-2 pr-1">
+              {loadingData && donations.length === 0 && feedbacks.length === 0 ? (
+                <div className="py-10 text-center text-xs text-slate-400">
+                  {th ? 'กำลังโหลดข้อมูลจาก Firebase...' : 'Loading records...'}
+                </div>
+              ) : activeTab === 'donations' ? (
+                donations.length === 0 ? (
+                  <div className="py-10 text-center text-xs text-slate-400 border border-slate-800 bg-[#0B172B]/40">
+                    {th ? 'ยังไม่มีรายการแจ้งโอนสนับสนุน' : 'No donation logs yet.'}
+                  </div>
+                ) : (
+                  donations.map((d) => (
+                    <div
+                      key={d.id}
+                      className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#0B172B] border border-slate-800 px-3.5 py-2.5"
+                    >
+                      <div className="min-w-0 space-y-0.5">
+                        <div className="flex flex-wrap items-center gap-2 text-sm">
+                          <span className="font-bold text-white">{d.donorName}</span>
+                          <span className="font-mono-num font-bold text-emerald-400">
+                            ฿{d.amountThb.toLocaleString()}
+                          </span>
+                          <span
+                            className={`text-[11px] font-medium ${
+                              d.status === 'verified'
+                                ? 'text-emerald-300'
+                                : d.status === 'rejected'
+                                ? 'text-rose-300'
+                                : 'text-amber-300'
+                            }`}
+                          >
+                            {d.status === 'verified'
+                              ? th
+                                ? '· ยืนยันแล้ว'
+                                : '· Verified'
+                              : d.status === 'rejected'
+                              ? th
+                                ? '· ไม่พบยอด'
+                                : '· Rejected'
+                              : th
+                              ? '· รอยืนยัน'
+                              : '· Pending'}
+                          </span>
+                        </div>
+                        <div className="text-xs text-slate-400 font-mono-num">
+                          {formatDateTime(d.createdAtMs)}
+                          {d.transferRef ? ` · Ref: ${d.transferRef}` : ''}
+                        </div>
+                        {d.note && <div className="text-xs text-slate-300">{d.note}</div>}
+                      </div>
+
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        {d.status !== 'verified' && (
+                          <button
+                            type="button"
+                            onClick={() => void handleDonationStatus(d.id, 'verified')}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/50 text-[11px] font-medium text-emerald-200 cursor-pointer"
+                          >
+                            <Check className="w-3 h-3" />
+                            <span>{th ? 'ยืนยันยอด' : 'Verify'}</span>
+                          </button>
+                        )}
+                        {d.status !== 'rejected' && (
+                          <button
+                            type="button"
+                            onClick={() => void handleDonationStatus(d.id, 'rejected')}
+                            className="px-2.5 py-1 bg-slate-800 hover:bg-rose-950/70 border border-slate-700 text-[11px] text-slate-300 cursor-pointer"
+                          >
+                            {th ? 'ไม่พบยอด' : 'Reject'}
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => void handleDeleteDonation(d.id)}
+                          aria-label="Delete donation"
+                          className="p-1.5 text-slate-500 hover:text-rose-400 cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  ))
+                )
+              ) : feedbacks.length === 0 ? (
+                <div className="py-10 text-center text-xs text-slate-400 border border-slate-800 bg-[#0B172B]/40">
+                  {th ? 'ยังไม่มีรายการแจ้งบัคหรือคำแนะนำ' : 'No feedback or bug reports yet.'}
+                </div>
+              ) : (
+                feedbacks.map((f) => (
+                  <div
+                    key={f.id}
+                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#0B172B] border border-slate-800 px-3.5 py-2.5"
+                  >
+                    <div className="min-w-0 space-y-0.5">
+                      <div className="flex flex-wrap items-center gap-2 text-xs">
+                        <span
+                          className={`font-bold ${
+                            f.kind === 'bug' ? 'text-amber-300' : 'text-[#38BDF8]'
+                          }`}
+                        >
+                          {f.kind === 'bug' ? (th ? '[แจ้งบัค]' : '[BUG]') : th ? '[คำแนะนำ]' : '[IDEA]'}
+                        </span>
+                        <span className="font-semibold text-white">{f.senderName}</span>
+                        <span className="text-slate-400 font-mono-num">
+                          · {formatDateTime(f.createdAtMs)}
+                        </span>
+                        <span
+                          className={
+                            f.status === 'resolved' ? 'text-emerald-300' : 'text-slate-400'
+                          }
+                        >
+                          {f.status === 'resolved'
+                            ? th
+                              ? '· แก้ไขแล้ว'
+                              : '· Resolved'
+                            : th
+                            ? '· รอตรวจสอบ'
+                            : '· Open'}
+                        </span>
+                      </div>
+                      <div className="text-xs sm:text-sm text-slate-200 break-words">
+                        {f.message}
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          void handleFeedbackStatus(
+                            f.id,
+                            f.status === 'resolved' ? 'open' : 'resolved'
+                          )
+                        }
+                        className="px-2.5 py-1 bg-slate-800 hover:bg-[#132242] border border-slate-600 text-[11px] text-slate-200 cursor-pointer whitespace-nowrap"
+                      >
+                        {f.status === 'resolved'
+                          ? th
+                            ? 'เปิดใหม่'
+                            : 'Reopen'
+                          : th
+                          ? 'แก้ไขแล้ว'
+                          : 'Resolve'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void handleDeleteFeedback(f.id)}
+                        aria-label="Delete report"
+                        className="p-1.5 text-slate-500 hover:text-rose-400 cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+};

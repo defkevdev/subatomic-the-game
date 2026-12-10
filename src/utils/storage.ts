@@ -1,0 +1,140 @@
+import { GameMode, Language, PromptCategory, QuantumRunRecord, QuantumStats, TimerSetting } from '../types/game';
+
+const STATS_KEY = 'subatomic_unlimited_stats_v2';
+const LEGACY_STATS_KEY = 'subatomic_unlimited_stats_v1';
+const PREFS_KEY = 'subatomic_unlimited_prefs_v1';
+
+export interface UserPrefs {
+  language: Language;
+  muted: boolean;
+  showPromptTranslation: boolean;
+  mode: GameMode;
+  category: PromptCategory;
+  timerSetting: TimerSetting;
+}
+
+const DEFAULT_STATS: QuantumStats = {
+  totalRuns: 0,
+  bestClassicExponent: 0,
+  bestEndlessExponent: 0,
+  totalPlanckHits: 0,
+  totalQuarkCuts: 0,
+  seenPromptIds: [],
+  recentRuns: [],
+};
+
+const DEFAULT_PREFS: UserPrefs = {
+  language: 'th',
+  muted: false,
+  showPromptTranslation: true,
+  mode: 'classic',
+  category: 'all',
+  timerSetting: 30,
+};
+
+export function loadStats(): QuantumStats {
+  try {
+    const raw = localStorage.getItem(STATS_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as Partial<QuantumStats>;
+      return {
+        ...DEFAULT_STATS,
+        ...parsed,
+        seenPromptIds: Array.isArray(parsed.seenPromptIds) ? parsed.seenPromptIds : [],
+        recentRuns: Array.isArray(parsed.recentRuns) ? parsed.recentRuns : [],
+      };
+    }
+    // Preserve explored prompt history from v1 when transitioning to the Metric Scale
+    const legacyRaw = localStorage.getItem(LEGACY_STATS_KEY);
+    if (legacyRaw) {
+      const legacyParsed = JSON.parse(legacyRaw) as Partial<QuantumStats>;
+      return {
+        ...DEFAULT_STATS,
+        seenPromptIds: Array.isArray(legacyParsed.seenPromptIds) ? legacyParsed.seenPromptIds : [],
+      };
+    }
+    return DEFAULT_STATS;
+  } catch {
+    return DEFAULT_STATS;
+  }
+}
+
+export function appendSeenIdsOrdered(existing: string[], newlySeenIds: string[]): string[] {
+  const newlySet = new Set(newlySeenIds);
+  const kept = existing.filter((id) => !newlySet.has(id));
+  const uniqueNew = Array.from(newlySet);
+  return [...kept, ...uniqueNew];
+}
+
+export function markPromptsSeen(prev: QuantumStats, newlySeenIds: string[]): QuantumStats {
+  if (newlySeenIds.length === 0) return prev;
+  const mergedSeen = appendSeenIdsOrdered(prev.seenPromptIds, newlySeenIds);
+  const next: QuantumStats = {
+    ...prev,
+    seenPromptIds: mergedSeen,
+  };
+  try {
+    localStorage.setItem(STATS_KEY, JSON.stringify(next));
+  } catch {
+    // ignore
+  }
+  return next;
+}
+
+export function saveRunResult(
+  prev: QuantumStats,
+  record: QuantumRunRecord,
+  newlySeenIds: string[]
+): QuantumStats {
+  const mergedSeen = appendSeenIdsOrdered(prev.seenPromptIds, newlySeenIds);
+  const next: QuantumStats = {
+    totalRuns: prev.totalRuns + 1,
+    bestClassicExponent:
+      record.mode === 'classic'
+        ? Math.max(prev.bestClassicExponent, record.totalScaleExponent)
+        : prev.bestClassicExponent,
+    bestEndlessExponent:
+      record.mode === 'endless'
+        ? Math.max(prev.bestEndlessExponent, record.totalScaleExponent)
+        : prev.bestEndlessExponent,
+    totalPlanckHits: prev.totalPlanckHits + record.planckHits,
+    totalQuarkCuts: prev.totalQuarkCuts,
+    seenPromptIds: mergedSeen,
+    recentRuns: [record, ...prev.recentRuns].slice(0, 12),
+  };
+
+  try {
+    localStorage.setItem(STATS_KEY, JSON.stringify(next));
+  } catch {
+    // ignore quota issues
+  }
+  return next;
+}
+
+export function resetSeenPrompts(prev: QuantumStats): QuantumStats {
+  const next = { ...prev, seenPromptIds: [] };
+  try {
+    localStorage.setItem(STATS_KEY, JSON.stringify(next));
+  } catch {
+    // ignore
+  }
+  return next;
+}
+
+export function loadPrefs(): UserPrefs {
+  try {
+    const raw = localStorage.getItem(PREFS_KEY);
+    if (!raw) return DEFAULT_PREFS;
+    return { ...DEFAULT_PREFS, ...(JSON.parse(raw) as Partial<UserPrefs>) };
+  } catch {
+    return DEFAULT_PREFS;
+  }
+}
+
+export function savePrefs(prefs: UserPrefs) {
+  try {
+    localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
+  } catch {
+    // ignore
+  }
+}

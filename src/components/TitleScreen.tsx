@@ -1,0 +1,276 @@
+import React, { useEffect } from 'react';
+import { Volume2, VolumeX, BookOpen, Atom, Infinity as InfinityIcon, Timer, ShieldCheck } from 'lucide-react';
+import { ALL_PROMPTS, CATEGORIES } from '../data/prompts';
+import { GameMode, Language, PromptCategory, QuantumStats, TimerSetting } from '../types/game';
+import { formatQuantumScale } from '../utils/quantumScale';
+
+interface TitleScreenProps {
+  language: Language;
+  muted: boolean;
+  mode: GameMode;
+  category: PromptCategory;
+  timerSetting: TimerSetting;
+  stats: QuantumStats;
+  onToggleLanguage: () => void;
+  onToggleMute: () => void;
+  onChangeMode: (m: GameMode) => void;
+  onChangeCategory: (c: PromptCategory) => void;
+  onChangeTimer: (t: TimerSetting) => void;
+  onStartRun: () => void;
+  onOpenLogbook: () => void;
+  onOpenAdmin: () => void;
+}
+
+export const TitleScreen: React.FC<TitleScreenProps> = ({
+  language,
+  muted,
+  mode,
+  category,
+  timerSetting,
+  stats,
+  onToggleLanguage,
+  onToggleMute,
+  onChangeMode,
+  onChangeCategory,
+  onChangeTimer,
+  onStartRun,
+  onOpenLogbook,
+  onOpenAdmin,
+}) => {
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        if (document.querySelector('[role="dialog"], .fixed.inset-0.z-40')) return;
+        const tag = (e.target as HTMLElement)?.tagName;
+        if (tag === 'BUTTON' || tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+        e.preventDefault();
+        onStartRun();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [onStartRun]);
+
+  const th = language === 'th';
+  const categoryCount =
+    category === 'all'
+      ? ALL_PROMPTS.length
+      : ALL_PROMPTS.filter((p) => p.category === category).length;
+
+  const bestClassic = formatQuantumScale(stats.bestClassicExponent);
+  const bestEndless = formatQuantumScale(stats.bestEndlessExponent);
+
+  return (
+    <div className="relative z-10 min-h-dvh w-full overflow-x-hidden flex flex-col justify-between bg-transparent text-slate-100">
+      {/* Top Perimeter Utility Controls */}
+      <header className="relative z-20 flex items-start justify-between px-5 sm:px-8 pt-4">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={onOpenLogbook}
+            className="inline-flex items-center gap-2 px-3 py-2 bg-[#0B1428]/90 hover:bg-[#132242] border-2 border-[#38BDF8]/55 text-xs font-pixel text-slate-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-[2px_2px_0_rgba(2,6,23,0.85)]"
+          >
+            <BookOpen className="w-4 h-4 text-[#38BDF8]" />
+            <span>{th ? 'คู่มือ & บันทึก' : 'SCALE GUIDE'}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onOpenAdmin}
+            className="inline-flex items-center gap-1.5 px-3 py-2 bg-[#0B1428]/90 hover:bg-[#132242] border-2 border-slate-600/80 hover:border-[#38BDF8]/60 text-xs font-pixel text-slate-300 hover:text-cyan-200 transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-[2px_2px_0_rgba(2,6,23,0.85)]"
+          >
+            <ShieldCheck className="w-4 h-4 text-[#38BDF8]" />
+            <span>{th ? 'แอดมิน' : 'ADMIN'}</span>
+          </button>
+        </div>
+
+        {/* Stacked Right Square Pixel Utility Icons */}
+        <div className="flex flex-col items-end gap-1.5">
+          <button
+            type="button"
+            onClick={onToggleMute}
+            aria-label={muted ? 'Unmute audio' : 'Mute audio'}
+            title={muted ? 'Unmute' : 'Mute'}
+            className="w-9 h-9 flex items-center justify-center bg-[#0B1428]/90 hover:bg-[#132242] border-2 border-[#38BDF8]/55 text-slate-100 transition-colors cursor-pointer shadow-[2px_2px_0_rgba(2,6,23,0.85)]"
+          >
+            {muted ? (
+              <VolumeX className="w-4 h-4 text-slate-400" />
+            ) : (
+              <Volume2 className="w-4 h-4 text-[#38BDF8]" />
+            )}
+          </button>
+          <button
+            type="button"
+            onClick={onToggleLanguage}
+            title="Switch UI Language"
+            className="w-9 h-9 flex items-center justify-center bg-[#0B1428]/90 hover:bg-[#132242] border-2 border-[#38BDF8]/55 text-[10px] font-pixel text-cyan-200 transition-colors cursor-pointer shadow-[2px_2px_0_rgba(2,6,23,0.85)]"
+          >
+            {th ? 'EN' : 'TH'}
+          </button>
+        </div>
+      </header>
+
+      {/* Main Centered Pixel Title Lockup + Interactive Command Deck */}
+      <main className="relative z-20 flex-1 flex flex-col items-center justify-between px-4 sm:px-8 pt-4 pb-16 sm:pb-6">
+        {/* Collider Zone Title Lockup */}
+        <div className="text-center space-y-2.5 mt-4 sm:mt-8">
+          <h1 className="font-pixel pixel-title-shadow text-3xl sm:text-5xl md:text-6xl font-bold tracking-widest text-white leading-none">
+            SUBATOMIC
+          </h1>
+          <div className="font-pixel text-xs sm:text-sm tracking-[0.28em] text-[#38BDF8] font-bold">
+            {th ? 'QUANTUM SCALE · เล่นไม่จำกัด' : 'QUANTUM SCALE · UNLIMITED'}
+          </div>
+          <p className="font-mono-num text-xs text-slate-300/90 max-w-xl mx-auto">
+            {th
+              ? `${ALL_PROMPTS.length} โจทย์ · ยิ่งตอบหายาก ยิ่งย่อเล็กลงจากระดับ Kilometer (km) สู่ Nanometer (nm)`
+              : `${ALL_PROMPTS.length} prompts · rarer answers shrink from Kilometer (km) down to Nanometer (nm)`}
+          </p>
+        </div>
+
+        {/* Lower Subatomic Command Deck (below Quantum Horizon) */}
+        <div className="w-full max-w-2xl mt-20 sm:mt-24 space-y-4">
+          {/* Primary Pixel CTA */}
+          <button
+            type="button"
+            onClick={onStartRun}
+            className="w-full py-4 px-6 bg-[#071122]/95 hover:bg-[#10213F] active:translate-y-0.5 border-2 border-[#38BDF8] text-white font-pixel text-base sm:text-lg tracking-[0.18em] transition-all cursor-pointer pixel-cta-glow"
+          >
+            {th ? '▼ เริ่มย่อส่วนทะลุมิติ ▼' : '▼ START SHRINKING ▼'}
+          </button>
+
+          {/* Compact Pixel Setup Panel */}
+          <div className="bg-[#060D1C]/92 border-2 border-[#38BDF8]/55 p-4 sm:p-5 space-y-4 pixel-panel">
+            {/* Mode Selector */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                onClick={() => onChangeMode('classic')}
+                className={`flex items-center gap-3 px-3.5 py-2.5 border-2 text-left transition-colors cursor-pointer ${
+                  mode === 'classic'
+                    ? 'bg-cyan-500/15 border-[#38BDF8] text-white'
+                    : 'bg-[#0A172D]/90 border-slate-700 text-slate-300 hover:border-slate-500'
+                }`}
+              >
+                <Atom
+                  className={`w-5 h-5 shrink-0 ${
+                    mode === 'classic' ? 'text-[#38BDF8]' : 'text-slate-400'
+                  }`}
+                />
+                <div className="min-w-0">
+                  <div className="font-pixel text-xs font-bold tracking-wide truncate">
+                    {th ? 'CLASSIC (7 ข้อ)' : 'CLASSIC SCALE (7)'}
+                  </div>
+                  <div className="font-mono-num text-[11px] text-slate-400">
+                    {th ? '1 km → 0.1 nm (ระดับอะตอม)' : '1 km down to 0.1 nm'}
+                  </div>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => onChangeMode('endless')}
+                className={`flex items-center gap-3 px-3.5 py-2.5 border-2 text-left transition-colors cursor-pointer ${
+                  mode === 'endless'
+                    ? 'bg-pink-500/15 border-[#F472B6] text-white'
+                    : 'bg-[#0A172D]/90 border-slate-700 text-slate-300 hover:border-slate-500'
+                }`}
+              >
+                <InfinityIcon
+                  className={`w-5 h-5 shrink-0 ${
+                    mode === 'endless' ? 'text-[#F472B6]' : 'text-slate-400'
+                  }`}
+                />
+                <div className="min-w-0">
+                  <div className="font-pixel text-xs font-bold tracking-wide truncate">
+                    {th ? 'QUANTUM FOAM (∞)' : 'QUANTUM FOAM (∞)'}
+                  </div>
+                  <div className="font-mono-num text-[11px] text-slate-400">
+                    Endless Mode 3 Life Points
+                  </div>
+                </div>
+              </button>
+            </div>
+
+            {/* Category Pixel Grid */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between text-xs font-mono-num text-slate-400">
+                <span className="font-pixel text-[11px] text-[#38BDF8]">
+                  {th ? 'หมวดหมู่คำถาม' : 'CATEGORY'}
+                </span>
+                <span>
+                  {categoryCount} {th ? 'โจทย์' : 'prompts'}
+                </span>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {CATEGORIES.map((cat) => {
+                  const active = category === cat.id;
+                  return (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      onClick={() => onChangeCategory(cat.id)}
+                      className={`px-2.5 py-1 border text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                        active
+                          ? 'bg-[#38BDF8] border-[#38BDF8] text-slate-950 font-bold'
+                          : 'bg-[#0A172D]/90 border-slate-700 text-slate-300 hover:border-cyan-400/60 hover:text-white'
+                      }`}
+                    >
+                      {th ? cat.labelTh : cat.labelEn}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Clock Setting */}
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-1 border-t border-slate-800">
+              <div className="flex items-center gap-2 text-xs text-slate-400 font-pixel">
+                <Timer className="w-4 h-4 text-[#38BDF8] shrink-0" />
+                <span>{th ? 'เวลาต่อข้อ' : 'CLOCK'}</span>
+              </div>
+              <div className="flex items-center gap-1">
+                {([30, 45, 0] as TimerSetting[]).map((sec) => {
+                  const active = timerSetting === sec;
+                  const label = sec === 0 ? (th ? 'ไม่จับเวลา' : 'RELAXED') : `${sec}s`;
+                  return (
+                    <button
+                      key={sec}
+                      type="button"
+                      onClick={() => onChangeTimer(sec)}
+                      className={`px-3 py-1 border text-xs font-pixel transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                        active
+                          ? 'bg-slate-100 border-slate-100 text-slate-950 font-bold'
+                          : 'bg-[#0A172D]/90 border-slate-700 text-slate-300 hover:border-slate-500'
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+
+          {/* Bottom Clean Pixel Stats Strip */}
+          <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[11px] text-slate-400 font-mono-num">
+            <span>
+              {th ? 'ทดลองแล้ว' : 'RUNS'}: {stats.totalRuns}
+            </span>
+            <span aria-hidden="true">·</span>
+            <span>
+              {th ? 'สถิติ Classic' : 'CLASSIC'}: {bestClassic.shortText}
+            </span>
+            <span aria-hidden="true">·</span>
+            <span>
+              {th ? 'สถิติ Foam' : 'FOAM'}: {bestEndless.shortText}
+            </span>
+            <span aria-hidden="true">·</span>
+            <span>
+              {th ? 'พบแล้ว' : 'ARCHIVE'}: {stats.seenPromptIds.length}/{ALL_PROMPTS.length}
+            </span>
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+};

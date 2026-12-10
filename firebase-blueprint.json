@@ -1,0 +1,97 @@
+{
+  "entities": {
+    "FeedbackReport": {
+      "title": "FeedbackReport",
+      "description": "Player bug report or feature suggestion submitted from the in-game Support & Feedback widget.",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": ["suggestion", "bug"],
+          "description": "Type of report: feature suggestion or bug report."
+        },
+        "senderName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Display name or contact handle provided by the player."
+        },
+        "message": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 1000,
+          "description": "Feedback or bug details."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["open", "resolved"],
+          "description": "Admin triage status."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": ["kind", "senderName", "message", "status", "createdAt", "updatedAt"]
+    },
+    "DonationRecord": {
+      "title": "DonationRecord",
+      "description": "Creator support donation confirmation submitted by a player (SCB : 4058454859).",
+      "type": "object",
+      "properties": {
+        "donorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Name or nickname of the supporter."
+        },
+        "amountThb": {
+          "type": "number",
+          "description": "Donation amount in Thai Baht (THB)."
+        },
+        "transferRef": {
+          "type": "string",
+          "maxLength": 60,
+          "description": "Transfer time or short reference note."
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 400,
+          "description": "Optional message to the creator."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "verified", "rejected"],
+          "description": "Admin verification status."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": ["donorName", "amountThb", "transferRef", "note", "status", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/feedback_reports/{reportId}": {
+      "schema": { "$ref": "#/entities/FeedbackReport" },
+      "description": "Publicly creatable feedback and bug reports; strictly admin-only read/update/delete."
+    },
+    "/donations/{donationId}": {
+      "schema": { "$ref": "#/entities/DonationRecord" },
+      "description": "Publicly creatable supporter donation logs; strictly admin-only read/update/delete."
+    }
+  }
+}
