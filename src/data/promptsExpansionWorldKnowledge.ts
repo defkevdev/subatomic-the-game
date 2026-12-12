@@ -201,7 +201,7 @@ export const EXPANSION_WORLD_KNOWLEDGE: TriviaPrompt[] = [
     id: 'geo-metro-systems',
     category: 'geography',
     scaleTag: 'km',
-    prompt: 'Name a city with an iconic metro/subway system (or its system name, e.g. Tube)',
+    prompt: 'Name a city with an iconic metro/subway system or its system name',
     promptTh: 'ชื่อเมืองหรือชื่อระบบรถไฟฟ้าใต้ดินชื่อดังของโลก',
     answers: [
       { label: 'London', tier: 'plankton', sharePct: 26, aliases: ['london underground', 'the tube', 'ลอนดอน'] },
@@ -242,7 +242,7 @@ export const EXPANSION_WORLD_KNOWLEDGE: TriviaPrompt[] = [
     id: 'geo-time-zones-lines',
     category: 'geography',
     scaleTag: 'km',
-    prompt: 'Name an imaginary geographic line or coordinate term (e.g. Equator)',
+    prompt: 'Name an imaginary geographic line or coordinate term',
     promptTh: 'ชื่อเส้นสมมติทางภูมิศาสตร์หรือคำศัพท์พิกัดโลก',
     answers: [
       { label: 'Equator', tier: 'plankton', sharePct: 36, aliases: ['เส้นศูนย์สูตร'] },
@@ -284,7 +284,7 @@ export const EXPANSION_WORLD_KNOWLEDGE: TriviaPrompt[] = [
     id: 'geo-map-projections',
     category: 'geography',
     scaleTag: 'mm',
-    prompt: 'Name a world map projection or cartography term (e.g. Mercator)',
+    prompt: 'Name a world map projection or cartography term',
     promptTh: 'ชื่อเส้นโครงแผนที่ (Map Projection) หรือคำศัพท์การทำแผนที่',
     answers: [
       { label: 'Mercator', tier: 'plankton', sharePct: 38, aliases: ['mercator projection'] },
@@ -305,7 +305,7 @@ export const EXPANSION_WORLD_KNOWLEDGE: TriviaPrompt[] = [
     id: 'geo-peninsulas',
     category: 'geography',
     scaleTag: 'km',
-    prompt: 'Name a major geographic peninsula (e.g. Korean Peninsula)',
+    prompt: 'Name a major geographic peninsula',
     promptTh: 'ชื่อคาบสมุทรสำคัญของโลก (Peninsula)',
     answers: [
       { label: 'Korean Peninsula', tier: 'plankton', sharePct: 28, aliases: ['korea', 'คาบสมุทรเกาหลี'] },
@@ -330,8 +330,8 @@ export const EXPANSION_WORLD_KNOWLEDGE: TriviaPrompt[] = [
     id: 'nat-venomous-animals',
     category: 'nature',
     scaleTag: 'mm',
-    prompt: 'Name a venomous animal (snake, spider, jellyfish, etc.)',
-    promptTh: 'ชื่อสัตว์มีพิษ (งู แมงมุม แมงกะพรุน ฯลฯ)',
+    prompt: 'Name a venomous animal',
+    promptTh: 'ชื่อสัตว์มีพิษ',
     answers: [
       { label: 'King Cobra', tier: 'plankton', sharePct: 28, aliases: ['cobra', 'จงอาง', 'งูเห่า'] },
       { label: 'Scorpion', tier: 'plankton', sharePct: 18, aliases: ['แมงป่อง'] },
@@ -452,8 +452,8 @@ export const EXPANSION_WORLD_KNOWLEDGE: TriviaPrompt[] = [
     id: 'nat-primates',
     category: 'nature',
     scaleTag: 'm',
-    prompt: 'Name a primate species (monkey, ape, or lemur)',
-    promptTh: 'ชื่อสัตว์ในอันดับวานร (ลิง ลิงไม่มีหาง หรือลีเมอร์)',
+    prompt: 'Name a primate species',
+    promptTh: 'ชื่อสัตว์ในอันดับวานร',
     answers: [
       { label: 'Chimpanzee', tier: 'plankton', sharePct: 28, aliases: ['chimp', 'ชิมแปนซี'] },
       { label: 'Gorilla', tier: 'plankton', sharePct: 24, aliases: ['กอริลลา'] },
@@ -494,7 +494,7 @@ export const EXPANSION_WORLD_KNOWLEDGE: TriviaPrompt[] = [
     id: 'nat-biomes',
     category: 'nature',
     scaleTag: 'km',
-    prompt: 'Name one of Earth’s major biomes or ecosystems (e.g. Tundra)',
+    prompt: 'Name one of Earth’s major biomes or ecosystems',
     promptTh: 'ชื่อชีวนิเวศ (Biome) หรือระบบนิเวศหลักของโลก',
     answers: [
       { label: 'Rainforest', tier: 'plankton', sharePct: 28, aliases: ['tropical rainforest', 'ป่าดิบชื้น'] },
@@ -536,7 +536,7 @@ export const EXPANSION_WORLD_KNOWLEDGE: TriviaPrompt[] = [
     id: 'nat-microscopic-life',
     category: 'nature',
     scaleTag: 'µm',
-    prompt: 'Name a microscopic organism or single-celled lifeform (e.g. Amoeba)',
+    prompt: 'Name a microscopic organism or single-celled lifeform',
     promptTh: 'ชื่อสิ่งมีชีวิตขนาดเล็กจิ๋วระดับกล้องจุลทรรศน์หรือสิ่งมีชีวิตเซลล์เดียว',
     answers: [
       { label: 'Amoeba', tier: 'plankton', sharePct: 32, aliases: ['อะมีบา'] },
@@ -604,7 +604,7 @@ export const EXPANSION_WORLD_KNOWLEDGE: TriviaPrompt[] = [
     id: 'sci-medical-imaging',
     category: 'science',
     scaleTag: 'mm',
-    prompt: 'Name a medical imaging or diagnostic scan technology (e.g. MRI)',
+    prompt: 'Name a medical imaging or diagnostic scan technology',
     promptTh: 'ชื่อเทคโนโลยีสแกนหรือตรวจวินิจฉัยทางการแพทย์',
     answers: [
       { label: 'MRI', tier: 'plankton', sharePct: 36, aliases: ['magnetic resonance imaging'] },
@@ -665,7 +665,7 @@ export const EXPANSION_WORLD_KNOWLEDGE: TriviaPrompt[] = [
     id: 'sci-quantum-concepts',
     category: 'science',
     scaleTag: 'subatomic',
-    prompt: 'Name a quantum mechanics phenomenon or concept (e.g. Entanglement)',
+    prompt: 'Name a quantum mechanics phenomenon or concept',
     promptTh: 'ชื่อปรากฏการณ์หรือแนวคิดทางฟิสิกส์ควอนตัม',
     answers: [
       { label: 'Quantum Entanglement', tier: 'plankton', sharePct: 30, aliases: ['entanglement', 'ความพัวพันเชิงควอนตัม'] },
@@ -758,7 +758,7 @@ export const EXPANSION_WORLD_KNOWLEDGE: TriviaPrompt[] = [
     id: 'food-cooking-methods',
     category: 'food',
     scaleTag: 'mm',
-    prompt: 'Name a culinary cooking technique or method (e.g. Sous-vide)',
+    prompt: 'Name a culinary cooking technique or method',
     promptTh: 'ชื่อวิธีการปรุงอาหารหรือเทคนิคการทำอาหาร',
     answers: [
       { label: 'Frying', tier: 'plankton', sharePct: 24, aliases: ['deep fry', 'stir fry', 'ทอด', 'ผัด'] },
@@ -780,7 +780,7 @@ export const EXPANSION_WORLD_KNOWLEDGE: TriviaPrompt[] = [
     id: 'food-chocolate-candy',
     category: 'food',
     scaleTag: 'cm',
-    prompt: 'Name a global chocolate bar or candy brand (e.g. KitKat)',
+    prompt: 'Name a global chocolate bar or candy brand',
     promptTh: 'ชื่อยี่ห้อช็อกโกแลตหรือลูกอมระดับโลก',
     answers: [
       { label: 'KitKat', tier: 'plankton', sharePct: 28, aliases: ['คิทแคท'] },
@@ -913,7 +913,7 @@ export const EXPANSION_WORLD_KNOWLEDGE: TriviaPrompt[] = [
     id: 'food-steak-cuts',
     category: 'food',
     scaleTag: 'cm',
-    prompt: 'Name a cut of beef steak (e.g. Ribeye)',
+    prompt: 'Name a cut of beef steak',
     promptTh: 'ชื่อส่วนตัดของเนื้อสเต๊ก (Beef Steak Cut)',
     answers: [
       { label: 'Ribeye', tier: 'plankton', sharePct: 34, aliases: ['ริบอาย'] },
@@ -934,7 +934,7 @@ export const EXPANSION_WORLD_KNOWLEDGE: TriviaPrompt[] = [
     id: 'food-french-pastries',
     category: 'food',
     scaleTag: 'cm',
-    prompt: 'Name a French pastry or baked dessert (e.g. Croissant)',
+    prompt: 'Name a French pastry or baked dessert',
     promptTh: 'ชื่อขนมอบหรือเบเกอรี่สไตล์ฝรั่งเศส',
     answers: [
       { label: 'Croissant', tier: 'plankton', sharePct: 40, aliases: ['ครัวซองต์'] },
@@ -977,7 +977,7 @@ export const EXPANSION_WORLD_KNOWLEDGE: TriviaPrompt[] = [
     id: 'food-thai-street-snacks',
     category: 'food',
     scaleTag: 'mm',
-    prompt: 'Name a Thai street food snack or skewer item (e.g. Moo Ping)',
+    prompt: 'Name a Thai street food snack or skewer item',
     promptTh: 'ชื่อของกินเล่นหรืออาหารเสียบไม้ริมทางในไทย (Street Food)',
     answers: [
       { label: 'Moo Ping', tier: 'plankton', sharePct: 32, aliases: ['หมูปิ้ง'] },

@@ -1,7 +1,8 @@
 import { AnswerEntry, GameMode, Language, RarityTier, TriviaPrompt } from '../types/game';
-import { cacheVerifiedAnswer } from '../utils/answerCache';
+import { cacheVerifiedAnswer, getCachedAnswersForPrompt } from '../utils/answerCache';
 import { matchAnswerWithCorrection } from '../utils/matcher';
 import { getPromptScale, SCALE_TAG_META } from '../utils/promptScale';
+import { resolveStaticAnswerNote, stripEmojis } from '../utils/staticAnswerNote';
 import { getCachedZhPromptTranslation, saveCachedZhPromptTranslation } from '../utils/storage';
 
 export type AnswerVerifySource = 'preset_alias' | 'cached_rare' | 'ai_judge' | 'rejected';
@@ -11,6 +12,7 @@ export interface JudgeOutcome {
   matched: AnswerEntry | null;
   autoCorrected: boolean;
   source: AnswerVerifySource;
+  isNewCache?: boolean;
   suggestions: AnswerEntry[];
   aiMatchedEntity?: string;
   reasonEn?: string;
@@ -75,10 +77,11 @@ export async function translatePromptToZh(prompt: TriviaPrompt): Promise<string 
  * 1. Level 1 (In-device / Local):
  *    Normalizes input, strips punctuation/accents, applies phonetic & Damerau-Levenshtein
  *    fuzzy matching against prompt's preset answers + aliases AND all auto-cached rare answers.
+ *    Resolves concise trivia/contextual notes locally without calling AI.
  *
- * 2. Level 2 (AI Semantic Judge):
+ * 2. Level 2 (AI Semantic Judge - gemini-3.1-flash-lite):
  *    If Level 1 fails, sends [prompt + target scale range + playerAnswer] to Gemini via /api/verify-answer.
- *    Verifies if entity exists, satisfies prompt criteria, and matches the physical scale magnitude.
+ *    Verifies if entity exists, satisfies prompt criteria, matches scale, and returns a concise 1-2 sentence note.
  */
 export async function verifyAnswerTwoLevels(
   prompt: TriviaPrompt,
@@ -103,19 +106,20 @@ export async function verifyAnswerTwoLevels(
   // === Level 1: In-device Normalization, Fuzzy Matching & Cache Lookup ===
   const localOutcome = matchAnswerWithCorrection(prompt, trimmed);
   if (localOutcome.matched) {
+    const resolvedNotes = resolveStaticAnswerNote(prompt, localOutcome.matched, language);
     return {
       isCorrect: true,
       matched: localOutcome.matched,
       autoCorrected: localOutcome.autoCorrected,
       source: localOutcome.isFromCache ? 'cached_rare' : 'preset_alias',
       suggestions: [],
-      reasonEn: `Matched ${scaleMeta.labelEn} target`,
-      reasonTh: `ตรงตามเงื่อนไขและสเกล ${scaleMeta.labelTh}`,
-      reasonZh: `符合 ${scaleMeta.labelZh} 尺度与条件`,
+      reasonEn: resolvedNotes.noteEn,
+      reasonTh: resolvedNotes.noteTh,
+      reasonZh: resolvedNotes.noteZh,
     };
   }
 
-  // === Level 2: AI Semantic Judge (gemini-flash-lite-latest) ===
+  // === Level 2: AI Semantic Judge (gemini-3.1-flash-lite) ===
   const scaleRange = `${scaleMeta.labelEn} (${scaleMeta.comparisonEn}) / ${scaleMeta.labelZh} (${scaleMeta.comparisonZh})`;
 
   try {
@@ -154,6 +158,7 @@ export async function verifyAnswerTwoLevels(
       isCorrect?: boolean;
       matchedEntity?: string;
       tier?: string;
+      note?: string;
       reasonEn?: string;
       reasonTh?: string;
       reasonZh?: string;
@@ -180,46 +185,76 @@ export async function verifyAnswerTwoLevels(
           ? 20
           : 45;
 
-      // Auto-Cache verified rare answer for Classic/Foam prompts
-      if (!prompt.id.startsWith('eh_')) {
-        cacheVerifiedAnswer(prompt.id, {
-          originalInput: trimmed,
-          matchedEntity: canonicalName,
-          tier,
-          sharePct,
-        });
-      }
+      const aiNote = stripEmojis(data.note || '');
+      const rawEn = stripEmojis(data.reasonEn || (language === 'en' ? aiNote : ''));
+      const rawTh = stripEmojis(data.reasonTh || (language === 'th' ? aiNote : ''));
+      const rawZh = stripEmojis(data.reasonZh || (language === 'zh' ? aiNote : ''));
 
       const matchedEntry: AnswerEntry = {
         label: canonicalName,
         tier,
         sharePct,
         aliases: Array.from(new Set([trimmed, canonicalName])).filter(Boolean),
+        ...(rawEn ? { noteEn: rawEn } : {}),
+        ...(rawTh ? { noteTh: rawTh } : {}),
+        ...(rawZh ? { noteZh: rawZh } : {}),
       };
+
+      const fallbackNotes = resolveStaticAnswerNote(prompt, matchedEntry, language);
+      const finalEn = rawEn || (language === 'en' ? fallbackNotes.noteEn : '');
+      const finalTh = rawTh || (language === 'th' ? fallbackNotes.noteTh : '');
+      const finalZh = rawZh || (language === 'zh' ? fallbackNotes.noteZh : '');
+
+      // Auto-Cache verified rare answer + its AI trivia note for Classic/Foam prompts
+      let isNewCache = false;
+      if (!prompt.id.startsWith('eh_')) {
+        const beforeCount = getCachedAnswersForPrompt(prompt.id).length;
+        cacheVerifiedAnswer(prompt.id, {
+          originalInput: trimmed,
+          matchedEntity: canonicalName,
+          tier,
+          sharePct,
+          noteEn: rawEn || undefined,
+          noteTh: rawTh || undefined,
+          noteZh: rawZh || undefined,
+        });
+        isNewCache = getCachedAnswersForPrompt(prompt.id).length > beforeCount;
+      }
 
       return {
         isCorrect: true,
         matched: matchedEntry,
         autoCorrected: false,
         source: 'ai_judge',
+        isNewCache,
         suggestions: [],
         aiMatchedEntity: canonicalName,
-        reasonEn: data.reasonEn || `Verified for ${scaleMeta.labelEn}`,
-        reasonTh: data.reasonTh || `ตรงตามสเกล ${scaleMeta.labelTh}`,
-        reasonZh: data.reasonZh || `符合 ${scaleMeta.labelZh} 尺度`,
+        reasonEn: finalEn || fallbackNotes.noteEn,
+        reasonTh: finalTh || fallbackNotes.noteTh,
+        reasonZh: finalZh || fallbackNotes.noteZh,
       };
     }
 
     // AI determined it is NOT correct or does not match scale/prompt
+    const missNote = stripEmojis(data.note || '');
     return {
       isCorrect: false,
       matched: null,
       autoCorrected: false,
       source: 'rejected',
       suggestions: localOutcome.suggestions,
-      reasonEn: data.reasonEn || 'Does not match prompt conditions or scale.',
-      reasonTh: data.reasonTh || 'คำตอบไม่ตรงเงื่อนไขหรือผิดสเกลขนาดทางกายภาพ',
-      reasonZh: data.reasonZh || '答案不符合题目条件或物理尺度范围',
+      reasonEn:
+        stripEmojis(data.reasonEn || (language === 'en' ? missNote : '')) ||
+        missNote ||
+        'Does not match prompt conditions or scale.',
+      reasonTh:
+        stripEmojis(data.reasonTh || (language === 'th' ? missNote : '')) ||
+        missNote ||
+        'คำตอบไม่ตรงเงื่อนไขหรือผิดสเกลขนาดทางกายภาพ',
+      reasonZh:
+        stripEmojis(data.reasonZh || (language === 'zh' ? missNote : '')) ||
+        missNote ||
+        '答案不符合题目条件或物理尺度范围',
     };
   } catch (err) {
     console.warn('[AI Semantic Judge] Request failed, falling back to reject:', err);

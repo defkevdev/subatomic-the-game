@@ -101,6 +101,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
     ? researcherProfile.seenPromptIds
     : stats.seenPromptIds;
   const seenIdSet = new Set(effectiveSeenIds);
+  const totalCategoryCount = CATEGORIES.filter((c) => c.id !== 'all').length;
   const categoryPrompts =
     category === 'all'
       ? ALL_PROMPTS
@@ -393,7 +394,11 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             <div className="space-y-2">
               <div className="flex items-center justify-between text-xs font-mono-num text-slate-400">
                 <span className="font-pixel text-[11px] text-[#38BDF8]">
-                  {th ? 'หมวดหมู่คำถาม' : zh ? '题目领域分类' : 'CATEGORY'}
+                  {th
+                    ? `หมวดหมู่คำถาม (${totalCategoryCount} หมวด)`
+                    : zh
+                    ? `题目领域分类 (${totalCategoryCount} 类)`
+                    : `CATEGORY (${totalCategoryCount})`}
                 </span>
                 <span className="flex items-center gap-2">
                   {isCategoryComplete ? (

@@ -170,7 +170,7 @@ export const CREATORS_PSYCHOLOGY_PROMPTS: TriviaPrompt[] = [
   {
     id: 'cre-streaming-slang',
     category: 'creators',
-    prompt: 'Name a common live-streaming or YouTube feature/term (e.g. Raid, Thumbnail)',
+    prompt: 'Name a common live-streaming or YouTube feature/term',
     promptTh: 'ชื่อฟีเจอร์หรือคำศัพท์ประจำวงการสตรีมมิงและ YouTube',
     answers: [
       { label: 'Subscribe', tier: 'plankton', sharePct: 24, aliases: ['sub', 'subscription'] },

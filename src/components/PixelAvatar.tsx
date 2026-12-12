@@ -276,6 +276,200 @@ const AVATAR_RECTS: Record<PixelAvatarId, PixelRect[]> = {
     { x: 10, y: 18, w: 4, h: 4, fill: '#FACC15' },
     { x: 11, y: 19, w: 2, h: 2, fill: '#FFFFFF' },
   ],
+
+  // 11. Chrono Walker (Temporal hood + asymmetric cyan/gold chrono visor + hourglass core)
+  chrono_walker_11: [
+    { x: 0, y: 0, w: 24, h: 24, fill: '#061420' },
+    { x: 3, y: 3, w: 2, h: 1, fill: '#22D3EE', opacity: 0.6 },
+    { x: 19, y: 4, w: 2, h: 2, fill: '#FACC15', opacity: 0.5 },
+    // Temporal cowl/hood
+    { x: 6, y: 2, w: 12, h: 4, fill: '#0E7490' },
+    { x: 5, y: 4, w: 14, h: 11, fill: '#155E75' },
+    { x: 7, y: 3, w: 10, h: 2, fill: '#22D3EE' },
+    // Shadowed inner face + chrono visor
+    { x: 7, y: 6, w: 10, h: 9, fill: '#09111E' },
+    { x: 8, y: 9, w: 3, h: 2, fill: '#22D3EE' },
+    { x: 13, y: 9, w: 3, h: 2, fill: '#FACC15' },
+    { x: 9, y: 9, w: 1, h: 1, fill: '#FFFFFF' },
+    { x: 14, y: 9, w: 1, h: 1, fill: '#FEF08A' },
+    // Temporal scarf & suit
+    { x: 5, y: 15, w: 14, h: 3, fill: '#164E63' },
+    { x: 7, y: 15, w: 10, h: 2, fill: '#F59E0B' },
+    { x: 4, y: 18, w: 16, h: 6, fill: '#0F172A' },
+    { x: 10, y: 18, w: 4, h: 5, fill: '#0891B2' },
+    { x: 11, y: 19, w: 2, h: 1, fill: '#FEF08A' },
+    { x: 11, y: 21, w: 2, h: 1, fill: '#22D3EE' },
+  ],
+
+  // 12. Void Watcher (Obsidian hooded sentinel with single luminous violet-gold event horizon eye)
+  void_watcher_12: [
+    { x: 0, y: 0, w: 24, h: 24, fill: '#070312' },
+    { x: 3, y: 5, w: 2, h: 1, fill: '#A855F7', opacity: 0.6 },
+    { x: 19, y: 6, w: 2, h: 1, fill: '#C084FC', opacity: 0.6 },
+    // Void Halo
+    { x: 7, y: 1, w: 10, h: 2, fill: '#6B21A8', opacity: 0.7 },
+    // Obsidian Hood
+    { x: 5, y: 3, w: 14, h: 13, fill: '#1E1B4B' },
+    { x: 6, y: 4, w: 12, h: 11, fill: '#09061A' },
+    { x: 5, y: 4, w: 1, h: 11, fill: '#7E22CE' },
+    { x: 18, y: 4, w: 1, h: 11, fill: '#7E22CE' },
+    // Single Singularity Eye Slit
+    { x: 8, y: 9, w: 8, h: 2, fill: '#581C87' },
+    { x: 10, y: 8, w: 4, h: 4, fill: '#C084FC' },
+    { x: 11, y: 9, w: 2, h: 2, fill: '#FACC15' },
+    // Mantle
+    { x: 4, y: 16, w: 16, h: 8, fill: '#0F0A24' },
+    { x: 6, y: 16, w: 12, h: 2, fill: '#7E22CE' },
+    { x: 10, y: 18, w: 4, h: 5, fill: '#312E81' },
+    { x: 11, y: 19, w: 2, h: 2, fill: '#F472B6' },
+  ],
+
+  // 13. Quantum Cyborg (Chrome steel cranial plating + crimson-cyan visor + circuit jaw)
+  quantum_cyborg_13: [
+    { x: 0, y: 0, w: 24, h: 24, fill: '#09101D' },
+    // Antenna & Chrome Skull
+    { x: 6, y: 3, w: 1, h: 5, fill: '#38BDF8' },
+    { x: 8, y: 3, w: 8, h: 12, fill: '#CBD5E1' },
+    { x: 9, y: 3, w: 6, h: 3, fill: '#F8FAFC' },
+    { x: 7, y: 6, w: 1, h: 7, fill: '#64748B' },
+    { x: 16, y: 6, w: 1, h: 7, fill: '#64748B' },
+    // Dual-spectrum Cybernetic Visor
+    { x: 8, y: 8, w: 8, h: 3, fill: '#0F172A' },
+    { x: 9, y: 9, w: 4, h: 2, fill: '#EF4444' },
+    { x: 13, y: 9, w: 2, h: 2, fill: '#38BDF8' },
+    { x: 9, y: 9, w: 1, h: 1, fill: '#FCA5A5' },
+    // Circuit Jaw & Vent
+    { x: 9, y: 12, w: 6, h: 3, fill: '#475569' },
+    { x: 10, y: 13, w: 4, h: 1, fill: '#38BDF8' },
+    { x: 10, y: 15, w: 4, h: 2, fill: '#334155' },
+    // Titanium Chassis Shoulders
+    { x: 4, y: 17, w: 16, h: 7, fill: '#475569' },
+    { x: 6, y: 17, w: 12, h: 7, fill: '#1E293B' },
+    { x: 10, y: 18, w: 4, h: 4, fill: '#0EA5E9' },
+    { x: 11, y: 19, w: 2, h: 2, fill: '#FFFFFF' },
+  ],
+
+  // 14. Dark Alchemist (Plum robe, golden alchemical monocle, glowing Planck elixir emblem)
+  dark_alchemist_14: [
+    { x: 0, y: 0, w: 24, h: 24, fill: '#13071E' },
+    // Pointed/layered Alchemist Hood
+    { x: 9, y: 1, w: 6, h: 2, fill: '#701A75' },
+    { x: 6, y: 3, w: 12, h: 4, fill: '#581C87' },
+    { x: 5, y: 6, w: 14, h: 9, fill: '#3B0764' },
+    // Face inside hood
+    { x: 8, y: 6, w: 8, h: 8, fill: '#9A6B52' },
+    { x: 9, y: 9, w: 2, h: 2, fill: '#F8FAFC' },
+    // Golden Alchemist Monocle
+    { x: 12, y: 8, w: 4, h: 4, fill: '#FACC15' },
+    { x: 13, y: 9, w: 2, h: 2, fill: '#F472B6' },
+    // Dark beard/mask collar
+    { x: 8, y: 12, w: 8, h: 3, fill: '#1F122B' },
+    // Robe & Elixir Crest
+    { x: 4, y: 16, w: 16, h: 8, fill: '#4A044E' },
+    { x: 7, y: 16, w: 10, h: 8, fill: '#2E1065' },
+    { x: 10, y: 17, w: 4, h: 1, fill: '#FACC15' },
+    { x: 10, y: 19, w: 4, h: 3, fill: '#EC4899' },
+    { x: 11, y: 20, w: 2, h: 1, fill: '#FEF08A' },
+  ],
+
+  // 15. Probability King (Royal crimson-gold crown, high-roller visor, diamond crest)
+  probability_king_15: [
+    { x: 0, y: 0, w: 24, h: 24, fill: '#160916' },
+    // Golden Pixel Crown
+    { x: 7, y: 1, w: 2, h: 3, fill: '#FACC15' },
+    { x: 11, y: 1, w: 2, h: 3, fill: '#FEF08A' },
+    { x: 15, y: 1, w: 2, h: 3, fill: '#FACC15' },
+    { x: 7, y: 3, w: 10, h: 2, fill: '#EAB308' },
+    { x: 11, y: 3, w: 2, h: 1, fill: '#EF4444' },
+    // Hair & Face
+    { x: 7, y: 5, w: 10, h: 3, fill: '#1E293B' },
+    { x: 8, y: 7, w: 8, h: 8, fill: '#E5B88B' },
+    { x: 9, y: 9, w: 2, h: 2, fill: '#0F172A' },
+    { x: 13, y: 9, w: 2, h: 2, fill: '#0F172A' },
+    { x: 9, y: 9, w: 1, h: 1, fill: '#FACC15' },
+    { x: 13, y: 9, w: 1, h: 1, fill: '#FACC15' },
+    { x: 10, y: 13, w: 4, h: 1, fill: '#991B1B' },
+    // Royal Crimson Suit + Gold Lapels
+    { x: 4, y: 16, w: 16, h: 8, fill: '#991B1B' },
+    { x: 8, y: 16, w: 8, h: 8, fill: '#F8FAFC' },
+    { x: 7, y: 16, w: 2, h: 6, fill: '#FACC15' },
+    { x: 15, y: 16, w: 2, h: 6, fill: '#FACC15' },
+    { x: 11, y: 17, w: 2, h: 4, fill: '#EF4444' },
+    { x: 10, y: 18, w: 4, h: 2, fill: '#10B981' },
+  ],
+
+  // 16. Horizon Warden (White-gold sentinel armor & blazing golden V-visor)
+  horizon_warden_16: [
+    { x: 0, y: 0, w: 24, h: 24, fill: '#0B0617' },
+    // Sentinel Crest & Helmet
+    { x: 11, y: 1, w: 2, h: 3, fill: '#FACC15' },
+    { x: 7, y: 3, w: 10, h: 11, fill: '#E2E8F0' },
+    { x: 8, y: 3, w: 8, h: 2, fill: '#FFFFFF' },
+    { x: 6, y: 5, w: 2, h: 7, fill: '#94A3B8' },
+    { x: 16, y: 5, w: 2, h: 7, fill: '#94A3B8' },
+    // Blazing Gold V-Visor
+    { x: 8, y: 7, w: 8, h: 4, fill: '#0F172A' },
+    { x: 8, y: 8, w: 3, h: 2, fill: '#FACC15' },
+    { x: 13, y: 8, w: 3, h: 2, fill: '#FACC15' },
+    { x: 11, y: 9, w: 2, h: 2, fill: '#FEF08A' },
+    // Heavy Warden Pauldrons & Chest
+    { x: 3, y: 15, w: 18, h: 9, fill: '#1E1B4B' },
+    { x: 3, y: 15, w: 4, h: 4, fill: '#FACC15' },
+    { x: 17, y: 15, w: 4, h: 4, fill: '#FACC15' },
+    { x: 8, y: 16, w: 8, h: 8, fill: '#F1F5F9' },
+    { x: 10, y: 18, w: 4, h: 4, fill: '#A855F7' },
+    { x: 11, y: 19, w: 2, h: 2, fill: '#FEF08A' },
+  ],
+
+  // 17. Pure Singularity (Ascended white-gold radiant astral consciousness)
+  pure_singularity_17: [
+    { x: 0, y: 0, w: 24, h: 24, fill: '#070414' },
+    // Radiant Halo Ring
+    { x: 7, y: 1, w: 10, h: 1, fill: '#FEF08A' },
+    { x: 5, y: 2, w: 2, h: 2, fill: '#FACC15' },
+    { x: 17, y: 2, w: 2, h: 2, fill: '#FACC15' },
+    // Pure White-Gold Astral Head
+    { x: 8, y: 4, w: 8, h: 10, fill: '#FFFFFF' },
+    { x: 7, y: 6, w: 10, h: 6, fill: '#FEF9C3' },
+    { x: 9, y: 5, w: 6, h: 8, fill: '#FFFFFF' },
+    // Third-Eye Singularity Star + Photon Eyes
+    { x: 11, y: 6, w: 2, h: 2, fill: '#A855F7' },
+    { x: 9, y: 9, w: 2, h: 2, fill: '#38BDF8' },
+    { x: 13, y: 9, w: 2, h: 2, fill: '#38BDF8' },
+    // Floating Astral Body & Starburst Core
+    { x: 10, y: 14, w: 4, h: 2, fill: '#FEF08A' },
+    { x: 5, y: 16, w: 14, h: 8, fill: '#7C3AED', opacity: 0.75 },
+    { x: 7, y: 16, w: 10, h: 8, fill: '#FACC15', opacity: 0.8 },
+    { x: 9, y: 18, w: 6, h: 5, fill: '#FFFFFF' },
+    { x: 11, y: 19, w: 2, h: 2, fill: '#38BDF8' },
+  ],
+
+  // 18. Cosmic Architect (Celestial astrolabe ring + nebula visage + golden geometric mantle)
+  cosmic_architect_18: [
+    { x: 0, y: 0, w: 24, h: 24, fill: '#040615' },
+    // Outer Astrolabe Celestial Arcs
+    { x: 4, y: 2, w: 16, h: 1, fill: '#FACC15' },
+    { x: 3, y: 3, w: 2, h: 10, fill: '#F59E0B' },
+    { x: 19, y: 3, w: 2, h: 10, fill: '#F59E0B' },
+    { x: 11, y: 1, w: 2, h: 2, fill: '#FFFFFF' },
+    { x: 2, y: 7, w: 2, h: 2, fill: '#38BDF8' },
+    { x: 20, y: 7, w: 2, h: 2, fill: '#F472B6' },
+    // Nebula Visage
+    { x: 7, y: 5, w: 10, h: 10, fill: '#312E81' },
+    { x: 8, y: 6, w: 8, h: 8, fill: '#6D28D9' },
+    { x: 9, y: 7, w: 6, h: 6, fill: '#0F172A' },
+    // Celestial Starlight Eyes & Crown Dot
+    { x: 11, y: 7, w: 2, h: 1, fill: '#FACC15' },
+    { x: 9, y: 9, w: 2, h: 2, fill: '#22D3EE' },
+    { x: 13, y: 9, w: 2, h: 2, fill: '#F472B6' },
+    { x: 10, y: 12, w: 4, h: 1, fill: '#FEF08A' },
+    // Architect Nebula Mantle & Prism Core
+    { x: 4, y: 16, w: 16, h: 8, fill: '#1E1B4B' },
+    { x: 5, y: 16, w: 14, h: 2, fill: '#FACC15' },
+    { x: 8, y: 18, w: 8, h: 6, fill: '#0EA5E9' },
+    { x: 10, y: 19, w: 4, h: 4, fill: '#F472B6' },
+    { x: 11, y: 20, w: 2, h: 2, fill: '#FFFFFF' },
+  ],
 };
 
 export function getPixelAvatarSvgMarkup(avatarId: PixelAvatarId, pixelSize = 144): string {

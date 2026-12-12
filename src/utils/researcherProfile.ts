@@ -7,6 +7,10 @@ import {
   ResearcherTitleId,
   RoundResult,
 } from '../types/game';
+import {
+  DEFAULT_PROGRESSION_STATS,
+  sanitizeProgressionStats,
+} from './progression';
 import { QuantumRankId } from './quantumRank';
 
 export const MAX_RESEARCHER_LEVEL = 333;
@@ -346,22 +350,155 @@ export const PIXEL_AVATARS: PixelAvatarMeta[] = [
     descTh: 'ร่างพลังงานมนุษย์โปร่งแสงเรืองแสงสีฟ้า-ม่วง',
     descEn: 'Translucent cyan-violet quantum energy being',
     descZh: '散发青紫色光芒的半透明高维量子生命体',
-    unlockHintTh: 'ปลดล็อก: ถึง LV. 50 หรือตอบระดับ Planck ได้',
-    unlockHintEn: 'Unlock: Reach LV. 50 or score a Planck Hit',
-    unlockHintZh: '解锁条件：达到 LV. 50 或获得一次普朗克奇点命中',
+    unlockHintTh: 'ถึง LV. 50 หรือตอบระดับ Planck ได้',
+    unlockHintEn: 'Reach LV. 50 or score a Planck Hit',
+    unlockHintZh: '达到 LV. 50 或命中普朗克奇点',
+  },
+  {
+    id: 'chrono_walker_11',
+    code: '#11',
+    nameEn: 'Chrono Walker',
+    nameTh: 'นักท่องมิติเวลา',
+    nameZh: '时间漫步者',
+    descTh: 'ผู้ควบคุมนาฬิกาควอนตัมแห่งมิติเวลาคู่ขนาน',
+    descEn: 'Master of temporal acceleration across quantum timelines',
+    descZh: '穿梭于平行时间线的极速量子掌控者',
+    unlockHintTh: 'ทำ Speed x2.0 สะสมครบ 25 ครั้ง',
+    unlockHintEn: 'Accumulate 25 Speed x2.0 hits',
+    unlockHintZh: '累计完成 25 次 Speed x2.0',
+  },
+  {
+    id: 'void_watcher_12',
+    code: '#12',
+    nameEn: 'Void Watcher',
+    nameTh: 'ผู้เฝ้ามองหลุมดำ',
+    nameZh: '虚空凝视者',
+    descTh: 'ผู้สังเกตการณ์นิรนามที่จ้องมองเข้าสู่ใจกลางขอบฟ้าเหตุการณ์',
+    descEn: 'Silent sentinel gazing into the event horizon abyss',
+    descZh: '凝视事件视界深渊的无声守望者',
+    unlockHintTh: 'แตะแรงก์ BOSON ใน Event Horizon',
+    unlockHintEn: 'Reach BOSON rank in Event Horizon',
+    unlockHintZh: '事件视界模式达到 BOSON 段位',
+  },
+  {
+    id: 'quantum_cyborg_13',
+    code: '#13',
+    nameEn: 'Quantum Cyborg',
+    nameTh: 'ไซบอร์กควอนตัม',
+    nameZh: '量子义体改造人',
+    descTh: 'นักวิจัยครึ่งจักรกลที่เชื่อมต่อประสาทเข้ากับเครื่องเร่งอนุภาค',
+    descEn: 'Cybernetic researcher wired directly into the particle collider',
+    descZh: '将神经直连对撞机的半机械实验员',
+    unlockHintTh: 'ถึง LV. 50',
+    unlockHintEn: 'Reach LV. 50',
+    unlockHintZh: '等级达到 LV. 50',
+  },
+  {
+    id: 'dark_alchemist_14',
+    code: '#14',
+    nameEn: 'Dark Alchemist',
+    nameTh: 'นักเล่นแร่แปรธาตุ',
+    nameZh: '暗物质炼金师',
+    descTh: 'ผู้สกัดความลับแห่งสสารมืดและอนุภาคระดับพลังค์',
+    descEn: 'Transmuter of dark matter and Planck-scale anomalies',
+    descZh: '炼化暗物质与普朗克级奇点的秘术学者',
+    unlockHintTh: 'สะสมคำตอบระดับ Planck ครบ 40 คำ',
+    unlockHintEn: 'Collect 40 Planck-tier answers',
+    unlockHintZh: '累计收集 40 个普朗克级答案',
+  },
+  {
+    id: 'probability_king_15',
+    code: '#15',
+    nameEn: 'Probability King',
+    nameTh: 'ราชันย์แห่งความน่าจะเป็น',
+    nameZh: '概率之王',
+    descTh: 'ราชาผู้คำนวณความน่าจะเป็นและเดิมพันแห่งโลกควอนตัม',
+    descEn: 'Sovereign of quantum odds and high-stakes probability',
+    descZh: '掌管量子概率与高风险博弈的王者',
+    unlockHintTh: 'ทำคะแนนหมวด Poker ทะลุ 5,000 pts',
+    unlockHintEn: 'Score over 5,000 pts in Poker',
+    unlockHintZh: '扑克分类累计超过 5,000 分',
+  },
+  {
+    id: 'horizon_warden_16',
+    code: '#16',
+    nameEn: 'Horizon Warden',
+    nameTh: 'ผู้พิทักษ์ขอบฟ้าเหตุการณ์',
+    nameZh: '视界守望者',
+    descTh: 'อัศวินผู้เฝ้าประตูแรงโน้มถ่วงสูงสุดแห่งเอกฐาน',
+    descEn: 'Armored guardian of the Singularity threshold',
+    descZh: '守护奇点阈值之门的装甲哨卫',
+    unlockHintTh: 'แตะแรงก์ SINGULARITY',
+    unlockHintEn: 'Reach SINGULARITY rank',
+    unlockHintZh: '达到 SINGULARITY 段位',
+  },
+  {
+    id: 'pure_singularity_17',
+    code: '#17',
+    nameEn: 'Pure Singularity',
+    nameTh: 'จิตสำนึกบริสุทธิ์',
+    nameZh: '纯粹奇点意识',
+    descTh: 'ตัวตนที่หลอมรวมกับแสงและสสารระดับพื้นฐานจนบริสุทธิ์',
+    descEn: 'Ascended consciousness unified with pure photon light',
+    descZh: '与纯粹光子及奇点能量融为一体的高维意识',
+    unlockHintTh: 'ถึง LV. 150',
+    unlockHintEn: 'Reach LV. 150',
+    unlockHintZh: '等级达到 LV. 150',
+  },
+  {
+    id: 'cosmic_architect_18',
+    code: '#18',
+    nameEn: 'Cosmic Architect',
+    nameTh: 'สถาปนิกเอกภพ',
+    nameZh: '宇宙架构师',
+    descTh: 'ผู้ออกแบบโครงสร้างมิติทั้งมวลผู้ครอบครองถ้วยรางวัลสูงสุด',
+    descEn: 'Grand designer of cosmic constants and quantum laws',
+    descZh: '缔造宇宙常数与量子法则的最高设计者',
+    unlockHintTh: 'ปลดล็อกถ้วยรางวัลครบ 12/14 ใบ',
+    unlockHintEn: 'Unlock 12/14 trophies',
+    unlockHintZh: '累计解锁 12/14 座荣誉奖杯',
   },
 ];
 
 export function isAvatarUnlocked(
   avatarId: PixelAvatarId,
-  profile: Pick<ResearcherProfile, 'level' | 'highestTier' | 'stats'>
+  profile: Pick<ResearcherProfile, 'level' | 'highestTier' | 'stats'> &
+    Partial<
+      Pick<
+        ResearcherProfile,
+        'categoryStats' | 'unlockedRanks' | 'ehPeakRankStep' | 'ehRankStep' | 'progressionStats'
+      >
+    >
 ): boolean {
-  if (avatarId !== 'quantum_entity_10') return true;
-  return (
-    profile.level >= 50 ||
-    profile.stats.totalPlanckHits > 0 ||
-    profile.highestTier === 'krillion'
-  );
+  const prog = sanitizeProgressionStats(profile.progressionStats);
+  const peakEh = Math.max(profile.ehPeakRankStep ?? 0, profile.ehRankStep ?? 0);
+
+  switch (avatarId) {
+    case 'quantum_entity_10':
+      return (
+        profile.level >= 50 ||
+        profile.stats.totalPlanckHits > 0 ||
+        profile.highestTier === 'krillion'
+      );
+    case 'chrono_walker_11':
+      return prog.speed2xCount >= 25;
+    case 'void_watcher_12':
+      return peakEh >= 9;
+    case 'quantum_cyborg_13':
+      return profile.level >= 50;
+    case 'dark_alchemist_14':
+      return profile.stats.totalPlanckHits >= 40;
+    case 'probability_king_15':
+      return (profile.categoryStats?.poker?.totalPoints ?? 0) >= 5000;
+    case 'horizon_warden_16':
+      return peakEh >= 15;
+    case 'pure_singularity_17':
+      return profile.level >= 150;
+    case 'cosmic_architect_18':
+      return (profile.unlockedRanks?.length ?? 0) >= 12;
+    default:
+      return true;
+  }
 }
 
 export interface PixelFrameMeta {
@@ -476,12 +613,81 @@ export const PIXEL_FRAMES: PixelFrameMeta[] = [
     unlockHintEn: 'LV. 333 or The Singularity rank',
     unlockHintZh: '达到 LV. 333 或“奇点洞察者”段位',
   },
+  {
+    id: 'tachyon_pulse',
+    nameEn: 'Tachyon Pulse',
+    nameTh: 'กรอบแสงความเร็วเหนือเสียง',
+    nameZh: '超光速脉冲框',
+    accentColor: '#22D3EE',
+    unlockHintTh: 'ปลดล็อกถ้วย SPEED OF LIGHT',
+    unlockHintEn: 'Unlock SPEED OF LIGHT trophy',
+    unlockHintZh: '解锁“光速突破”奖杯',
+  },
+  {
+    id: 'immortal_lattice',
+    nameEn: 'Immortal Lattice',
+    nameTh: 'กรอบผู้ไร้พ่าย',
+    nameZh: '量子不朽晶格',
+    accentColor: '#34D399',
+    unlockHintTh: 'ปลดล็อกถ้วย QUANTUM IMMORTAL',
+    unlockHintEn: 'Unlock QUANTUM IMMORTAL trophy',
+    unlockHintZh: '解锁“量子不朽者”奖杯',
+  },
+  {
+    id: 'omniscient_gold',
+    nameEn: 'Omniscient Gold',
+    nameTh: 'กรอบหอจดหมายเหตุทองคำ',
+    nameZh: '全知黄金典藏框',
+    accentColor: '#FACC15',
+    unlockHintTh: 'สะสมคลังคำตอบตำนานครบ 100 คำ',
+    unlockHintEn: 'Collect 100 legendary archive words',
+    unlockHintZh: '档案馆收集满 100 个传奇词条',
+  },
+  {
+    id: 'trilingual_prism',
+    nameEn: 'Tri-Lingual Prism',
+    nameTh: 'กรอบพหูสูตข้ามมิติ',
+    nameZh: '三语棱镜框',
+    accentColor: '#C084FC',
+    unlockHintTh: 'ปลดล็อกถ้วย GRAND POLYGLOT',
+    unlockHintEn: 'Unlock GRAND POLYGLOT trophy',
+    unlockHintZh: '解锁“三语通晓宗师”奖杯',
+  },
+  {
+    id: 'event_horizon_flare',
+    nameEn: 'Event Horizon Flare',
+    nameTh: 'กรอบขอบฟ้าเหตุการณ์',
+    nameZh: '事件视界耀斑框',
+    accentColor: '#F59E0B',
+    unlockHintTh: 'แตะแรงก์ SINGULARITY',
+    unlockHintEn: 'Reach SINGULARITY rank',
+    unlockHintZh: '达到 SINGULARITY 段位',
+  },
+  {
+    id: 'eternal_starlight',
+    nameEn: 'Eternal Starlight',
+    nameTh: 'กรอบดาราจักรนิรันดร์',
+    nameZh: '永恒星辉框',
+    accentColor: '#FEF08A',
+    unlockHintTh: 'ถึง SINGULARITY ★ 1',
+    unlockHintEn: 'Reach SINGULARITY ★ 1',
+    unlockHintZh: '达成 SINGULARITY ★ 1',
+  },
 ];
 
 export function isFrameUnlocked(
   frameId: PixelFrameId,
-  profile: Pick<ResearcherProfile, 'level' | 'highestTier' | 'stats' | 'unlockedRanks'>
+  profile: Pick<ResearcherProfile, 'level' | 'highestTier' | 'stats' | 'unlockedRanks'> &
+    Partial<
+      Pick<
+        ResearcherProfile,
+        'rarestAnswers' | 'ehPeakRankStep' | 'ehRankStep' | 'progressionStats'
+      >
+    >
 ): boolean {
+  const prog = sanitizeProgressionStats(profile.progressionStats);
+  const peakEh = Math.max(profile.ehPeakRankStep ?? 0, profile.ehRankStep ?? 0);
+
   switch (frameId) {
     case 'standard_steel':
       return true;
@@ -509,6 +715,33 @@ export function isFrameUnlocked(
       return (
         profile.level >= MAX_RESEARCHER_LEVEL ||
         profile.unlockedRanks.includes('singularity')
+      );
+    case 'tachyon_pulse':
+      return (
+        profile.unlockedRanks.includes('speed_of_light') || prog.maxSpeed2xStreak >= 5
+      );
+    case 'immortal_lattice':
+      return (
+        profile.unlockedRanks.includes('quantum_immortal') ||
+        prog.quantumFoamNoHitBest >= 30
+      );
+    case 'omniscient_gold':
+      return (
+        profile.unlockedRanks.includes('omniscient_archivist') ||
+        (profile.rarestAnswers?.length ?? 0) >= 100
+      );
+    case 'trilingual_prism':
+      return (
+        profile.unlockedRanks.includes('grand_polyglot') ||
+        prog.correctLanguages.length >= 3
+      );
+    case 'event_horizon_flare':
+      return (
+        profile.unlockedRanks.includes('event_horizon_sovereign') || peakEh >= 15
+      );
+    case 'eternal_starlight':
+      return (
+        profile.unlockedRanks.includes('eternal_singularity_star') || peakEh >= 18
       );
   }
 }
@@ -543,6 +776,8 @@ export function createDefaultResearcherProfile(
     equippedTitle: 'lab_intern',
     highestTier: 'miss',
     unlockedRanks: [],
+    unlockedAchievements: [],
+    progressionStats: { ...DEFAULT_PROGRESSION_STATS, correctLanguages: [] },
     seenPromptIds: [],
     stats: {
       totalRuns: 0,
@@ -692,7 +927,9 @@ export function applyRunToResearcherProfile(
     level: nextLevelState.level,
     highestTier: nextHighestTier,
     equippedTitle: nextEquippedTitle,
-    unlockedRanks: nextUnlockedRanks.slice(0, 7),
+    unlockedRanks: nextUnlockedRanks.slice(0, 14),
+    unlockedAchievements: (prev.unlockedAchievements ?? []).slice(0, 20),
+    progressionStats: sanitizeProgressionStats(prev.progressionStats),
     seenPromptIds: seenPromptIdsMerged.slice(-500),
     stats: {
       totalRuns: prev.stats.totalRuns + 1,
@@ -709,7 +946,7 @@ export function applyRunToResearcherProfile(
       totalCorrect: prev.stats.totalCorrect + correctCount,
     },
     categoryStats: nextCategoryStats,
-    rarestAnswers: newRarest.slice(0, 60),
+    rarestAnswers: newRarest.slice(0, 150),
     recentRuns: [runRecord, ...prev.recentRuns].slice(0, 12),
     ehRankStep: nextEhRankStep,
     ehRp: nextEhRp,

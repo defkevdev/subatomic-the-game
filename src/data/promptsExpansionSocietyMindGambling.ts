@@ -232,7 +232,7 @@ export const EXPANSION_SOCIETY_MIND_GAMBLING: TriviaPrompt[] = [
     id: 'his-ancient-weapons',
     category: 'history',
     scaleTag: 'cm',
-    prompt: 'Name a medieval or ancient weapon (e.g. Katana)',
+    prompt: 'Name a medieval or ancient weapon',
     promptTh: 'ชื่ออาวุธโบราณหรืออาวุธยุคกลาง',
     answers: [
       { label: 'Sword', tier: 'plankton', sharePct: 24, aliases: ['longsword', 'ดาบ'] },
@@ -298,7 +298,7 @@ export const EXPANSION_SOCIETY_MIND_GAMBLING: TriviaPrompt[] = [
     id: 'his-writing-systems',
     category: 'history',
     scaleTag: 'mm',
-    prompt: 'Name an ancient or historical writing script (e.g. Hieroglyphs)',
+    prompt: 'Name an ancient or historical writing script',
     promptTh: 'ชื่อระบบอักษรหรือจารึกโบราณในประวัติศาสตร์',
     answers: [
       { label: 'Hieroglyphs', tier: 'plankton', sharePct: 40, aliases: ['hieroglyphics', 'อักษรไฮโรกลิฟิก'] },
@@ -319,7 +319,7 @@ export const EXPANSION_SOCIETY_MIND_GAMBLING: TriviaPrompt[] = [
     id: 'his-track-events',
     category: 'history',
     scaleTag: 'm',
-    prompt: 'Name a track and field athletics event (e.g. Marathon)',
+    prompt: 'Name a track and field athletics event',
     promptTh: 'ชื่อประเภทการแข่งขันกรีฑา (Track & Field)',
     answers: [
       { label: '100m Sprint', tier: 'plankton', sharePct: 30, aliases: ['100m', '100 meters', 'วิ่ง 100 เมตร'] },
@@ -359,8 +359,8 @@ export const EXPANSION_SOCIETY_MIND_GAMBLING: TriviaPrompt[] = [
     id: 'psy-mbti-types',
     category: 'psychology',
     scaleTag: 'nm',
-    prompt: 'Name one of the 16 Myers-Briggs (MBTI) personality types (e.g. INTJ)',
-    promptTh: 'ชื่อบุคลิกภาพ 1 ใน 16 แบบของ MBTI (เช่น INTJ, ENFP)',
+    prompt: 'Name one of the 16 Myers-Briggs (MBTI) personality types',
+    promptTh: 'ชื่อบุคลิกภาพ 1 ใน 16 แบบของ MBTI',
     answers: [
       { label: 'INTJ', tier: 'plankton', sharePct: 18 },
       { label: 'INFP', tier: 'plankton', sharePct: 16 },
@@ -514,7 +514,7 @@ export const EXPANSION_SOCIETY_MIND_GAMBLING: TriviaPrompt[] = [
     id: 'psy-motivation-terms',
     category: 'psychology',
     scaleTag: 'subatomic',
-    prompt: 'Name a psychological concept about motivation, mindset, or productivity (e.g. Flow state)',
+    prompt: 'Name a psychological concept about motivation, mindset, or productivity',
     promptTh: 'ชื่อแนวคิดทางจิตวิทยาเกี่ยวกับแรงจูงใจ กรอบความคิด หรือสมาธิ',
     answers: [
       { label: 'Growth Mindset', tier: 'plankton', sharePct: 28 },
@@ -535,7 +535,7 @@ export const EXPANSION_SOCIETY_MIND_GAMBLING: TriviaPrompt[] = [
     id: 'psy-counseling-skills',
     category: 'psychology',
     scaleTag: 'cm',
-    prompt: 'Name a core psychological counseling or emotional intelligence skill (e.g. Empathy)',
+    prompt: 'Name a core psychological counseling or emotional intelligence skill',
     promptTh: 'ชื่อทักษะการให้คำปรึกษาหรือความฉลาดทางอารมณ์ (EQ)',
     answers: [
       { label: 'Empathy', tier: 'plankton', sharePct: 34, aliases: ['ความเห็นอกเห็นใจ'] },
@@ -555,7 +555,7 @@ export const EXPANSION_SOCIETY_MIND_GAMBLING: TriviaPrompt[] = [
     id: 'psy-memory-techniques',
     category: 'psychology',
     scaleTag: 'µm',
-    prompt: 'Name a cognitive memory strategy or mnemonic technique (e.g. Chunking)',
+    prompt: 'Name a cognitive memory strategy or mnemonic technique',
     promptTh: 'ชื่อเทคนิคช่วยจำทางจิตวิทยาการรู้คิด (Memory / Mnemonic Technique)',
     answers: [
       { label: 'Spaced Repetition', tier: 'plankton', sharePct: 28 },
@@ -579,7 +579,7 @@ export const EXPANSION_SOCIETY_MIND_GAMBLING: TriviaPrompt[] = [
     id: 'gam-blackjack-terms',
     category: 'gambling',
     scaleTag: 'cm',
-    prompt: 'Name a Blackjack action, rule, or hand term (e.g. Double Down)',
+    prompt: 'Name a Blackjack action, rule, or hand term',
     promptTh: 'ชื่อคำศัพท์หรือกติกาการเล่นแบล็คแจ็ค (Blackjack)',
     answers: [
       { label: 'Hit', tier: 'plankton', sharePct: 24 },
@@ -642,7 +642,7 @@ export const EXPANSION_SOCIETY_MIND_GAMBLING: TriviaPrompt[] = [
     id: 'gam-slot-mechanics',
     category: 'gambling',
     scaleTag: 'nm',
-    prompt: 'Name a slot machine feature, symbol, or mathematical metric (e.g. RTP)',
+    prompt: 'Name a slot machine feature, symbol, or mathematical metric',
     promptTh: 'ชื่อฟีเจอร์ สัญลักษณ์ หรือค่าสถิติของตู้สล็อต (Slot Machine)',
     answers: [
       { label: 'Jackpot', tier: 'plankton', sharePct: 32, aliases: ['progressive jackpot', 'แจ็คพอต'] },
@@ -704,7 +704,7 @@ export const EXPANSION_SOCIETY_MIND_GAMBLING: TriviaPrompt[] = [
     id: 'gam-gambling-fallacies',
     category: 'gambling',
     scaleTag: 'subatomic',
-    prompt: 'Name a mathematical or cognitive fallacy common in gambling (e.g. Gambler’s Fallacy)',
+    prompt: 'Name a mathematical or cognitive fallacy common in gambling',
     promptTh: 'ชื่อความเชื่อผิดๆ หรือหลักความน่าจะเป็นในวงการพนัน',
     answers: [
       { label: 'Gambler’s Fallacy', tier: 'plankton', sharePct: 38, aliases: ['gamblers fallacy', 'monte carlo fallacy'] },
@@ -724,7 +724,7 @@ export const EXPANSION_SOCIETY_MIND_GAMBLING: TriviaPrompt[] = [
     id: 'gam-horse-racing',
     category: 'gambling',
     scaleTag: 'km',
-    prompt: 'Name a famous horse race or horse-racing betting term (e.g. Trifecta)',
+    prompt: 'Name a famous horse race or horse-racing betting term',
     promptTh: 'ชื่อรายการแข่งม้าชื่อดังหรือศัพท์การแทงม้าแข่ง',
     answers: [
       { label: 'Kentucky Derby', tier: 'plankton', sharePct: 32 },
@@ -767,7 +767,7 @@ export const EXPANSION_SOCIETY_MIND_GAMBLING: TriviaPrompt[] = [
     id: 'gam-betting-systems',
     category: 'gambling',
     scaleTag: 'subatomic',
-    prompt: 'Name a classic betting progression system (e.g. Fibonacci)',
+    prompt: 'Name a classic betting progression system',
     promptTh: 'ชื่อสูตรเดินเงินหรือระบบการวางเดิมพัน (Betting System)',
     answers: [
       { label: 'Martingale', tier: 'plankton', sharePct: 44, aliases: ['มาติงเกล'] },
@@ -787,7 +787,7 @@ export const EXPANSION_SOCIETY_MIND_GAMBLING: TriviaPrompt[] = [
     category: 'gambling',
     scaleTag: 'mm',
     prompt: 'Name a traditional Thai or Southeast Asian gambling / dice game',
-    promptTh: 'ชื่อเกมการพนันพื้นบ้านในไทยและเอเชีย (เช่น ไฮโล น้ำเต้าปูปลา)',
+    promptTh: 'ชื่อเกมการพนันพื้นบ้านในไทยและเอเชีย',
     answers: [
       { label: 'Hi-Lo', tier: 'plankton', sharePct: 36, aliases: ['sic bo', 'ไฮโล'] },
       { label: 'Nam Tao Pu Pla', tier: 'plankton', sharePct: 24, aliases: ['น้ำเต้าปูปลา', 'fish prawn crab'] },
@@ -805,8 +805,8 @@ export const EXPANSION_SOCIETY_MIND_GAMBLING: TriviaPrompt[] = [
     id: 'gam-roulette-numbers',
     category: 'gambling',
     scaleTag: 'mm',
-    prompt: 'Name a famous casino Roulette wheel feature or sector call (e.g. Zero)',
-    promptTh: 'ชื่อช่องหรือกลุ่มเดิมพันเฉพาะบนวงล้อรูเล็ต (เช่น 0, 00, Voisins)',
+    prompt: 'Name a famous casino Roulette wheel feature or sector call',
+    promptTh: 'ชื่อช่องหรือกลุ่มเดิมพันเฉพาะบนวงล้อรูเล็ต',
     answers: [
       { label: 'Zero', tier: 'plankton', sharePct: 34, aliases: ['0', 'green 0'] },
       { label: 'Double Zero', tier: 'plankton', sharePct: 22, aliases: ['00'] },
@@ -866,7 +866,7 @@ export const EXPANSION_SOCIETY_MIND_GAMBLING: TriviaPrompt[] = [
     id: 'gam-odds-formats',
     category: 'gambling',
     scaleTag: 'µm',
-    prompt: 'Name a betting odds format or sports betting line term (e.g. Decimal odds)',
+    prompt: 'Name a betting odds format or sports betting line term',
     promptTh: 'ชื่อรูปแบบราคาต่อรอง (Odds Format) หรือคำศัพท์ราคาพนันกีฬา',
     answers: [
       { label: 'Decimal', tier: 'plankton', sharePct: 30, aliases: ['decimal odds'] },
@@ -926,7 +926,7 @@ export const EXPANSION_SOCIETY_MIND_GAMBLING: TriviaPrompt[] = [
     id: 'gam-vip-comps',
     category: 'gambling',
     scaleTag: 'm',
-    prompt: 'Name a casino comp, loyalty perk, or VIP high-roller term (e.g. Whale)',
+    prompt: 'Name a casino comp, loyalty perk, or VIP high-roller term',
     promptTh: 'ชื่อสิทธิพิเศษในคาสิโน (Comps) หรือคำเรียกผู้เล่นกระเป๋าหนัก',
     answers: [
       { label: 'Whale', tier: 'plankton', sharePct: 30, aliases: ['high roller'] },
@@ -989,7 +989,7 @@ export const EXPANSION_SOCIETY_MIND_GAMBLING: TriviaPrompt[] = [
     id: 'gam-bingo-keno-variants',
     category: 'gambling',
     scaleTag: 'mm',
-    prompt: 'Name a number-draw, raffle, or ball-machine casino game (e.g. Bingo)',
+    prompt: 'Name a number-draw, raffle, or ball-machine casino game',
     promptTh: 'ชื่อเกมเสี่ยงโชคแบบสุ่มตัวเลขหรือลูกบอลหมุน',
     answers: [
       { label: 'Bingo', tier: 'plankton', sharePct: 42, aliases: ['บิงโก'] },
@@ -1008,8 +1008,8 @@ export const EXPANSION_SOCIETY_MIND_GAMBLING: TriviaPrompt[] = [
     id: 'gam-arbitrage-terms',
     category: 'gambling',
     scaleTag: 'subatomic',
-    prompt: 'Name a quantitative sports betting or risk-management concept (e.g. Arbitrage)',
-    promptTh: 'ชื่อแนวคิดการเดิมพันเชิงปริมาณและการบริหารความเสี่ยง (เช่น Arbitrage, Hedge)',
+    prompt: 'Name a quantitative sports betting or risk-management concept',
+    promptTh: 'ชื่อแนวคิดการเดิมพันเชิงปริมาณและการบริหารความเสี่ยง',
     answers: [
       { label: 'Arbitrage', tier: 'plankton', sharePct: 30, aliases: ['arbing', 'surebet'] },
       { label: 'Hedge', tier: 'plankton', sharePct: 24, aliases: ['hedging'] },

@@ -41,6 +41,7 @@ import {
   MAX_RESEARCHER_LEVEL,
 } from '../utils/researcherProfile';
 import { soundEngine } from '../utils/sound';
+import { stripEmojis } from '../utils/staticAnswerNote';
 import { EventHorizonBadge } from './EventHorizonBadge';
 import { QuantumTrophy } from './QuantumTrophy';
 import { ScaleReferenceIcon } from './ScaleReferenceIcon';
@@ -678,11 +679,13 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
               res.tier === 'miss' || res.tier === 'plankton'
                 ? getDeepestSampleAnswer(res.prompt)
                 : null;
-            const reasonText = th
-              ? res.aiReasonTh || res.aiReasonEn || res.aiReasonZh
-              : zh
-              ? res.aiReasonZh || res.aiReasonEn || res.aiReasonTh
-              : res.aiReasonEn || res.aiReasonTh || res.aiReasonZh;
+            const reasonText = stripEmojis(
+              (th
+                ? res.aiReasonTh || res.aiReasonEn || res.aiReasonZh
+                : zh
+                ? res.aiReasonZh || res.aiReasonEn || res.aiReasonTh
+                : res.aiReasonEn || res.aiReasonTh || res.aiReasonZh) || ''
+            );
             return (
               <div
                 key={`${res.prompt.id}-${idx}`}
@@ -702,7 +705,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
                       : 'Decoherence'}
                   </div>
                   {reasonText && (
-                    <div className="text-[11px] text-purple-200/85 truncate mt-0.5">
+                    <div className="font-mono-num text-[11px] text-slate-300/90 truncate mt-0.5">
                       {reasonText}
                     </div>
                   )}

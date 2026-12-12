@@ -449,7 +449,17 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
 
           {/* Category Filter Strip (Classic & Foam only; Event Horizon locks all scales) */}
           {selectedMode !== 'event_horizon' && (
-            <div className="flex flex-wrap gap-1.5 max-h-[84px] overflow-y-auto pr-1">
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between text-[10px] font-pixel text-slate-400 tracking-wider">
+                <span>
+                  {th
+                    ? `ตัวกรองหมวดหมู่ (${CATEGORIES.filter((c) => c.id !== 'all').length} หมวด)`
+                    : zh
+                    ? `分类筛选 (${CATEGORIES.filter((c) => c.id !== 'all').length} 类)`
+                    : `CATEGORY FILTER (${CATEGORIES.filter((c) => c.id !== 'all').length})`}
+                </span>
+              </div>
+              <div className="flex flex-wrap gap-1.5 max-h-[84px] overflow-y-auto pr-1">
               {CATEGORIES.map((cat) => {
                 const active = selectedCategory === cat.id;
                 const label =
@@ -479,6 +489,7 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
                   </button>
                 );
               })}
+              </div>
             </div>
           )}
         </div>

@@ -64,6 +64,22 @@ function getVisorAccent(avatarId?: PixelAvatarId): string {
       return '#F472B6';
     case 'quantum_entity_10':
       return '#FACC15';
+    case 'chrono_walker_11':
+      return '#22D3EE';
+    case 'void_watcher_12':
+      return '#C084FC';
+    case 'quantum_cyborg_13':
+      return '#EF4444';
+    case 'dark_alchemist_14':
+      return '#F472B6';
+    case 'probability_king_15':
+      return '#FACC15';
+    case 'horizon_warden_16':
+      return '#FDE047';
+    case 'pure_singularity_17':
+      return '#FFFFFF';
+    case 'cosmic_architect_18':
+      return '#38BDF8';
     default:
       return '#22D3EE';
   }

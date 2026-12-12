@@ -141,7 +141,7 @@ export const ANIME_MUSIC_ART_PROMPTS: TriviaPrompt[] = [
   {
     id: 'mus-notation-terms',
     category: 'music',
-    prompt: 'Name a musical term for tempo, dynamics, or articulation (e.g. Allegro)',
+    prompt: 'Name a musical term for tempo, dynamics, or articulation',
     promptTh: 'ชื่อศัพท์ดนตรีสากลบอกจังหวะ ความดังเบา หรือวิธีเล่น',
     answers: [
       { label: 'Crescendo', tier: 'plankton', sharePct: 24 },
@@ -324,7 +324,7 @@ export const ANIME_MUSIC_ART_PROMPTS: TriviaPrompt[] = [
   {
     id: 'art-mediums',
     category: 'art',
-    prompt: 'Name a fine art medium or material (e.g. Oil paint)',
+    prompt: 'Name a fine art medium or material',
     promptTh: 'ชื่อสื่อหรือวัสดุที่ใช้สร้างสรรค์งานศิลปะ',
     answers: [
       { label: 'Oil Paint', tier: 'plankton', sharePct: 28, aliases: ['oil', 'oils'] },
@@ -371,7 +371,7 @@ export const ANIME_MUSIC_ART_PROMPTS: TriviaPrompt[] = [
   {
     id: 'art-pigments',
     category: 'art',
-    prompt: 'Name an artist pigment or paint color (e.g. Ochre)',
+    prompt: 'Name an artist pigment or paint color',
     promptTh: 'ชื่อเม็ดสีหรือชื่อสีทาภาพศิลปะเฉพาะทาง',
     answers: [
       { label: 'Ultramarine', tier: 'plankton', sharePct: 22 },

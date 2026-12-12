@@ -17,13 +17,22 @@ import {
   ResearcherTitleId,
 } from '../types/game';
 import {
+  mergeProgressionStats,
+  sanitizeProgressionStats,
+} from '../utils/progression';
+import {
   createDefaultResearcherProfile,
   getHighestUnlockedTitle,
   getLevelStateFromTotalXp,
   MAX_RESEARCHER_LEVEL,
   pickHigherTier,
 } from '../utils/researcherProfile';
-import { appendSeenIdsOrdered, saveLocalResearcherLook } from '../utils/storage';
+import {
+  appendSeenIdsOrdered,
+  loadLocalProgression,
+  saveLocalProgression,
+  saveLocalResearcherLook,
+} from '../utils/storage';
 
 const USERS_COLLECTION = 'users';
 
@@ -38,6 +47,14 @@ const VALID_AVATARS = new Set<PixelAvatarId>([
   'scientist_08',
   'scientist_09',
   'quantum_entity_10',
+  'chrono_walker_11',
+  'void_watcher_12',
+  'quantum_cyborg_13',
+  'dark_alchemist_14',
+  'probability_king_15',
+  'horizon_warden_16',
+  'pure_singularity_17',
+  'cosmic_architect_18',
 ]);
 
 const VALID_FRAMES = new Set<PixelFrameId>([
@@ -51,6 +68,12 @@ const VALID_FRAMES = new Set<PixelFrameId>([
   'void_horizon',
   'golden_planck',
   'transcendent_333',
+  'tachyon_pulse',
+  'immortal_lattice',
+  'omniscient_gold',
+  'trilingual_prism',
+  'event_horizon_flare',
+  'eternal_starlight',
 ]);
 
 const VALID_TITLES = new Set<ResearcherTitleId>([
@@ -117,8 +140,12 @@ function hydrateProfileFromDoc(
     equippedTitle: VALID_TITLES.has(rawTitle) ? rawTitle : 'lab_intern',
     highestTier: VALID_TIERS.has(rawTier) ? rawTier : 'miss',
     unlockedRanks: Array.isArray(data.unlockedRanks)
-      ? data.unlockedRanks.map(String).slice(0, 7)
+      ? data.unlockedRanks.map(String).slice(0, 14)
       : [],
+    unlockedAchievements: Array.isArray(data.unlockedAchievements)
+      ? data.unlockedAchievements.map(String).slice(0, 20)
+      : [],
+    progressionStats: sanitizeProgressionStats(data.progressionStats),
     seenPromptIds: Array.isArray(data.seenPromptIds)
       ? data.seenPromptIds.map(String).slice(-500)
       : [],
@@ -132,7 +159,7 @@ function hydrateProfileFromDoc(
     },
     categoryStats: sanitizeCategoryStats(data.categoryStats),
     rarestAnswers: Array.isArray(data.rarestAnswers)
-      ? (data.rarestAnswers as ResearcherProfile['rarestAnswers']).slice(0, 60)
+      ? (data.rarestAnswers as ResearcherProfile['rarestAnswers']).slice(0, 150)
       : [],
     recentRuns: Array.isArray(data.recentRuns)
       ? (data.recentRuns as ResearcherProfile['recentRuns']).slice(0, 12)
@@ -159,7 +186,9 @@ function buildCreatePayload(profile: ResearcherProfile) {
     selectedFrame: profile.selectedFrame,
     equippedTitle: profile.equippedTitle,
     highestTier: profile.highestTier,
-    unlockedRanks: profile.unlockedRanks.slice(0, 7),
+    unlockedRanks: profile.unlockedRanks.slice(0, 14),
+    unlockedAchievements: (profile.unlockedAchievements ?? []).slice(0, 20),
+    progressionStats: sanitizeProgressionStats(profile.progressionStats),
     seenPromptIds: profile.seenPromptIds.slice(-500),
     stats: {
       totalRuns: Math.max(0, Math.floor(profile.stats.totalRuns)),
@@ -170,7 +199,7 @@ function buildCreatePayload(profile: ResearcherProfile) {
       totalCorrect: Math.max(0, Math.floor(profile.stats.totalCorrect)),
     },
     categoryStats: sanitizeCategoryStats(profile.categoryStats),
-    rarestAnswers: profile.rarestAnswers.slice(0, 60),
+    rarestAnswers: profile.rarestAnswers.slice(0, 150),
     recentRuns: profile.recentRuns.slice(0, 12),
     ehRankStep: Math.max(0, Math.floor(profile.ehRankStep ?? 0)),
     ehRp: Math.max(0, Math.floor(profile.ehRp ?? 0)),
@@ -197,6 +226,8 @@ export async function loadOrCreateResearcherProfile(
   const path = `${USERS_COLLECTION}/${user.uid}`;
   const docRef = doc(db, USERS_COLLECTION, user.uid);
   const defaultName = (user.displayName?.trim() || 'Quantum Researcher').slice(0, 40);
+  const localGuestProg = loadLocalProgression('guest');
+  const localUserProg = loadLocalProgression(user.uid);
 
   let snap;
   try {
@@ -211,7 +242,36 @@ export async function loadOrCreateResearcherProfile(
       defaultName,
       snap.data() as Record<string, unknown>
     );
-    return existing;
+    const mergedRanks = Array.from(
+      new Set([
+        ...existing.unlockedRanks,
+        ...(localUserProg?.unlockedRanks ?? []),
+      ])
+    ).slice(0, 14);
+    const mergedAchievements = Array.from(
+      new Set([
+        ...(existing.unlockedAchievements ?? []),
+        ...(localUserProg?.unlockedAchievements ?? []),
+      ])
+    ).slice(0, 20);
+    const mergedProg = mergeProgressionStats(
+      existing.progressionStats,
+      localUserProg?.progressionStats
+    );
+
+    const hydrated: ResearcherProfile = {
+      ...existing,
+      unlockedRanks: mergedRanks,
+      unlockedAchievements: mergedAchievements,
+      progressionStats: mergedProg,
+    };
+
+    saveLocalProgression(user.uid, {
+      unlockedRanks: mergedRanks,
+      unlockedAchievements: mergedAchievements,
+      progressionStats: mergedProg,
+    });
+    return hydrated;
   }
 
   // Seed first-time cloud profile with any local guest progress so nothing is lost
@@ -220,8 +280,14 @@ export async function loadOrCreateResearcherProfile(
   for (const run of localGuestStats.recentRuns) {
     seedHighestTier = pickHigherTier(seedHighestTier, run.overallTier);
   }
-  const seedXp = Math.max(0, localGuestStats.totalRuns * 120 + localGuestStats.totalPlanckHits * 65);
+  const seedXp = Math.max(
+    localGuestProg?.guestXp ?? 0,
+    localGuestStats.totalRuns * 120 + localGuestStats.totalPlanckHits * 65
+  );
   const seedLevelState = getLevelStateFromTotalXp(seedXp);
+  const seedRanks = (localGuestProg?.unlockedRanks ?? []).slice(0, 14);
+  const seedAchievements = (localGuestProg?.unlockedAchievements ?? []).slice(0, 20);
+  const seedProgStats = sanitizeProgressionStats(localGuestProg?.progressionStats);
 
   const initialProfile: ResearcherProfile = {
     ...base,
@@ -232,6 +298,9 @@ export async function loadOrCreateResearcherProfile(
       highestTier: seedHighestTier,
       level: seedLevelState.level,
     }),
+    unlockedRanks: seedRanks,
+    unlockedAchievements: seedAchievements,
+    progressionStats: seedProgStats,
     seenPromptIds: localGuestStats.seenPromptIds.slice(-500),
     stats: {
       totalRuns: localGuestStats.totalRuns,
@@ -246,6 +315,11 @@ export async function loadOrCreateResearcherProfile(
 
   try {
     await setDoc(docRef, buildCreatePayload(initialProfile));
+    saveLocalProgression(user.uid, {
+      unlockedRanks: seedRanks,
+      unlockedAchievements: seedAchievements,
+      progressionStats: seedProgStats,
+    });
     return initialProfile;
   } catch (error) {
     handleFirestoreError(error, OperationType.CREATE, path);
@@ -276,17 +350,50 @@ export async function saveResearcherCustomization(
   }
 }
 
+export async function syncResearcherProgression(
+  profile: ResearcherProfile
+): Promise<void> {
+  const path = `${USERS_COLLECTION}/${profile.uid}`;
+  const cleanProg = sanitizeProgressionStats(profile.progressionStats);
+  saveLocalProgression(profile.uid, {
+    unlockedRanks: profile.unlockedRanks.slice(0, 14),
+    unlockedAchievements: (profile.unlockedAchievements ?? []).slice(0, 20),
+    progressionStats: cleanProg,
+  });
+  try {
+    await updateDoc(doc(db, USERS_COLLECTION, profile.uid), {
+      xp: Math.max(0, Math.floor(profile.xp)),
+      level: Math.max(1, Math.min(MAX_RESEARCHER_LEVEL, Math.floor(profile.level))),
+      equippedTitle: profile.equippedTitle,
+      unlockedRanks: profile.unlockedRanks.slice(0, 14),
+      unlockedAchievements: (profile.unlockedAchievements ?? []).slice(0, 20),
+      progressionStats: cleanProg,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
 export async function syncResearcherRunProgress(
   profile: ResearcherProfile
 ): Promise<void> {
   const path = `${USERS_COLLECTION}/${profile.uid}`;
+  const cleanProg = sanitizeProgressionStats(profile.progressionStats);
+  saveLocalProgression(profile.uid, {
+    unlockedRanks: profile.unlockedRanks.slice(0, 14),
+    unlockedAchievements: (profile.unlockedAchievements ?? []).slice(0, 20),
+    progressionStats: cleanProg,
+  });
   try {
     await updateDoc(doc(db, USERS_COLLECTION, profile.uid), {
       xp: Math.max(0, Math.floor(profile.xp)),
       level: Math.max(1, Math.min(MAX_RESEARCHER_LEVEL, Math.floor(profile.level))),
       equippedTitle: profile.equippedTitle,
       highestTier: profile.highestTier,
-      unlockedRanks: profile.unlockedRanks.slice(0, 7),
+      unlockedRanks: profile.unlockedRanks.slice(0, 14),
+      unlockedAchievements: (profile.unlockedAchievements ?? []).slice(0, 20),
+      progressionStats: cleanProg,
       seenPromptIds: appendSeenIdsOrdered([], profile.seenPromptIds).slice(-500),
       stats: {
         totalRuns: Math.max(0, Math.floor(profile.stats.totalRuns)),
@@ -297,7 +404,7 @@ export async function syncResearcherRunProgress(
         totalCorrect: Math.max(0, Math.floor(profile.stats.totalCorrect)),
       },
       categoryStats: sanitizeCategoryStats(profile.categoryStats),
-      rarestAnswers: profile.rarestAnswers.slice(0, 60),
+      rarestAnswers: profile.rarestAnswers.slice(0, 150),
       recentRuns: profile.recentRuns.slice(0, 12),
       ehRankStep: Math.max(0, Math.floor(profile.ehRankStep ?? 0)),
       ehRp: Math.max(0, Math.floor(profile.ehRp ?? 0)),

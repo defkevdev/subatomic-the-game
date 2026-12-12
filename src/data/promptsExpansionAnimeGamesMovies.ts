@@ -1086,7 +1086,7 @@ export const EXPANSION_ANIME_GAMES_MOVIES: TriviaPrompt[] = [
     id: 'gam-speedrun-terms',
     category: 'games',
     scaleTag: 'subatomic',
-    prompt: 'Name a speedrunning or gaming mechanics term (e.g. Any%)',
+    prompt: 'Name a speedrunning or gaming mechanics term',
     promptTh: 'ชื่อคำศัพท์วงการ Speedrun หรือกลไกการเล่นเกมเฉพาะทาง',
     answers: [
       { label: 'Any%', tier: 'plankton', sharePct: 28, aliases: ['any percent'] },
@@ -1153,7 +1153,7 @@ export const EXPANSION_ANIME_GAMES_MOVIES: TriviaPrompt[] = [
     id: 'gam-genres',
     category: 'games',
     scaleTag: 'subatomic',
-    prompt: 'Name a video game genre (e.g. RPG)',
+    prompt: 'Name a video game genre',
     promptTh: 'ชื่อแนวเกมวิดีโอเกม (Game Genre)',
     answers: [
       { label: 'RPG', tier: 'plankton', sharePct: 24, aliases: ['role playing game', 'jrpg'] },
@@ -1224,7 +1224,7 @@ export const EXPANSION_ANIME_GAMES_MOVIES: TriviaPrompt[] = [
     id: 'gam-esports-titles',
     category: 'games',
     scaleTag: 'km',
-    prompt: 'Name a major Esports tournament game (e.g. Dota 2)',
+    prompt: 'Name a major Esports tournament game',
     promptTh: 'ชื่อเกมที่มีการแข่งขันอีสปอร์ต (Esports) ระดับโลก',
     answers: [
       { label: 'League of Legends', tier: 'plankton', sharePct: 24, aliases: ['lol'] },
@@ -1268,7 +1268,7 @@ export const EXPANSION_ANIME_GAMES_MOVIES: TriviaPrompt[] = [
     id: 'gam-items-powerups',
     category: 'games',
     scaleTag: 'cm',
-    prompt: 'Name an iconic video game item or power-up (e.g. Super Mushroom)',
+    prompt: 'Name an iconic video game item or power-up',
     promptTh: 'ชื่อไอเทมหรือเพาเวอร์อัปในตำนานจากวิดีโอเกม',
     answers: [
       { label: 'Super Mushroom', tier: 'plankton', sharePct: 24, aliases: ['mushroom', 'เห็ดมาริโอ้'] },

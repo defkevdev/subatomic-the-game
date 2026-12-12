@@ -289,7 +289,7 @@ export function appendEventHorizonPromptHistory(promptTexts: string[]): string[]
   return trimmed;
 }
 
-const ZH_PROMPT_CACHE_KEY = 'subatomic_zh_prompt_cache_v1';
+const ZH_PROMPT_CACHE_KEY = 'subatomic_zh_prompt_cache_v2';
 let zhPromptMemCache: Record<string, string> | null = null;
 
 function loadZhPromptCacheMap(): Record<string, string> {
@@ -324,6 +324,70 @@ export function saveCachedZhPromptTranslation(promptId: string, promptZh: string
   zhPromptMemCache = map;
   try {
     localStorage.setItem(ZH_PROMPT_CACHE_KEY, JSON.stringify(map));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+const PROGRESSION_KEY_PREFIX = 'subatomic_progression_v1_';
+
+export interface StoredLocalProgression {
+  unlockedRanks: string[];
+  unlockedAchievements: string[];
+  progressionStats: {
+    speed2xCount: number;
+    maxSpeed2xStreak: number;
+    currentSpeed2xStreak: number;
+    fastestAnswerSec: number;
+    correctLanguages: Language[];
+    quantumFoamNoHitBest: number;
+    eventHorizonFlawlessRuns: number;
+    secretWitchingHour: boolean;
+    secretPokerPlanckBlitz: boolean;
+    secretBuzzerBeater: boolean;
+  };
+  guestXp?: number;
+}
+
+export function loadLocalProgression(uid: string): StoredLocalProgression | null {
+  try {
+    const raw = localStorage.getItem(`${PROGRESSION_KEY_PREFIX}${uid}`);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<StoredLocalProgression>;
+    return {
+      unlockedRanks: Array.isArray(parsed.unlockedRanks)
+        ? parsed.unlockedRanks.map(String).slice(0, 14)
+        : [],
+      unlockedAchievements: Array.isArray(parsed.unlockedAchievements)
+        ? parsed.unlockedAchievements.map(String).slice(0, 20)
+        : [],
+      progressionStats: {
+        speed2xCount: Math.max(0, Math.floor(Number(parsed.progressionStats?.speed2xCount ?? 0))),
+        maxSpeed2xStreak: Math.max(0, Math.floor(Number(parsed.progressionStats?.maxSpeed2xStreak ?? 0))),
+        currentSpeed2xStreak: Math.max(0, Math.floor(Number(parsed.progressionStats?.currentSpeed2xStreak ?? 0))),
+        fastestAnswerSec: Math.max(0, Number(parsed.progressionStats?.fastestAnswerSec ?? 0)),
+        correctLanguages: Array.isArray(parsed.progressionStats?.correctLanguages)
+          ? parsed.progressionStats!.correctLanguages.filter(
+              (l): l is Language => l === 'th' || l === 'en' || l === 'zh'
+            )
+          : [],
+        quantumFoamNoHitBest: Math.max(0, Math.floor(Number(parsed.progressionStats?.quantumFoamNoHitBest ?? 0))),
+        eventHorizonFlawlessRuns: Math.max(0, Math.floor(Number(parsed.progressionStats?.eventHorizonFlawlessRuns ?? 0))),
+        secretWitchingHour: Boolean(parsed.progressionStats?.secretWitchingHour),
+        secretPokerPlanckBlitz: Boolean(parsed.progressionStats?.secretPokerPlanckBlitz),
+        secretBuzzerBeater: Boolean(parsed.progressionStats?.secretBuzzerBeater),
+      },
+      guestXp:
+        typeof parsed.guestXp === 'number' ? Math.max(0, Math.floor(parsed.guestXp)) : undefined,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function saveLocalProgression(uid: string, data: StoredLocalProgression): void {
+  try {
+    localStorage.setItem(`${PROGRESSION_KEY_PREFIX}${uid}`, JSON.stringify(data));
   } catch {
     // ignore storage quota errors
   }

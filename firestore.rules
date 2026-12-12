@@ -47,7 +47,15 @@ service cloud.firestore {
         'scientist_07',
         'scientist_08',
         'scientist_09',
-        'quantum_entity_10'
+        'quantum_entity_10',
+        'chrono_walker_11',
+        'void_watcher_12',
+        'quantum_cyborg_13',
+        'dark_alchemist_14',
+        'probability_king_15',
+        'horizon_warden_16',
+        'pure_singularity_17',
+        'cosmic_architect_18'
       ];
     }
 
@@ -62,7 +70,13 @@ service cloud.firestore {
         'plasma_fire',
         'void_horizon',
         'golden_planck',
-        'transcendent_333'
+        'transcendent_333',
+        'tachyon_pulse',
+        'immortal_lattice',
+        'omniscient_gold',
+        'trilingual_prism',
+        'event_horizon_flare',
+        'eternal_starlight'
       ];
     }
 
@@ -150,6 +164,46 @@ service cloud.firestore {
         && stats.totalCorrect is int && stats.totalCorrect >= 0 && stats.totalCorrect <= 10000000;
     }
 
+    function isValidProgressionStats(ps) {
+      return ps is map
+        && ps.keys().hasAll([
+          'speed2xCount',
+          'maxSpeed2xStreak',
+          'currentSpeed2xStreak',
+          'fastestAnswerSec',
+          'correctLanguages',
+          'quantumFoamNoHitBest',
+          'eventHorizonFlawlessRuns',
+          'secretWitchingHour',
+          'secretPokerPlanckBlitz',
+          'secretBuzzerBeater'
+        ])
+        && ps.keys().hasOnly([
+          'speed2xCount',
+          'maxSpeed2xStreak',
+          'currentSpeed2xStreak',
+          'fastestAnswerSec',
+          'correctLanguages',
+          'quantumFoamNoHitBest',
+          'eventHorizonFlawlessRuns',
+          'secretWitchingHour',
+          'secretPokerPlanckBlitz',
+          'secretBuzzerBeater'
+        ])
+        && ps.speed2xCount is int && ps.speed2xCount >= 0 && ps.speed2xCount <= 1000000
+        && ps.maxSpeed2xStreak is int && ps.maxSpeed2xStreak >= 0 && ps.maxSpeed2xStreak <= 100000
+        && ps.currentSpeed2xStreak is int && ps.currentSpeed2xStreak >= 0 && ps.currentSpeed2xStreak <= 100000
+        && (ps.fastestAnswerSec is int || ps.fastestAnswerSec is float)
+        && ps.fastestAnswerSec >= 0 && ps.fastestAnswerSec <= 999
+        && ps.correctLanguages is list && ps.correctLanguages.size() <= 3
+        && (ps.correctLanguages.size() == 0 || ps.correctLanguages[0] is string)
+        && ps.quantumFoamNoHitBest is int && ps.quantumFoamNoHitBest >= 0 && ps.quantumFoamNoHitBest <= 100000
+        && ps.eventHorizonFlawlessRuns is int && ps.eventHorizonFlawlessRuns >= 0 && ps.eventHorizonFlawlessRuns <= 100000
+        && ps.secretWitchingHour is bool
+        && ps.secretPokerPlanckBlitz is bool
+        && ps.secretBuzzerBeater is bool;
+    }
+
     function isValidUserProfile(data) {
       return data.keys().hasAll([
           'uid',
@@ -179,6 +233,8 @@ service cloud.firestore {
           'equippedTitle',
           'highestTier',
           'unlockedRanks',
+          'unlockedAchievements',
+          'progressionStats',
           'seenPromptIds',
           'stats',
           'categoryStats',
@@ -214,13 +270,15 @@ service cloud.firestore {
           'deep_cut',
           'krillion'
         ]
-        && data.unlockedRanks is list && data.unlockedRanks.size() <= 7
+        && data.unlockedRanks is list && data.unlockedRanks.size() <= 14
         && (data.unlockedRanks.size() == 0 || data.unlockedRanks[0] is string)
+        && (!('unlockedAchievements' in data) || (data.unlockedAchievements is list && data.unlockedAchievements.size() <= 20 && (data.unlockedAchievements.size() == 0 || data.unlockedAchievements[0] is string)))
+        && (!('progressionStats' in data) || isValidProgressionStats(data.progressionStats))
         && data.seenPromptIds is list && data.seenPromptIds.size() <= 500
         && (data.seenPromptIds.size() == 0 || data.seenPromptIds[0] is string)
         && isValidUserStats(data.stats)
         && data.categoryStats is map && data.categoryStats.keys().size() <= 20
-        && data.rarestAnswers is list && data.rarestAnswers.size() <= 60
+        && data.rarestAnswers is list && data.rarestAnswers.size() <= 150
         && (data.rarestAnswers.size() == 0 || data.rarestAnswers[0] is map)
         && data.recentRuns is list && data.recentRuns.size() <= 12
         && (data.recentRuns.size() == 0 || data.recentRuns[0] is map)
@@ -341,13 +399,15 @@ service cloud.firestore {
             'equippedTitle',
             'updatedAt'
           ]) ||
-          // Action 2: Sync completed run progression, XP, ranks, stats & Event Horizon rank
+          // Action 2: Sync completed run progression, XP, ranks, achievements, stats & Event Horizon rank
           incoming().diff(existing()).affectedKeys().hasOnly([
             'xp',
             'level',
             'equippedTitle',
             'highestTier',
             'unlockedRanks',
+            'unlockedAchievements',
+            'progressionStats',
             'seenPromptIds',
             'stats',
             'categoryStats',
@@ -372,6 +432,16 @@ service cloud.firestore {
           // Action 4: Lock Event Horizon 12h cooldown timestamp on run start
           incoming().diff(existing()).affectedKeys().hasOnly([
             'ehLastPlayedAtMs',
+            'updatedAt'
+          ]) ||
+          // Action 5: Mid-run progression unlock sync (achievements, trophies & bonus EXP)
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'xp',
+            'level',
+            'equippedTitle',
+            'unlockedRanks',
+            'unlockedAchievements',
+            'progressionStats',
             'updatedAt'
           ])
         );

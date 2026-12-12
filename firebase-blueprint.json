@@ -121,7 +121,15 @@
             "scientist_07",
             "scientist_08",
             "scientist_09",
-            "quantum_entity_10"
+            "quantum_entity_10",
+            "chrono_walker_11",
+            "void_watcher_12",
+            "quantum_cyborg_13",
+            "dark_alchemist_14",
+            "probability_king_15",
+            "horizon_warden_16",
+            "pure_singularity_17",
+            "cosmic_architect_18"
           ],
           "description": "Selected pixel art avatar ID."
         },
@@ -137,7 +145,13 @@
             "plasma_fire",
             "void_horizon",
             "golden_planck",
-            "transcendent_333"
+            "transcendent_333",
+            "tachyon_pulse",
+            "immortal_lattice",
+            "omniscient_gold",
+            "trilingual_prism",
+            "event_horizon_flare",
+            "eternal_starlight"
           ],
           "description": "Selected pixel art frame ID."
         },
@@ -160,7 +174,15 @@
         },
         "unlockedRanks": {
           "type": "array",
-          "description": "List of QuantumRankId trophies unlocked (max 7)."
+          "description": "List of TrophyId trophies unlocked (max 14)."
+        },
+        "unlockedAchievements": {
+          "type": "array",
+          "description": "List of AchievementId medals unlocked (max 20)."
+        },
+        "progressionStats": {
+          "type": "object",
+          "description": "Cumulative milestone tracking metrics for trophies, achievements, avatars, and frames."
         },
         "seenPromptIds": {
           "type": "array",
@@ -176,7 +198,7 @@
         },
         "rarestAnswers": {
           "type": "array",
-          "description": "Archive of Quark-Gluon and Planck Singularity discoveries (max 60)."
+          "description": "Archive of Quark-Gluon and Planck Singularity discoveries (max 150)."
         },
         "recentRuns": {
           "type": "array",
@@ -278,7 +300,15 @@
             "scientist_07",
             "scientist_08",
             "scientist_09",
-            "quantum_entity_10"
+            "quantum_entity_10",
+            "chrono_walker_11",
+            "void_watcher_12",
+            "quantum_cyborg_13",
+            "dark_alchemist_14",
+            "probability_king_15",
+            "horizon_warden_16",
+            "pure_singularity_17",
+            "cosmic_architect_18"
           ],
           "description": "Equipped pixel art avatar ID."
         },
@@ -294,7 +324,13 @@
             "plasma_fire",
             "void_horizon",
             "golden_planck",
-            "transcendent_333"
+            "transcendent_333",
+            "tachyon_pulse",
+            "immortal_lattice",
+            "omniscient_gold",
+            "trilingual_prism",
+            "event_horizon_flare",
+            "eternal_starlight"
           ],
           "description": "Equipped pixel art frame ID."
         },

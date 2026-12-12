@@ -122,8 +122,8 @@ export const SUBSTANCES_PROMPTS: TriviaPrompt[] = [
   {
     id: 'sub-depressant-mix-risks',
     category: 'substances',
-    prompt: 'Name a medical risk of mixing CNS depressants (e.g., opioids + alcohol/benzos)',
-    promptTh: 'ความเสี่ยงหรืออาการอันตรายจากการใช้ยากดประสาทร่วมกัน (เช่น โอปิออยด์ + แอลกอฮอล์/เบนโซ)',
+    prompt: 'Name a medical risk of mixing CNS depressants',
+    promptTh: 'ความเสี่ยงหรืออาการอันตรายจากการใช้ยากดประสาทร่วมกัน',
     answers: [
       { label: 'Respiratory Depression', tier: 'plankton', sharePct: 28, aliases: ['stopped breathing', 'slow breathing', 'respiratory failure'] },
       { label: 'Overdose', tier: 'plankton', sharePct: 24, aliases: ['fatal overdose'] },

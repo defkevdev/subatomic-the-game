@@ -276,7 +276,7 @@ export const SCIENCE_FOOD_PROMPTS: TriviaPrompt[] = [
   {
     id: 'sci-blood-types',
     category: 'science',
-    prompt: 'Name a human ABO/Rh blood type (e.g. O+)',
+    prompt: 'Name a human ABO/Rh blood type',
     promptTh: 'ชื่อหมู่เลือดของมนุษย์ (ระบบ ABO/Rh)',
     answers: [
       { label: 'O+', tier: 'plankton', sharePct: 26, aliases: ['o positive'] },

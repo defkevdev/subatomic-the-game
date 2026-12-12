@@ -150,7 +150,7 @@ export const POKER_GAMBLING_PROMPTS: TriviaPrompt[] = [
   {
     id: 'pok-strategy-math',
     category: 'poker',
-    prompt: 'Name a poker math or strategy concept (e.g. Pot odds)',
+    prompt: 'Name a poker math or strategy concept',
     promptTh: 'ชื่อแนวคิดคณิตศาสตร์หรือกลยุทธ์ในเกมโป๊กเกอร์',
     answers: [
       { label: 'Pot Odds', tier: 'plankton', sharePct: 30 },
@@ -215,8 +215,8 @@ export const POKER_GAMBLING_PROMPTS: TriviaPrompt[] = [
     id: 'pok-scale-km-03',
     category: 'poker',
     scaleTag: 'km',
-    prompt: 'Name a continental or regional poker tour circuit spanning thousands of kilometers (e.g. APT, EPT)',
-    promptTh: 'ชื่อซีรีส์การแข่งขันโป๊กเกอร์ทัวร์ระดับภูมิภาคหรือทวีป (เช่น APT, EPT)',
+    prompt: 'Name a continental or regional poker tour circuit spanning thousands of kilometers',
+    promptTh: 'ชื่อซีรีส์การแข่งขันโป๊กเกอร์ทัวร์ระดับภูมิภาคหรือทวีป',
     answers: [
       { label: 'European Poker Tour', tier: 'plankton', sharePct: 28, aliases: ['ept', 'european tour'] },
       { label: 'Asian Poker Tour', tier: 'plankton', sharePct: 22, aliases: ['apt'] },
@@ -400,8 +400,8 @@ export const POKER_GAMBLING_PROMPTS: TriviaPrompt[] = [
     id: 'pok-scale-cm-04',
     category: 'poker',
     scaleTag: 'cm',
-    prompt: 'Name a world-renowned casino playing card brand or heritage playing card manufacturer (e.g. Kem, Copag)',
-    promptTh: 'ชื่อแบรนด์หรือบริษัทผู้ผลิตไพ่โป๊กเกอร์ระดับโลก (เช่น Kem, Copag)',
+    prompt: 'Name a world-renowned casino playing card brand or heritage playing card manufacturer',
+    promptTh: 'ชื่อแบรนด์หรือบริษัทผู้ผลิตไพ่โป๊กเกอร์ระดับโลก',
     answers: [
       { label: 'Bicycle', tier: 'plankton', sharePct: 28, aliases: ['bicycle cards', 'uspcc bicycle'] },
       { label: 'Copag', tier: 'plankton', sharePct: 24, aliases: ['copag 100% plastic', 'copag cards'] },
@@ -482,8 +482,8 @@ export const POKER_GAMBLING_PROMPTS: TriviaPrompt[] = [
     id: 'pok-scale-mm-03',
     category: 'poker',
     scaleTag: 'mm',
-    prompt: 'Name an electromechanical component, sensor, or roller mechanism inside an automatic casino card shuffler (e.g. Deckmate)',
-    promptTh: 'ชื่อชิ้นส่วนกลไก เซนเซอร์ หรือลูกกลิ้งภายในเครื่องสับไพ่อัตโนมัติในคาสิโน (เช่น Deckmate)',
+    prompt: 'Name an electromechanical component, sensor, or roller mechanism inside an automatic casino card shuffler',
+    promptTh: 'ชื่อชิ้นส่วนกลไก เซนเซอร์ หรือลูกกลิ้งภายในเครื่องสับไพ่อัตโนมัติในคาสิโน',
     answers: [
       { label: 'Optical Card Sensor', tier: 'plankton', sharePct: 28, aliases: ['infrared sensor', 'optical eye', 'ir beam'] },
       { label: 'Rubber Feed Rollers', tier: 'plankton', sharePct: 22, aliases: ['pinch roller', 'feed wheel', 'rubber wheel'] },

@@ -23,7 +23,8 @@ export type PromptCategory =
   | 'creators'
   | 'psychology'
   | 'poker'
-  | 'gambling';
+  | 'gambling'
+  | 'china';
 
 export type GameMode = 'classic' | 'endless' | 'event_horizon';
 export type TimerSetting = 30 | 45 | 0; // 0 = relaxed (untimed)
@@ -61,6 +62,9 @@ export interface AnswerEntry {
   tier: Exclude<RarityTier, 'miss'>;
   sharePct: number;
   aliases?: string[];
+  noteEn?: string;
+  noteTh?: string;
+  noteZh?: string;
 }
 
 export interface TriviaPrompt {
@@ -94,6 +98,12 @@ export interface RoundResult {
   aiReasonEn?: string;
   aiReasonTh?: string;
   aiReasonZh?: string;
+  /** Display-only metadata for Answer Result Modal */
+  answerSource?: 'preset_alias' | 'cached_rare' | 'ai_judge' | 'rejected';
+  isNewAiCachedAnswer?: boolean;
+  isNewVaultDiscovery?: boolean;
+  roundBonusXp?: number;
+  unlockedBadgeLabels?: Array<{ th: string; en: string; zh: string }>;
 }
 
 export interface QuantumRunRecord {
@@ -132,7 +142,15 @@ export type PixelAvatarId =
   | 'scientist_07'
   | 'scientist_08'
   | 'scientist_09'
-  | 'quantum_entity_10';
+  | 'quantum_entity_10'
+  | 'chrono_walker_11'
+  | 'void_watcher_12'
+  | 'quantum_cyborg_13'
+  | 'dark_alchemist_14'
+  | 'probability_king_15'
+  | 'horizon_warden_16'
+  | 'pure_singularity_17'
+  | 'cosmic_architect_18';
 
 export type PixelFrameId =
   | 'standard_steel'
@@ -144,7 +162,69 @@ export type PixelFrameId =
   | 'plasma_fire'
   | 'void_horizon'
   | 'golden_planck'
-  | 'transcendent_333';
+  | 'transcendent_333'
+  | 'tachyon_pulse'
+  | 'immortal_lattice'
+  | 'omniscient_gold'
+  | 'trilingual_prism'
+  | 'event_horizon_flare'
+  | 'eternal_starlight';
+
+export type ApexTrophyId =
+  | 'event_horizon_sovereign'
+  | 'eternal_singularity_star'
+  | 'speed_of_light'
+  | 'quantum_immortal'
+  | 'omniscient_archivist'
+  | 'grand_polyglot'
+  | 'unbroken_anomaly';
+
+export type TrophyId =
+  | 'singularity'
+  | 'quark_architect'
+  | 'subatomic_explorer'
+  | 'molecular_thinker'
+  | 'observer_trapper'
+  | 'macroscopic_citizen'
+  | 'decoherence'
+  | ApexTrophyId;
+
+export type AchievementBranch = 'speed' | 'depth' | 'collector' | 'secret';
+
+export type AchievementId =
+  | 'spd_first_light'
+  | 'spd_triple_warp'
+  | 'spd_tachyon_25'
+  | 'spd_photon_50'
+  | 'spd_sub_second_reflex'
+  | 'dep_atomic_barrier'
+  | 'dep_planck_10'
+  | 'dep_planck_40'
+  | 'dep_boson_gate'
+  | 'dep_sub_planck_abyss'
+  | 'col_lab_veteran'
+  | 'col_centurion'
+  | 'col_rare_vault_50'
+  | 'col_omniscient_100'
+  | 'col_polyglot_tri'
+  | 'sec_witching_hour'
+  | 'sec_poker_planck_blitz'
+  | 'sec_foam_immortal'
+  | 'sec_unbroken_anomaly'
+  | 'sec_buzzer_beater';
+
+export interface ProgressionStats {
+  speed2xCount: number;
+  maxSpeed2xStreak: number;
+  currentSpeed2xStreak: number;
+  fastestAnswerSec: number;
+  correctLanguages: Language[];
+  quantumFoamNoHitBest: number;
+  eventHorizonFlawlessRuns: number;
+  secretWitchingHour: boolean;
+  secretPokerPlanckBlitz: boolean;
+  secretBuzzerBeater: boolean;
+}
 
 export type ResearcherTitleId =
   | 'lab_intern'
@@ -189,6 +269,8 @@ export interface ResearcherProfile {
   equippedTitle: ResearcherTitleId;
   highestTier: RarityTier;
   unlockedRanks: string[];
+  unlockedAchievements?: string[];
+  progressionStats?: ProgressionStats;
   seenPromptIds: string[];
   stats: ResearcherCloudStats;
   categoryStats: Partial<Record<PromptCategory, CategoryMastery>>;

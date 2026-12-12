@@ -27,6 +27,12 @@ import { SupportCreatorButton } from './components/SupportCreatorButton';
 import { LegalTab, TermsOfServiceModal } from './components/TermsOfServiceModal';
 import { ReportIssueContext, ReportIssueModal } from './components/ReportIssueModal';
 import {
+  AchievementToastStack,
+  buildAchievementToast,
+  buildTrophyToast,
+  ProgressionToastItem,
+} from './components/AchievementBadge';
+import {
   getOverallQuantumTier,
   selectQuantumPromptsStrict,
   TIER_META,
@@ -37,6 +43,7 @@ import { generateEventHorizonQuestions } from './services/eventHorizonService';
 import {
   loadOrCreateResearcherProfile,
   resetCloudSeenPrompts,
+  syncResearcherProgression,
   syncResearcherRunProgress,
   updateCloudEventHorizonCooldown,
   updateCloudSeenPrompts,
@@ -67,26 +74,38 @@ import {
   getEventHorizonRankSnapshot,
   PromotionKind,
 } from './utils/eventHorizonRank';
+import {
+  APEX_TROPHIES,
+  evaluateProgressionUnlocks,
+  sanitizeProgressionStats,
+  updateProgressionStatsForRound,
+} from './utils/progression';
 import { getQuantumRank } from './utils/quantumRank';
 import { formatQuantumScale } from './utils/quantumScale';
 import {
   applyRunToResearcherProfile,
   calculateRunXpBreakdown,
+  createDefaultResearcherProfile,
+  getHighestUnlockedTitle,
   getLevelStateFromTotalXp,
+  pickHigherTier,
 } from './utils/researcherProfile';
 import { soundEngine } from './utils/sound';
 import {
   appendSeenIdsOrdered,
   loadLocalEventHorizonState,
+  loadLocalProgression,
   loadPrefs,
   loadStats,
   LocalEventHorizonState,
   resetLocalEventHorizonCooldown,
   resetSeenPrompts,
   saveLocalEventHorizonState,
+  saveLocalProgression,
   savePrefs,
   saveRunResult,
   setCustomSeenPrompts,
+  StoredLocalProgression,
 } from './utils/storage';
 
 const CLASSIC_COUNT = 7;
@@ -116,7 +135,19 @@ export default function App() {
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [researcherProfile, setResearcherProfile] = useState<ResearcherProfile | null>(null);
   const [authBusy, setAuthBusy] = useState(false);
-  const [guestXp, setGuestXp] = useState(0);
+  const [guestXp, setGuestXp] = useState(() => loadLocalProgression('guest')?.guestXp ?? 0);
+  const [guestProgression, setGuestProgression] = useState<StoredLocalProgression>(() => {
+    const saved = loadLocalProgression('guest');
+    return (
+      saved ?? {
+        unlockedRanks: [],
+        unlockedAchievements: [],
+        progressionStats: sanitizeProgressionStats(undefined),
+        guestXp: 0,
+      }
+    );
+  });
+  const [progressionToasts, setProgressionToasts] = useState<ProgressionToastItem[]>([]);
   const [lastXpSummary, setLastXpSummary] = useState<GameOverXpSummary | null>(null);
   const [ehLocalState, setEhLocalState] = useState(() => loadLocalEventHorizonState());
   const [ehLiveStep, setEhLiveStep] = useState(() => loadLocalEventHorizonState().rankStep);
@@ -175,10 +206,23 @@ export default function App() {
   const ehElapsedMsRef = useRef(0);
   const ehLastTickTsRef = useRef<number | null>(null);
   const ehLastHeartbeatSecRef = useRef(6);
+  const questionElapsedMsRef = useRef(0);
+  const questionLastTickTsRef = useRef<number | null>(null);
+  const runBonusXpRef = useRef(0);
   const ehRunStartStepRef = useRef(0);
   const ehRunStartRpRef = useRef(0);
   const statsRef = useRef(stats);
   statsRef.current = stats;
+
+  const enqueueProgressionToasts = useCallback((items: ProgressionToastItem[]) => {
+    if (items.length === 0) return;
+    setProgressionToasts((prev) => [...prev, ...items].slice(-4));
+    items.forEach((toast, idx) => {
+      window.setTimeout(() => {
+        setProgressionToasts((prev) => prev.filter((t) => t.key !== toast.key));
+      }, 4500 + idx * 350);
+    });
+  }, []);
 
   useEffect(() => {
     void recordGameVisit();
@@ -197,25 +241,54 @@ export default function App() {
       setAuthBusy(true);
       try {
         const cloudProfile = await loadOrCreateResearcherProfile(user, statsRef.current);
-        setResearcherProfile(cloudProfile);
+        const retro = evaluateProgressionUnlocks(cloudProfile);
+        let finalProfile = cloudProfile;
+        if (
+          retro.newlyUnlockedTrophies.length > 0 ||
+          retro.newlyUnlockedAchievements.length > 0
+        ) {
+          const nextXp = cloudProfile.xp + retro.bonusXpGranted;
+          const nextLvl = getLevelStateFromTotalXp(nextXp);
+          const prevAuto = getHighestUnlockedTitle({
+            highestTier: cloudProfile.highestTier,
+            level: cloudProfile.level,
+          });
+          const nextAuto = getHighestUnlockedTitle({
+            highestTier: cloudProfile.highestTier,
+            level: nextLvl.level,
+          });
+          finalProfile = {
+            ...cloudProfile,
+            xp: nextXp,
+            level: nextLvl.level,
+            equippedTitle:
+              cloudProfile.equippedTitle === prevAuto ? nextAuto : cloudProfile.equippedTitle,
+            unlockedRanks: retro.nextUnlockedRanks,
+            unlockedAchievements: retro.nextUnlockedAchievements,
+          };
+          void syncResearcherProgression(finalProfile).catch((err) => {
+            console.error('Retroactive progression sync error:', err);
+          });
+        }
+        setResearcherProfile(finalProfile);
         setStats((prev) => ({
-          totalRuns: Math.max(prev.totalRuns, cloudProfile.stats.totalRuns),
+          totalRuns: Math.max(prev.totalRuns, finalProfile.stats.totalRuns),
           bestClassicExponent: Math.max(
             prev.bestClassicExponent,
-            cloudProfile.stats.bestClassicExponent
+            finalProfile.stats.bestClassicExponent
           ),
           bestEndlessExponent: Math.max(
             prev.bestEndlessExponent,
-            cloudProfile.stats.bestEndlessExponent
+            finalProfile.stats.bestEndlessExponent
           ),
-          totalPlanckHits: Math.max(prev.totalPlanckHits, cloudProfile.stats.totalPlanckHits),
-          totalQuarkCuts: Math.max(prev.totalQuarkCuts, cloudProfile.stats.totalQuarkCuts),
+          totalPlanckHits: Math.max(prev.totalPlanckHits, finalProfile.stats.totalPlanckHits),
+          totalQuarkCuts: Math.max(prev.totalQuarkCuts, finalProfile.stats.totalQuarkCuts),
           seenPromptIds: appendSeenIdsOrdered(
             prev.seenPromptIds,
-            cloudProfile.seenPromptIds
+            finalProfile.seenPromptIds
           ),
           recentRuns:
-            cloudProfile.recentRuns.length > 0 ? cloudProfile.recentRuns : prev.recentRuns,
+            finalProfile.recentRuns.length > 0 ? finalProfile.recentRuns : prev.recentRuns,
         }));
       } catch (err) {
         console.error('Failed to load Researcher Profile:', err);
@@ -356,6 +429,9 @@ export default function App() {
       verifyingRef.current = false;
       setIsVerifyingAnswer(false);
       diveHandledRef.current = false;
+      questionElapsedMsRef.current = 0;
+      questionLastTickTsRef.current = null;
+      runBonusXpRef.current = 0;
       setLastEhSummary(null);
       setPromptQueue(selection.prompts);
       setPromptIndex(0);
@@ -437,6 +513,9 @@ export default function App() {
       ehElapsedMsRef.current = 0;
       ehLastTickTsRef.current = null;
       ehLastHeartbeatSecRef.current = 6;
+      questionElapsedMsRef.current = 0;
+      questionLastTickTsRef.current = null;
+      runBonusXpRef.current = 0;
 
       setMode('event_horizon');
       setPromptQueue(liveQuestions);
@@ -485,7 +564,9 @@ export default function App() {
       aiReasonEn?: string,
       aiReasonTh?: string,
       answerElapsedSec?: number,
-      aiReasonZh?: string
+      aiReasonZh?: string,
+      answerSource?: RoundResult['answerSource'],
+      isNewAiCachedAnswer?: boolean
     ) => {
       if (roundLockedRef.current) return;
       roundLockedRef.current = true;
@@ -569,10 +650,225 @@ export default function App() {
         aiReasonEn,
         aiReasonTh,
         aiReasonZh,
+        answerSource,
+        isNewAiCachedAnswer,
       };
 
+      const nextResults = [...results, roundResult];
+      const coherenceAfterRound =
+        tier === 'miss' && (mode === 'endless' || isEh)
+          ? Math.max(0, coherence - 1)
+          : coherence;
+      const isEhCompleteRun =
+        isEh && promptIndex + 1 >= promptQueue.length && coherenceAfterRound > 0;
+
+      // Evaluate mid-run Progression & Achievements immediately and fire corner Toasts
+      const currentBaseProfile: ResearcherProfile = researcherProfile
+        ? researcherProfile
+        : (() => {
+            const g = createDefaultResearcherProfile('guest', 'Guest');
+            const lvl = getLevelStateFromTotalXp(guestXp);
+            return {
+              ...g,
+              xp: guestXp,
+              level: lvl.level,
+              unlockedRanks: guestProgression.unlockedRanks,
+              unlockedAchievements: guestProgression.unlockedAchievements,
+              progressionStats: guestProgression.progressionStats,
+              stats: {
+                ...stats,
+                totalCorrect: stats.recentRuns.length * 4,
+              },
+              ehRankStep: effectiveEhRankStep,
+              ehPeakRankStep: Math.max(ehLocalState.rankStep, ehLiveStep),
+            };
+          })();
+
+      const nextProgressionStats = updateProgressionStatsForRound(
+        currentBaseProfile.progressionStats,
+        {
+          mode,
+          language,
+          roundResult,
+          runResultsSoFar: nextResults,
+          coherenceAfterRound,
+          timeLimitSec: isEh ? EVENT_HORIZON_TIME_LIMIT_SEC : timerSetting,
+          isEventHorizonCompleteRun: isEhCompleteRun,
+        }
+      );
+
+      let previewHighestTier = currentBaseProfile.highestTier;
+      let runPlanckSoFar = 0;
+      let runQuarkSoFar = 0;
+      let runCorrectSoFar = 0;
+      const previewRarest = [...currentBaseProfile.rarestAnswers];
+      const previewRarestKeys = new Set(
+        previewRarest.map((item) => `${item.promptId}::${item.answerLabel.toLowerCase()}`)
+      );
+      for (const prevRes of results) {
+        if ((prevRes.tier === 'deep_cut' || prevRes.tier === 'krillion') && prevRes.matchedAnswer) {
+          previewRarestKeys.add(
+            `${prevRes.prompt.id}::${prevRes.matchedAnswer.label.toLowerCase()}`
+          );
+        }
+      }
+      const currentRarestKey =
+        (tier === 'deep_cut' || tier === 'krillion') && matchedAnswer
+          ? `${currentPrompt.id}::${matchedAnswer.label.toLowerCase()}`
+          : null;
+      const isNewVaultDiscovery = Boolean(
+        currentRarestKey && !previewRarestKeys.has(currentRarestKey)
+      );
+
+      for (const r of nextResults) {
+        previewHighestTier = pickHigherTier(previewHighestTier, r.tier);
+        if (r.tier !== 'miss') runCorrectSoFar += 1;
+        if (r.tier === 'krillion') runPlanckSoFar += 1;
+        if (r.tier === 'deep_cut') runQuarkSoFar += 1;
+        if ((r.tier === 'deep_cut' || r.tier === 'krillion') && r.matchedAnswer) {
+          const key = `${r.prompt.id}::${r.matchedAnswer.label.toLowerCase()}`;
+          if (!previewRarestKeys.has(key)) {
+            previewRarestKeys.add(key);
+            previewRarest.unshift({
+              promptId: r.prompt.id,
+              promptText: r.prompt.prompt,
+              answerLabel: r.matchedAnswer.label,
+              tier: r.tier,
+              sharePct: r.matchedAnswer.sharePct,
+              unlockedAtIso: new Date().toISOString(),
+            });
+          }
+        }
+      }
+
+      const previewNextExp =
+        tier !== 'miss'
+          ? scaleExponent + roundOrdersShrunk
+          : Math.max(0, scaleExponent - Math.min(scaleExponent, 1.0));
+      const nextEhStepAfterRound = isEh
+        ? applyEventHorizonRpDelta(
+            ehLiveStep,
+            ehLiveRp,
+            calculateEventHorizonRoundRp({
+              tier,
+              elapsedSec:
+                answerElapsedSec !== undefined
+                  ? answerElapsedSec
+                  : Math.min(EVENT_HORIZON_TIME_LIMIT_SEC, Math.max(0, ehElapsedMsRef.current / 1000)),
+              isPrestigeStar: ehLiveStep >= 18,
+            }).rpDelta
+          ).nextStep
+        : currentBaseProfile.ehRankStep ?? 0;
+
+      const previewProfile: ResearcherProfile = {
+        ...currentBaseProfile,
+        highestTier: previewHighestTier,
+        progressionStats: nextProgressionStats,
+        rarestAnswers: previewRarest.slice(0, 150),
+        ehRankStep: nextEhStepAfterRound,
+        ehPeakRankStep: Math.max(
+          currentBaseProfile.ehPeakRankStep ?? 0,
+          nextEhStepAfterRound
+        ),
+        stats: {
+          ...currentBaseProfile.stats,
+          bestClassicExponent:
+            mode === 'classic'
+              ? Math.max(currentBaseProfile.stats.bestClassicExponent, previewNextExp)
+              : currentBaseProfile.stats.bestClassicExponent,
+          bestEndlessExponent:
+            mode === 'endless' || isEh
+              ? Math.max(currentBaseProfile.stats.bestEndlessExponent, previewNextExp)
+              : currentBaseProfile.stats.bestEndlessExponent,
+          totalPlanckHits: currentBaseProfile.stats.totalPlanckHits + runPlanckSoFar,
+          totalQuarkCuts: currentBaseProfile.stats.totalQuarkCuts + runQuarkSoFar,
+          totalCorrect: currentBaseProfile.stats.totalCorrect + runCorrectSoFar,
+        },
+      };
+
+      const roundEval = evaluateProgressionUnlocks(previewProfile);
+      const hasRoundProgressionChange =
+        roundEval.newlyUnlockedAchievements.length > 0 ||
+        roundEval.newlyUnlockedTrophies.length > 0 ||
+        JSON.stringify(nextProgressionStats) !==
+          JSON.stringify(currentBaseProfile.progressionStats);
+
+      if (roundEval.bonusXpGranted > 0) {
+        runBonusXpRef.current += roundEval.bonusXpGranted;
+      }
+
+      const roundToasts: ProgressionToastItem[] = [
+        ...roundEval.newlyUnlockedTrophies.map((tId) => buildTrophyToast(tId)),
+        ...roundEval.newlyUnlockedAchievements.map((ach) => buildAchievementToast(ach)),
+      ];
+      if (roundToasts.length > 0) {
+        enqueueProgressionToasts(roundToasts);
+      }
+
+      if (hasRoundProgressionChange) {
+        if (researcherProfile) {
+          const nextXp = researcherProfile.xp + roundEval.bonusXpGranted;
+          const nextLvl = getLevelStateFromTotalXp(nextXp);
+          const prevAuto = getHighestUnlockedTitle({
+            highestTier: researcherProfile.highestTier,
+            level: researcherProfile.level,
+          });
+          const nextAuto = getHighestUnlockedTitle({
+            highestTier: researcherProfile.highestTier,
+            level: nextLvl.level,
+          });
+          const updatedProfile: ResearcherProfile = {
+            ...researcherProfile,
+            xp: nextXp,
+            level: nextLvl.level,
+            equippedTitle:
+              researcherProfile.equippedTitle === prevAuto
+                ? nextAuto
+                : researcherProfile.equippedTitle,
+            unlockedRanks: roundEval.nextUnlockedRanks,
+            unlockedAchievements: roundEval.nextUnlockedAchievements,
+            progressionStats: nextProgressionStats,
+          };
+          setResearcherProfile(updatedProfile);
+          void syncResearcherProgression(updatedProfile).catch((err) => {
+            console.error('Mid-run progression sync error:', err);
+          });
+        } else {
+          const nextGuestXp = guestXp + roundEval.bonusXpGranted;
+          const nextGuestProg: StoredLocalProgression = {
+            unlockedRanks: roundEval.nextUnlockedRanks,
+            unlockedAchievements: roundEval.nextUnlockedAchievements,
+            progressionStats: nextProgressionStats,
+            guestXp: nextGuestXp,
+          };
+          setGuestXp(nextGuestXp);
+          setGuestProgression(nextGuestProg);
+          saveLocalProgression('guest', nextGuestProg);
+        }
+      }
+
+      const unlockedBadgeLabels: Array<{ th: string; en: string; zh: string }> = [
+        ...roundEval.newlyUnlockedTrophies.map((tId) => ({
+          th: APEX_TROPHIES[tId].titleTh,
+          en: APEX_TROPHIES[tId].titleEn,
+          zh: APEX_TROPHIES[tId].titleZh,
+        })),
+        ...roundEval.newlyUnlockedAchievements.map((ach) => ({
+          th: ach.titleTh,
+          en: ach.titleEn,
+          zh: ach.titleZh,
+        })),
+      ];
+      const enrichedRoundResult: RoundResult = {
+        ...roundResult,
+        isNewVaultDiscovery,
+        roundBonusXp: roundEval.bonusXpGranted > 0 ? roundEval.bonusXpGranted : undefined,
+        unlockedBadgeLabels: unlockedBadgeLabels.length > 0 ? unlockedBadgeLabels : undefined,
+      };
+      const enrichedResults = [...results, enrichedRoundResult];
+
       setQuantumStreak(nextStreak);
-      setResults((prev) => [...prev, roundResult]);
+      setResults(enrichedResults);
       setLatestReportContext({
         promptText:
           language === 'zh'
@@ -628,18 +924,51 @@ export default function App() {
     [
       promptQueue,
       promptIndex,
+      results,
+      coherence,
       timeLeft,
       wrongAttempts,
       mode,
+      timerSetting,
       scaleExponent,
       quantumStreak,
       ehLiveStep,
       ehLiveRp,
       effectiveEhLastPlayedAtMs,
       effectiveEhRuns,
+      effectiveEhRankStep,
+      ehLocalState.rankStep,
       language,
+      researcherProfile,
+      guestXp,
+      guestProgression,
+      stats,
+      enqueueProgressionToasts,
     ]
   );
+
+  // Track per-question active answering time across all modes (pauses during AI verification or Pause)
+  useEffect(() => {
+    if (gameState === 'PLAYING' && !isVerifyingAnswer) {
+      questionLastTickTsRef.current = performance.now();
+      return () => {
+        if (questionLastTickTsRef.current !== null) {
+          questionElapsedMsRef.current += Math.max(
+            0,
+            performance.now() - questionLastTickTsRef.current
+          );
+          questionLastTickTsRef.current = null;
+        }
+      };
+    }
+    if (questionLastTickTsRef.current !== null) {
+      questionElapsedMsRef.current += Math.max(
+        0,
+        performance.now() - questionLastTickTsRef.current
+      );
+      questionLastTickTsRef.current = null;
+    }
+  }, [gameState, isVerifyingAnswer]);
 
   // Countdown timer during PLAYING (with smooth high-precision 15s clock + freeze during AI verification in Event Horizon)
   useEffect(() => {
@@ -771,7 +1100,15 @@ export default function App() {
     const currentPrompt = promptQueue[promptIndex];
     if (!currentPrompt) return;
 
-    const capturedElapsedSec = Number((ehElapsedMsRef.current / 1000).toFixed(2));
+    const nowPerf = performance.now();
+    if (questionLastTickTsRef.current !== null) {
+      questionElapsedMsRef.current += Math.max(0, nowPerf - questionLastTickTsRef.current);
+      questionLastTickTsRef.current = nowPerf;
+    }
+    const capturedElapsedSec =
+      mode === 'event_horizon'
+        ? Number((ehElapsedMsRef.current / 1000).toFixed(2))
+        : Number((questionElapsedMsRef.current / 1000).toFixed(2));
 
     // Pause timer while running Two-Level Verification (instant for Level 1, Time Freeze for Level 2 AI)
     verifyingRef.current = true;
@@ -798,7 +1135,9 @@ export default function App() {
           outcome.reasonEn,
           outcome.reasonTh,
           capturedElapsedSec,
-          outcome.reasonZh
+          outcome.reasonZh,
+          outcome.source,
+          outcome.isNewCache
         );
       } else if (mode === 'event_horizon') {
         // In Event Horizon, wrong answer immediately costs 1 life & deducts RP with AI explanation
@@ -849,6 +1188,15 @@ export default function App() {
 
   const handlePassPrompt = () => {
     if (gameState !== 'PLAYING' || roundLockedRef.current || verifyingRef.current) return;
+    const nowPerf = performance.now();
+    if (questionLastTickTsRef.current !== null) {
+      questionElapsedMsRef.current += Math.max(0, nowPerf - questionLastTickTsRef.current);
+      questionLastTickTsRef.current = nowPerf;
+    }
+    const capturedElapsedSec =
+      mode === 'event_horizon'
+        ? Number((ehElapsedMsRef.current / 1000).toFixed(2))
+        : Number((questionElapsedMsRef.current / 1000).toFixed(2));
     finishRound(
       'miss',
       '',
@@ -856,7 +1204,7 @@ export default function App() {
       undefined,
       mode === 'event_horizon' ? 'Skipped / Passed by player.' : undefined,
       mode === 'event_horizon' ? 'ผู้เล่นกดยอมแพ้ข้อนี้' : undefined,
-      Number((ehElapsedMsRef.current / 1000).toFixed(2)),
+      capturedElapsedSec,
       mode === 'event_horizon' ? '玩家跳过了本题。' : undefined
     );
   };
@@ -953,26 +1301,73 @@ export default function App() {
           seenPromptIdsMerged: mergedSeen,
           ...(isEh
             ? {
-                ehRankStep: ehLiveStep,
-                ehRp: ehLiveRp,
+                ehNextRankStep: ehLiveStep,
+                ehNextRp: ehLiveRp,
                 ehLastPlayedAtMs: effectiveEhLastPlayedAtMs,
-                ehRuns: nextEhRuns,
               }
             : {}),
         });
+
+        const finalEval = evaluateProgressionUnlocks(applied.nextProfile, earnedRank.id);
+        let finalNextProfile = applied.nextProfile;
+        if (
+          finalEval.newlyUnlockedTrophies.length > 0 ||
+          finalEval.newlyUnlockedAchievements.length > 0 ||
+          finalEval.nextUnlockedRanks.length !== applied.nextProfile.unlockedRanks.length
+        ) {
+          const finalTotalXp = applied.nextProfile.xp + finalEval.bonusXpGranted;
+          const finalLvlState = getLevelStateFromTotalXp(finalTotalXp);
+          const prevAuto = getHighestUnlockedTitle({
+            highestTier: applied.nextProfile.highestTier,
+            level: applied.nextProfile.level,
+          });
+          const nextAuto = getHighestUnlockedTitle({
+            highestTier: applied.nextProfile.highestTier,
+            level: finalLvlState.level,
+          });
+          finalNextProfile = {
+            ...applied.nextProfile,
+            xp: finalTotalXp,
+            level: finalLvlState.level,
+            equippedTitle:
+              applied.nextProfile.equippedTitle === prevAuto
+                ? nextAuto
+                : applied.nextProfile.equippedTitle,
+            unlockedRanks: finalEval.nextUnlockedRanks,
+            unlockedAchievements: finalEval.nextUnlockedAchievements,
+          };
+
+          const endToasts: ProgressionToastItem[] = [
+            ...finalEval.newlyUnlockedTrophies.map((tId) => buildTrophyToast(tId)),
+            ...finalEval.newlyUnlockedAchievements.map((ach) => buildAchievementToast(ach)),
+          ];
+          if (endToasts.length > 0) {
+            enqueueProgressionToasts(endToasts);
+          }
+        }
+
+        const finalLevelState = getLevelStateFromTotalXp(finalNextProfile.xp);
+        const startOfRunLevel = getLevelStateFromTotalXp(
+          Math.max(0, researcherProfile.xp - runBonusXpRef.current)
+        ).level;
+        const leveledUpOverall = finalLevelState.level > startOfRunLevel;
+
         setLastXpSummary({
-          prevXp: researcherProfile.xp,
-          nextXp: applied.nextProfile.xp,
-          earnedXp: applied.xpBreakdown.totalEarnedXp,
-          prevLevel: applied.prevLevel,
-          newLevel: applied.newLevel,
-          leveledUp: applied.leveledUp,
+          prevXp: Math.max(0, researcherProfile.xp - runBonusXpRef.current),
+          nextXp: finalNextProfile.xp,
+          earnedXp:
+            applied.xpBreakdown.totalEarnedXp +
+            runBonusXpRef.current +
+            finalEval.bonusXpGranted,
+          prevLevel: startOfRunLevel,
+          newLevel: finalLevelState.level,
+          leveledUp: leveledUpOverall,
         });
-        setResearcherProfile(applied.nextProfile);
-        if (applied.leveledUp) {
+        setResearcherProfile(finalNextProfile);
+        if (leveledUpOverall) {
           soundEngine.playStreakActivate(4);
         }
-        void syncResearcherRunProgress(applied.nextProfile).catch((err) => {
+        void syncResearcherRunProgress(finalNextProfile).catch((err) => {
           console.error('Cloud Save sync error:', err);
         });
 
@@ -982,7 +1377,7 @@ export default function App() {
             const ehSnap = getEventHorizonRankSnapshot(ehLiveStep, ehLiveRp);
             void submitLeaderboardScore({
               user: activeAuthUser,
-              profile: applied.nextProfile,
+              profile: finalNextProfile,
               mode: 'event_horizon',
               category: 'all',
               totalPoints: ehSnap.rankedSortScore,
@@ -997,7 +1392,7 @@ export default function App() {
             const bestScaleLabel = formatQuantumScale(finalScaleExp).fullText;
             void submitLeaderboardScore({
               user: activeAuthUser,
-              profile: applied.nextProfile,
+              profile: finalNextProfile,
               mode,
               category,
               totalPoints: finalPoints,
@@ -1008,10 +1403,10 @@ export default function App() {
           }
 
           if (
-            applied.leveledUp ||
-            applied.nextProfile.equippedTitle !== researcherProfile.equippedTitle
+            leveledUpOverall ||
+            finalNextProfile.equippedTitle !== researcherProfile.equippedTitle
           ) {
-            void syncLeaderboardProfile(activeAuthUser, applied.nextProfile).catch((err) => {
+            void syncLeaderboardProfile(activeAuthUser, finalNextProfile).catch((err) => {
               console.error('Leaderboard level sync error:', err);
             });
           }
@@ -1023,14 +1418,71 @@ export default function App() {
           finalScaleExp,
           mode
         );
-        const prevState = getLevelStateFromTotalXp(guestXp);
-        const nextXp = guestXp + xpBreakdown.totalEarnedXp;
-        const nextState = getLevelStateFromTotalXp(nextXp);
-        setGuestXp(nextXp);
+        const startGuestXp = Math.max(0, guestXp - runBonusXpRef.current);
+        const prevState = getLevelStateFromTotalXp(startGuestXp);
+
+        const gBase = createDefaultResearcherProfile('guest', 'Guest');
+        const gApplied = applyRunToResearcherProfile(
+          {
+            ...gBase,
+            xp: guestXp,
+            level: getLevelStateFromTotalXp(guestXp).level,
+            unlockedRanks: guestProgression.unlockedRanks,
+            unlockedAchievements: guestProgression.unlockedAchievements,
+            progressionStats: guestProgression.progressionStats,
+            stats: {
+              ...gBase.stats,
+              totalRuns: stats.totalRuns,
+              bestClassicExponent: stats.bestClassicExponent,
+              bestEndlessExponent: stats.bestEndlessExponent,
+              totalPlanckHits: stats.totalPlanckHits,
+              totalQuarkCuts: stats.totalQuarkCuts,
+            },
+          },
+          {
+            mode,
+            category: isEh ? 'all' : category,
+            results: finalResults,
+            totalPoints: finalPoints,
+            scaleExponent: finalScaleExp,
+            earnedRankId: earnedRank.id,
+            runRecord: record,
+            seenPromptIdsMerged: updatedLocalStats.seenPromptIds,
+            ...(isEh
+              ? {
+                  ehNextRankStep: ehLiveStep,
+                  ehNextRp: ehLiveRp,
+                  ehLastPlayedAtMs: effectiveEhLastPlayedAtMs,
+                }
+              : {}),
+          }
+        );
+
+        const gEval = evaluateProgressionUnlocks(gApplied.nextProfile, earnedRank.id);
+        const endToasts: ProgressionToastItem[] = [
+          ...gEval.newlyUnlockedTrophies.map((tId) => buildTrophyToast(tId)),
+          ...gEval.newlyUnlockedAchievements.map((ach) => buildAchievementToast(ach)),
+        ];
+        if (endToasts.length > 0) {
+          enqueueProgressionToasts(endToasts);
+        }
+
+        const nextGuestXp = guestXp + xpBreakdown.totalEarnedXp + gEval.bonusXpGranted;
+        const nextState = getLevelStateFromTotalXp(nextGuestXp);
+        const nextGuestProg: StoredLocalProgression = {
+          unlockedRanks: gEval.nextUnlockedRanks,
+          unlockedAchievements: gEval.nextUnlockedAchievements,
+          progressionStats: gApplied.nextProfile.progressionStats ?? guestProgression.progressionStats,
+          guestXp: nextGuestXp,
+        };
+        setGuestXp(nextGuestXp);
+        setGuestProgression(nextGuestProg);
+        saveLocalProgression('guest', nextGuestProg);
         setLastXpSummary({
-          prevXp: guestXp,
-          nextXp,
-          earnedXp: xpBreakdown.totalEarnedXp,
+          prevXp: startGuestXp,
+          nextXp: nextGuestXp,
+          earnedXp:
+            xpBreakdown.totalEarnedXp + runBonusXpRef.current + gEval.bonusXpGranted,
           prevLevel: prevState.level,
           newLevel: nextState.level,
           leveledUp: nextState.level > prevState.level,
@@ -1045,11 +1497,13 @@ export default function App() {
       stats,
       researcherProfile,
       guestXp,
+      guestProgression,
       effectiveEhRuns,
       ehLiveStep,
       ehLiveRp,
       ehRunNetRp,
       effectiveEhLastPlayedAtMs,
+      enqueueProgressionToasts,
     ]
   );
 
@@ -1140,6 +1594,8 @@ export default function App() {
     ehElapsedMsRef.current = 0;
     ehLastTickTsRef.current = null;
     ehLastHeartbeatSecRef.current = 6;
+    questionElapsedMsRef.current = 0;
+    questionLastTickTsRef.current = null;
     setPromptIndex(nextIdx);
     setTimeLeft(mode === 'event_horizon' ? EVENT_HORIZON_TIME_LIMIT_SEC : timerSetting);
     setWrongAttempts([]);
@@ -1549,6 +2005,8 @@ export default function App() {
           </div>
         </div>
       )}
+
+      <AchievementToastStack language={language} toasts={progressionToasts} />
 
       <SupportCreatorButton
         language={language}

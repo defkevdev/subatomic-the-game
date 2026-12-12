@@ -141,7 +141,7 @@ export const EXPANSION_MUSIC_ART_CREATORS: TriviaPrompt[] = [
     id: 'mus-vocal-ranges',
     category: 'music',
     scaleTag: 'mm',
-    prompt: 'Name a classical singing voice type or vocal range (e.g. Soprano)',
+    prompt: 'Name a classical singing voice type or vocal range',
     promptTh: 'ชื่อระดับเสียงร้องในดนตรีคลาสสิกและประสานเสียง',
     answers: [
       { label: 'Soprano', tier: 'plankton', sharePct: 32, aliases: ['โซปราโน'] },
@@ -181,7 +181,7 @@ export const EXPANSION_MUSIC_ART_CREATORS: TriviaPrompt[] = [
     id: 'mus-musical-scales',
     category: 'music',
     scaleTag: 'µm',
-    prompt: 'Name a musical scale or mode (e.g. Major scale)',
+    prompt: 'Name a musical scale or mode',
     promptTh: 'ชื่อบันไดเสียง (Musical Scale / Mode) ในทฤษฎีดนตรี',
     answers: [
       { label: 'Major', tier: 'plankton', sharePct: 34, aliases: ['major scale'] },
@@ -291,7 +291,7 @@ export const EXPANSION_MUSIC_ART_CREATORS: TriviaPrompt[] = [
     id: 'mus-audio-equipment',
     category: 'music',
     scaleTag: 'mm',
-    prompt: 'Name a piece of music recording or audio engineering equipment (e.g. Microphone)',
+    prompt: 'Name a piece of music recording or audio engineering equipment',
     promptTh: 'ชื่ออุปกรณ์บันทึกเสียงหรืออุปกรณ์ในสตูดิโอทำเพลง',
     answers: [
       { label: 'Microphone', tier: 'plankton', sharePct: 30, aliases: ['mic', 'ไมโครโฟน'] },
@@ -358,7 +358,7 @@ export const EXPANSION_MUSIC_ART_CREATORS: TriviaPrompt[] = [
     id: 'mus-chord-types',
     category: 'music',
     scaleTag: 'subatomic',
-    prompt: 'Name a musical chord quality or type (e.g. Major, Diminished)',
+    prompt: 'Name a musical chord quality or type',
     promptTh: 'ชื่อชนิดของคอร์ดดนตรี (Chord Type / Quality)',
     answers: [
       { label: 'Major', tier: 'plankton', sharePct: 30, aliases: ['major chord'] },
@@ -428,7 +428,7 @@ export const EXPANSION_MUSIC_ART_CREATORS: TriviaPrompt[] = [
     id: 'art-architecture-styles',
     category: 'art',
     scaleTag: 'km',
-    prompt: 'Name an architectural style (e.g. Gothic)',
+    prompt: 'Name an architectural style',
     promptTh: 'ชื่อสไตล์สถาปัตยกรรม (Architectural Style)',
     answers: [
       { label: 'Gothic', tier: 'plankton', sharePct: 30, aliases: ['กอธิค'] },
@@ -562,7 +562,7 @@ export const EXPANSION_MUSIC_ART_CREATORS: TriviaPrompt[] = [
     id: 'art-printmaking',
     category: 'art',
     scaleTag: 'mm',
-    prompt: 'Name a printmaking technique (e.g. Screen printing)',
+    prompt: 'Name a printmaking technique',
     promptTh: 'ชื่อเทคนิคการสร้างภาพพิมพ์ (Printmaking)',
     answers: [
       { label: 'Screen Printing', tier: 'plankton', sharePct: 30, aliases: ['silkscreen', 'ซิลค์สกรีน'] },
@@ -627,7 +627,7 @@ export const EXPANSION_MUSIC_ART_CREATORS: TriviaPrompt[] = [
     id: 'art-perspectives',
     category: 'art',
     scaleTag: 'cm',
-    prompt: 'Name a drawing, composition, or perspective concept (e.g. Golden ratio)',
+    prompt: 'Name a drawing, composition, or perspective concept',
     promptTh: 'ชื่อหลักการจัดองค์ประกอบภาพหรือทัศนียวิทยาในการวาดรูป',
     answers: [
       { label: 'Rule of Thirds', tier: 'plankton', sharePct: 28, aliases: ['กฎสามส่วน'] },
@@ -780,7 +780,7 @@ export const EXPANSION_MUSIC_ART_CREATORS: TriviaPrompt[] = [
     id: 'art-textile-crafts',
     category: 'art',
     scaleTag: 'µm',
-    prompt: 'Name a textile art, fabric technique, or fiber craft (e.g. Embroidery)',
+    prompt: 'Name a textile art, fabric technique, or fiber craft',
     promptTh: 'ชื่อศิลปะสิ่งทอ งานผ้า หรือหัตถกรรมเส้นใย',
     answers: [
       { label: 'Embroidery', tier: 'plankton', sharePct: 24, aliases: ['งานปัก'] },
@@ -823,7 +823,7 @@ export const EXPANSION_MUSIC_ART_CREATORS: TriviaPrompt[] = [
     id: 'art-digital-formats',
     category: 'art',
     scaleTag: 'subatomic',
-    prompt: 'Name a digital image or 3D file format (e.g. PNG)',
+    prompt: 'Name a digital image or 3D file format',
     promptTh: 'ชื่อนามสกุลไฟล์รูปภาพดิจิทัลหรือไฟล์โมเดล 3D',
     answers: [
       { label: 'PNG', tier: 'plankton', sharePct: 30 },
@@ -845,7 +845,7 @@ export const EXPANSION_MUSIC_ART_CREATORS: TriviaPrompt[] = [
     id: 'art-light-shadow',
     category: 'art',
     scaleTag: 'nm',
-    prompt: 'Name a shading, lighting, or 3D rendering term (e.g. Ray tracing)',
+    prompt: 'Name a shading, lighting, or 3D rendering term',
     promptTh: 'ชื่อคำศัพท์ด้านแสงเงาหรือการเรนเดอร์ภาพ 3D',
     answers: [
       { label: 'Ray Tracing', tier: 'plankton', sharePct: 28 },
@@ -867,7 +867,7 @@ export const EXPANSION_MUSIC_ART_CREATORS: TriviaPrompt[] = [
     id: 'art-thai-temples-art',
     category: 'art',
     scaleTag: 'm',
-    prompt: 'Name a traditional Thai art motif or temple architectural element (e.g. Kranok)',
+    prompt: 'Name a traditional Thai art motif or temple architectural element',
     promptTh: 'ชื่อลายไทยหรือองค์ประกอบศิลปะสถาปัตยกรรมวัดไทย',
     answers: [
       { label: 'Lai Kranok', tier: 'plankton', sharePct: 34, aliases: ['kranok', 'ลายกนก'] },
@@ -1246,7 +1246,7 @@ export const EXPANSION_MUSIC_ART_CREATORS: TriviaPrompt[] = [
     category: 'creators',
     scaleTag: 'nm',
     prompt: 'Name a software tool, plugin, or overlay service used for livestreaming',
-    promptTh: 'ชื่อโปรแกรมหรือเครื่องมือช่วยไลฟ์สตรีม (เช่น OBS)',
+    promptTh: 'ชื่อโปรแกรมหรือเครื่องมือช่วยไลฟ์สตรีม',
     answers: [
       { label: 'OBS Studio', tier: 'plankton', sharePct: 44, aliases: ['obs'] },
       { label: 'Streamlabs', tier: 'plankton', sharePct: 24, aliases: ['slobs'] },
@@ -1305,7 +1305,7 @@ export const EXPANSION_MUSIC_ART_CREATORS: TriviaPrompt[] = [
     id: 'cre-camera-gear-creators',
     category: 'creators',
     scaleTag: 'mm',
-    prompt: 'Name a hardware gear piece used by streamers/YouTubers (e.g. Stream Deck)',
+    prompt: 'Name a hardware gear piece used by streamers/YouTubers',
     promptTh: 'ชื่ออุปกรณ์ฮาร์ดแวร์สำหรับสตรีมเมอร์และ YouTuber',
     answers: [
       { label: 'Microphone', tier: 'plankton', sharePct: 24, aliases: ['shure sm7b', 'blue yeti'] },
@@ -1326,7 +1326,7 @@ export const EXPANSION_MUSIC_ART_CREATORS: TriviaPrompt[] = [
     id: 'cre-viral-events',
     category: 'creators',
     scaleTag: 'km',
-    prompt: 'Name a major creator boxing, charity, or internet-wide event (e.g. Place)',
+    prompt: 'Name a major creator boxing, charity, or internet-wide event',
     promptTh: 'ชื่ออีเวนต์ใหญ่ในโลกอินเทอร์เน็ตหรือกิจกรรมรวมครีเอเตอร์ระดับโลก',
     answers: [
       { label: 'r/place', tier: 'plankton', sharePct: 26, aliases: ['reddit place', 'place'] },

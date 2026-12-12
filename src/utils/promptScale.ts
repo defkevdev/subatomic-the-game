@@ -135,7 +135,7 @@ export const SCALE_TAG_META: Record<MetricScaleTag, ScaleTagMeta> = {
 };
 
 /**
- * Explicit scale mapping for prompts in SUBATOMIC (483 total prompts in database),
+ * Explicit scale mapping for prompts in SUBATOMIC,
  * establishing a scientifically coherent depth hierarchy.
  */
 export const PROMPT_SCALE_MAP: Record<string, MetricScaleTag> = {
@@ -423,6 +423,36 @@ export const PROMPT_SCALE_MAP: Record<string, MetricScaleTag> = {
   'gam-slang': 'cm',
   'gam-dice-number': 'mm',
   'gam-responsible': 'subatomic',
+
+  // === China (28 prompts) ===
+  'china-km-major-cities': 'km',
+  'china-km-rivers': 'km',
+  'china-km-landforms': 'km',
+  'china-km-provinces': 'km',
+  'china-m-landmarks': 'm',
+  'china-m-dynasties': 'm',
+  'china-m-historical-figures': 'm',
+  'china-m-wildlife-trees': 'm',
+  'china-cm-dishes': 'cm',
+  'china-cm-cuisines': 'cm',
+  'china-cm-instruments': 'cm',
+  'china-cm-art-objects': 'cm',
+  'china-mm-teas': 'mm',
+  'china-mm-spices-botanicals': 'mm',
+  'china-mm-inventions-mini': 'mm',
+  'china-mm-writing-strokes': 'mm',
+  'china-um-textiles-fibers': 'µm',
+  'china-um-agriculture-crops': 'µm',
+  'china-um-tcm-herbs-micro': 'µm',
+  'china-um-porcelain-clay-ink': 'µm',
+  'china-nm-compounds': 'nm',
+  'china-nm-elements-alloys': 'nm',
+  'china-nm-tea-flavor-molecules': 'nm',
+  'china-nm-modern-tech': 'nm',
+  'china-sub-scientists-physics': 'subatomic',
+  'china-sub-philosophy-concepts': 'subatomic',
+  'china-sub-five-elements-trigams': 'subatomic',
+  'china-sub-math-classics': 'subatomic',
 };
 
 /**

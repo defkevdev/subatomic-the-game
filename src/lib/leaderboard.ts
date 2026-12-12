@@ -109,6 +109,14 @@ const VALID_AVATARS = new Set<PixelAvatarId>([
   'scientist_08',
   'scientist_09',
   'quantum_entity_10',
+  'chrono_walker_11',
+  'void_watcher_12',
+  'quantum_cyborg_13',
+  'dark_alchemist_14',
+  'probability_king_15',
+  'horizon_warden_16',
+  'pure_singularity_17',
+  'cosmic_architect_18',
 ]);
 
 const VALID_FRAMES = new Set<PixelFrameId>([
@@ -122,6 +130,12 @@ const VALID_FRAMES = new Set<PixelFrameId>([
   'void_horizon',
   'golden_planck',
   'transcendent_333',
+  'tachyon_pulse',
+  'immortal_lattice',
+  'omniscient_gold',
+  'trilingual_prism',
+  'event_horizon_flare',
+  'eternal_starlight',
 ]);
 
 const VALID_TITLES = new Set<ResearcherTitleId>([
@@ -150,6 +164,7 @@ const VALID_CATEGORIES = new Set<PromptCategory>([
   'psychology',
   'poker',
   'gambling',
+  'china',
 ]);
 
 export function toLeaderboardMode(mode: GameMode | LeaderboardMode): LeaderboardMode {

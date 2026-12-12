@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import {
+  Award,
   BookOpen,
   Check,
   Download,
@@ -17,17 +18,25 @@ import {
 import { ALL_PROMPTS, CATEGORIES } from '../data/prompts';
 import { saveResearcherCustomization } from '../services/researcherService';
 import {
+  AchievementBranch,
   Language,
   PixelAvatarId,
   PixelFrameId,
   ResearcherProfile,
   ResearcherTitleId,
+  TrophyId,
 } from '../types/game';
-import { QUANTUM_RANKS } from '../utils/quantumRank';
+import {
+  ACHIEVEMENTS,
+  ALL_TROPHY_ORDER,
+  APEX_TROPHIES,
+  isApexTrophyId,
+  isApexTrophyUnlocked,
+} from '../utils/progression';
+import { QUANTUM_RANKS, QuantumRankId } from '../utils/quantumRank';
 import { formatQuantumScale } from '../utils/quantumScale';
 import { renderResearcherIdCardPng } from '../utils/researcherCardCanvas';
 import {
-  ALL_QUANTUM_RANK_ORDER,
   formatResearcherIdCode,
   getLevelStateFromTotalXp,
   getTitleMeta,
@@ -40,6 +49,7 @@ import {
   RESEARCHER_TITLES,
 } from '../utils/researcherProfile';
 import { soundEngine } from '../utils/sound';
+import { AchievementBadge } from './AchievementBadge';
 import { PixelAvatar } from './PixelAvatar';
 import { PixelFrame } from './PixelFrame';
 import { QuantumTrophy } from './QuantumTrophy';
@@ -71,6 +81,7 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
   const th = language === 'th';
   const zh = language === 'zh';
   const [activeTab, setActiveTab] = useState<ProfileMainTab>('overview');
+  const [achievementFilter, setAchievementFilter] = useState<'all' | AchievementBranch>('all');
 
   // Dedicated Avatar & Frame Customizer Dialog State
   const [customizerOpen, setCustomizerOpen] = useState(false);
@@ -156,7 +167,7 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
         setCustomizerOpen(false);
       }
       soundEngine.playTierSound('rare');
-      setSaveMessage(th ? 'บันทึกการเปลี่ยนแปลงแล้ว ✓' : zh ? '更改已保存 ✓' : 'Changes saved ✓');
+      setSaveMessage(th ? 'บันทึกการเปลี่ยนแปลงแล้ว' : zh ? '更改已保存' : 'Changes saved');
       window.setTimeout(() => setSaveMessage(null), 2600);
     } catch {
       setSaveMessage(
@@ -203,6 +214,28 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
     .sort((a, b) => b.totalPoints - a.totalPoints);
 
   const maxCategoryPoints = Math.max(100, ...masteryEntries.map((m) => m.totalPoints));
+
+  const isTrophyUnlocked = (trophyId: TrophyId): boolean =>
+    isApexTrophyId(trophyId)
+      ? isApexTrophyUnlocked(trophyId, profile)
+      : profile.unlockedRanks.includes(trophyId);
+
+  const unlockedTrophyCount = ALL_TROPHY_ORDER.filter(isTrophyUnlocked).length;
+
+  const unlockedAchievementIds = new Set<string>(profile.unlockedAchievements ?? []);
+  for (const ach of ACHIEVEMENTS) {
+    if (ach.isConditionMet(profile)) {
+      unlockedAchievementIds.add(ach.id);
+    }
+  }
+  const unlockedAchievementCount = unlockedAchievementIds.size;
+  const filteredAchievements =
+    achievementFilter === 'all'
+      ? ACHIEVEMENTS
+      : ACHIEVEMENTS.filter((a) => a.branch === achievementFilter);
+
+  const unlockedAvatarCount = PIXEL_AVATARS.filter((av) => isAvatarUnlocked(av.id, profile)).length;
+  const unlockedFrameCount = PIXEL_FRAMES.filter((fr) => isFrameUnlocked(fr.id, profile)).length;
 
   return (
     <div
@@ -376,7 +409,7 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
                           : 'bg-[#050814] border-slate-800 text-slate-600 cursor-not-allowed'
                       }`}
                     >
-                      {unlocked ? '' : '🔒 '}
+                      {!unlocked && <Lock className="w-2.5 h-2.5 inline mr-1 -mt-0.5" />}
                       {th ? t.titleTh : zh ? t.titleZh : t.titleEn}
                     </button>
                   );
@@ -445,10 +478,10 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
               }`}
             >
               {th
-                ? `ถ้วยรางวัล (${profile.unlockedRanks.length}/7) & คลังลึก`
+                ? `ถ้วยรางวัล (${unlockedTrophyCount}/14) & เหรียญตรา`
                 : zh
-                ? `奖杯陈列 (${profile.unlockedRanks.length}/7) 与稀有档案`
-                : `Vault (${profile.unlockedRanks.length}/7)`}
+                ? `奖杯 (${unlockedTrophyCount}/14) 与成就徽章`
+                : `Vault (${unlockedTrophyCount}/14)`}
             </button>
           </div>
 
@@ -499,8 +532,14 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
 
               {/* Category Mastery Bars */}
               <div className="space-y-2">
-                <div className="text-xs font-semibold text-slate-300">
-                  {th ? 'ความถนัดแยกตามหมวดหมู่' : zh ? '各分类专精程度' : 'Category Mastery'}
+                <div className="flex items-center justify-between text-xs font-semibold text-slate-300">
+                  <span>
+                    {th
+                      ? `ความถนัดแยกตามหมวดหมู่ (${masteryEntries.length} หมวด)`
+                      : zh
+                      ? `各分类专精程度 (${masteryEntries.length} 类)`
+                      : `Category Mastery (${masteryEntries.length})`}
+                  </span>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   {masteryEntries.map(({ cat, runs, totalPoints }) => {
@@ -686,52 +725,231 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
             </>
           ) : (
             <>
-              {/* Trophy Vault */}
-              <div className="space-y-2">
-                <div className="flex items-center gap-2 text-xs font-semibold text-slate-200">
-                  <Trophy className="w-4 h-4 text-[#FACC15]" />
-                  <span>
-                    {th
-                      ? 'ตู้โชว์ถ้วยรางวัล (Trophy Vault · 7 แรงก์)'
-                      : zh
-                      ? '量子奖杯柜（7 阶量子等级）'
-                      : 'Trophy Vault (7 Quantum Ranks)'}
+              {/* Trophy Vault (14 Trophies: 7 Quantum Ranks + 7 Apex Trophies) */}
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between gap-2 text-xs font-semibold text-slate-200">
+                  <div className="flex items-center gap-2">
+                    <Trophy className="w-4 h-4 text-[#FACC15]" />
+                    <span>
+                      {th
+                        ? `ตู้โชว์ถ้วยรางวัล (Trophy Vault · ${unlockedTrophyCount}/14)`
+                        : zh
+                        ? `量子奖杯陈列柜（${unlockedTrophyCount}/14）`
+                        : `Trophy Vault (${unlockedTrophyCount}/14)`}
+                    </span>
+                  </div>
+                  <span className="font-mono-num text-[11px] text-[#38BDF8]">
+                    {Math.round((unlockedTrophyCount / 14) * 100)}%
                   </span>
                 </div>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                  {ALL_QUANTUM_RANK_ORDER.map((rId) => {
-                    const rankInfo = QUANTUM_RANKS[rId];
-                    const unlocked = profile.unlockedRanks.includes(rId);
+                  {ALL_TROPHY_ORDER.map((rId) => {
+                    const apex = isApexTrophyId(rId);
+                    const apexMeta = apex ? APEX_TROPHIES[rId] : null;
+                    const rankInfo = !apex ? QUANTUM_RANKS[rId as QuantumRankId] : null;
+                    const unlocked = isTrophyUnlocked(rId);
+                    const accent = apexMeta ? apexMeta.color : rankInfo!.color;
+                    const titleEn = apexMeta ? apexMeta.titleEn : rankInfo!.titleEn;
+                    const subLabel = apexMeta
+                      ? unlocked
+                        ? th
+                          ? apexMeta.titleTh
+                          : zh
+                          ? apexMeta.titleZh
+                          : apexMeta.titleEn
+                        : th
+                        ? apexMeta.descTh
+                        : zh
+                        ? apexMeta.descZh
+                        : apexMeta.descEn
+                      : unlocked
+                      ? th
+                        ? rankInfo!.titleTh
+                        : zh
+                        ? rankInfo!.titleZh
+                        : rankInfo!.titleEn
+                      : th
+                      ? 'ยังไม่ปลดล็อก'
+                      : zh
+                      ? '未解锁'
+                      : 'Locked';
+
                     return (
                       <div
                         key={rId}
-                        className={`flex flex-col items-center text-center p-2.5 border ${
+                        className={`relative flex flex-col items-center text-center p-2.5 border transition-colors ${
                           unlocked
-                            ? 'bg-[#0B172B] border-slate-700'
-                            : 'bg-[#050814]/80 border-slate-800/80'
+                            ? apex
+                              ? 'bg-[#0D162E] border-amber-400/55 shadow-[0_0_12px_rgba(250,204,21,0.12)]'
+                              : 'bg-[#0B172B] border-slate-700'
+                            : 'bg-[#050814]/85 border-slate-800/80'
                         }`}
                       >
+                        <div className="w-full flex items-center justify-between text-[9px] font-pixel mb-1">
+                          <span className={apex ? 'text-amber-300/80' : 'text-cyan-400/75'}>
+                            {apex ? 'APEX' : 'RANK'}
+                          </span>
+                          {!unlocked && <Lock className="w-3 h-3 text-slate-500" />}
+                        </div>
                         <div className={unlocked ? '' : 'brightness-0 opacity-25'}>
                           <QuantumTrophy rankId={rId} className="w-12 h-12" />
                         </div>
                         <div
-                          className="font-pixel text-[10px] font-bold mt-1 truncate w-full"
-                          style={{ color: unlocked ? rankInfo.color : '#475569' }}
+                          className="font-pixel text-[10px] font-bold mt-1.5 leading-tight line-clamp-2 w-full"
+                          style={{ color: unlocked ? accent : '#64748B' }}
                         >
-                          {rankInfo.titleEn}
+                          {titleEn}
                         </div>
-                        <div className="text-[11px] text-slate-400 truncate w-full">
-                          {unlocked
-                            ? th
-                              ? rankInfo.titleTh
+                        <div className="text-[10px] text-slate-400 leading-tight line-clamp-2 mt-1 w-full">
+                          {subLabel}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Achievements Section (20 Medals across 4 Branches) */}
+              <div className="space-y-3 pt-2 border-t border-slate-800/90">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 text-xs font-semibold text-slate-200">
+                    <Award className="w-4 h-4 text-[#38BDF8]" />
+                    <span>
+                      {th
+                        ? `เหรียญตราความสำเร็จ (Achievements · ${unlockedAchievementCount}/20)`
+                        : zh
+                        ? `成就徽章系统（${unlockedAchievementCount}/20）`
+                        : `Achievements (${unlockedAchievementCount}/20)`}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <div className="w-24 h-2 bg-[#050814] border border-slate-700 overflow-hidden">
+                      <div
+                        className="h-full bg-gradient-to-r from-[#38BDF8] to-[#FACC15]"
+                        style={{ width: `${Math.round((unlockedAchievementCount / 20) * 100)}%` }}
+                      />
+                    </div>
+                    <span className="font-mono-num text-[11px] text-[#FACC15]">
+                      {unlockedAchievementCount}/20
+                    </span>
+                  </div>
+                </div>
+
+                {/* Branch Filter Tabs */}
+                <div className="flex flex-wrap gap-1.5">
+                  {(
+                    [
+                      { id: 'all', th: 'ทั้งหมด (20)', en: 'All (20)', zh: '全部 (20)' },
+                      { id: 'speed', th: 'สายความเร็ว (5)', en: 'Speed (5)', zh: '极速 (5)' },
+                      { id: 'depth', th: 'สายความลึก (5)', en: 'Depth (5)', zh: '深潜 (5)' },
+                      { id: 'collector', th: 'สายสะสมสถิติ (5)', en: 'Stats (5)', zh: '典藏 (5)' },
+                      { id: 'secret', th: 'สายลับ (5)', en: 'Secret (5)', zh: '秘密 (5)' },
+                    ] as const
+                  ).map((tab) => {
+                    const active = achievementFilter === tab.id;
+                    return (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        onClick={() => setAchievementFilter(tab.id)}
+                        className={`px-2.5 py-1 border text-[11px] font-semibold transition-colors cursor-pointer ${
+                          active
+                            ? 'bg-[#38BDF8]/20 border-[#38BDF8] text-white'
+                            : 'bg-[#071122] border-slate-700 text-slate-400 hover:text-slate-200 hover:border-slate-500'
+                        }`}
+                      >
+                        {th ? tab.th : zh ? tab.zh : tab.en}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Achievement Cards Grid */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  {filteredAchievements.map((ach) => {
+                    const unlocked = unlockedAchievementIds.has(ach.id);
+                    const masked = Boolean(ach.isSecret && !unlocked);
+                    const currentVal = ach.getCurrent(profile);
+                    const pct = unlocked
+                      ? 100
+                      : masked
+                      ? 0
+                      : Math.min(100, Math.round((currentVal / ach.target) * 100));
+
+                    return (
+                      <div
+                        key={ach.id}
+                        className={`flex items-start gap-3 p-3 border transition-colors ${
+                          unlocked
+                            ? 'bg-[#0B172B] border-slate-600'
+                            : 'bg-[#050814]/85 border-slate-800/90'
+                        }`}
+                        style={
+                          unlocked
+                            ? { borderColor: `${ach.accentColor}88` }
+                            : undefined
+                        }
+                      >
+                        <div className="bg-[#040814] border border-slate-800 p-1 shrink-0">
+                          <AchievementBadge
+                            branch={ach.branch}
+                            unlocked={unlocked}
+                            isSecret={ach.isSecret}
+                            accentColor={ach.accentColor}
+                            className="w-10 h-10"
+                          />
+                        </div>
+                        <div className="flex-1 min-w-0 space-y-1.5">
+                          <div className="flex items-start justify-between gap-2">
+                            <div
+                              className="text-xs font-bold leading-snug truncate"
+                              style={{ color: unlocked ? ach.accentColor : '#94A3B8' }}
+                            >
+                              {masked
+                                ? '???'
+                                : th
+                                ? ach.titleTh
+                                : zh
+                                ? ach.titleZh
+                                : ach.titleEn}
+                            </div>
+                            <span
+                              className={`font-mono-num text-[10px] font-bold px-1.5 py-0.5 border shrink-0 ${
+                                unlocked
+                                  ? 'bg-amber-500/15 border-[#FACC15]/70 text-[#FACC15]'
+                                  : 'bg-[#091224] border-slate-700 text-slate-400'
+                              }`}
+                            >
+                              +{ach.expReward} EXP
+                            </span>
+                          </div>
+                          <div className="text-[11px] text-slate-400 leading-snug line-clamp-2">
+                            {masked
+                              ? '???'
+                              : th
+                              ? ach.descTh
                               : zh
-                              ? rankInfo.titleZh
-                              : rankInfo.titleEn
-                            : th
-                            ? 'ยังไม่ปลดล็อก'
-                            : zh
-                            ? '未解锁'
-                            : 'Locked'}
+                              ? ach.descZh
+                              : ach.descEn}
+                          </div>
+                          <div className="flex items-center gap-2 pt-0.5">
+                            <div className="flex-1 h-1.5 bg-[#040814] border border-slate-800 overflow-hidden">
+                              <div
+                                className="h-full transition-all duration-300"
+                                style={{
+                                  width: `${pct}%`,
+                                  backgroundColor: unlocked ? ach.accentColor : '#38BDF8',
+                                }}
+                              />
+                            </div>
+                            <span className="font-mono-num text-[10px] text-slate-300 shrink-0">
+                              {masked
+                                ? '???'
+                                : unlocked
+                                ? `${ach.target}/${ach.target}`
+                                : `${currentVal}/${ach.target}`}
+                            </span>
+                          </div>
                         </div>
                       </div>
                     );
@@ -923,7 +1141,13 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
                 }`}
               >
                 <Users className="w-4 h-4 text-[#38BDF8] shrink-0" />
-                <span>{th ? 'เลือกนักวิจัย' : zh ? '研究员头像' : 'Avatars'}</span>
+                <span>
+                  {th
+                    ? `เลือกนักวิจัย (${unlockedAvatarCount}/${PIXEL_AVATARS.length})`
+                    : zh
+                    ? `研究员头像 (${unlockedAvatarCount}/${PIXEL_AVATARS.length})`
+                    : `Avatars (${unlockedAvatarCount}/${PIXEL_AVATARS.length})`}
+                </span>
               </button>
 
               <button
@@ -936,14 +1160,20 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
                 }`}
               >
                 <Frame className="w-4 h-4 text-[#C084FC] shrink-0" />
-                <span>{th ? 'เลือกกรอบรูป' : zh ? '头像边框' : 'Frames'}</span>
+                <span>
+                  {th
+                    ? `เลือกกรอบรูป (${unlockedFrameCount}/${PIXEL_FRAMES.length})`
+                    : zh
+                    ? `头像边框 (${unlockedFrameCount}/${PIXEL_FRAMES.length})`
+                    : `Frames (${unlockedFrameCount}/${PIXEL_FRAMES.length})`}
+                </span>
               </button>
             </div>
 
             {/* Selection Grid */}
             <div className="flex-1 min-h-[210px] overflow-y-auto pr-1">
               {customizerTab === 'avatars' ? (
-                <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                   {PIXEL_AVATARS.map((av) => {
                     const unlocked = isAvatarUnlocked(av.id, profile);
                     const selected = draftAvatar === av.id;
@@ -971,7 +1201,7 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
                             ? 'bg-cyan-500/20 border-[#38BDF8] shadow-[0_0_16px_rgba(56,189,248,0.45)]'
                             : unlocked
                             ? 'bg-[#0B172B] border-slate-700 hover:border-cyan-400/60 cursor-pointer'
-                            : 'bg-[#050814] border-slate-800 opacity-55 cursor-not-allowed'
+                            : 'bg-[#050814] border-slate-800 opacity-65 cursor-not-allowed'
                         }`}
                       >
                         {selected && (
@@ -989,9 +1219,12 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
                           )}
                         </div>
                         <div className="text-[11px] font-bold text-white mt-1.5 truncate w-full">
-                          {av.code}
+                          {av.code}{' '}
+                          {!unlocked && (
+                            <Lock className="w-2.5 h-2.5 inline text-amber-300 -mt-0.5" />
+                          )}
                         </div>
-                        <div className="text-[10px] text-slate-300 truncate w-full">
+                        <div className="text-[10px] text-slate-300 leading-tight line-clamp-2 w-full mt-0.5">
                           {unlocked
                             ? th
                               ? av.nameTh
@@ -1009,7 +1242,7 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
                   })}
                 </div>
               ) : (
-                <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                   {PIXEL_FRAMES.map((fr) => {
                     const unlocked = isFrameUnlocked(fr.id, profile);
                     const selected = draftFrame === fr.id;
@@ -1027,7 +1260,7 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
                             ? 'bg-purple-500/20 border-[#38BDF8] shadow-[0_0_16px_rgba(56,189,248,0.45)]'
                             : unlocked
                             ? 'bg-[#0B172B] border-slate-700 hover:border-purple-400/60 cursor-pointer'
-                            : 'bg-[#050814] border-slate-800 opacity-55 cursor-not-allowed'
+                            : 'bg-[#050814] border-slate-800 opacity-65 cursor-not-allowed'
                         }`}
                       >
                         {selected && (
@@ -1048,9 +1281,12 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
                           className="text-[11px] font-bold mt-1.5 truncate w-full"
                           style={{ color: unlocked ? fr.accentColor : '#64748B' }}
                         >
+                          {!unlocked && (
+                            <Lock className="w-2.5 h-2.5 inline text-amber-300 mr-1 -mt-0.5" />
+                          )}
                           {th ? fr.nameTh : zh ? fr.nameZh : fr.nameEn}
                         </div>
-                        <div className="text-[10px] text-slate-400 truncate w-full">
+                        <div className="text-[10px] text-slate-400 leading-tight line-clamp-2 w-full mt-0.5">
                           {th ? fr.unlockHintTh : zh ? fr.unlockHintZh : fr.unlockHintEn}
                         </div>
                       </button>

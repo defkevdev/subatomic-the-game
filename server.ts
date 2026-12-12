@@ -40,6 +40,7 @@ const VALID_EH_CATEGORIES = new Set([
   'art',
   'creators',
   'psychology',
+  'china',
 ]);
 
 const VALID_EH_SCALES = new Set([
@@ -65,6 +66,13 @@ function normalizeTopicKey(text: string): string {
   return text
     .toLowerCase()
     .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim();
+}
+
+function stripParentheticalExamples(text: string): string {
+  return text
+    .replace(/\s*[\(（]\s*(?:e\.?\s*g\.?|for example|such as|like\b|including\b|เช่น|อาทิ|ตัวอย่าง(?:เช่น)?|例如|比如|譬如|如(?!果|非|何|今|若))[^\)）]*[\)）]/gi, '')
+    .replace(/\s{2,}/g, ' ')
     .trim();
 }
 
@@ -131,7 +139,46 @@ function parseJsonArraySafely(rawText: string): unknown[] {
 }
 
 const FLASH_LITE_MODELS = ['gemini-flash-lite-latest', 'gemini-3.1-flash-lite'] as const;
+const VERIFY_ANSWER_MODELS = ['gemini-3.1-flash-lite', 'gemini-flash-lite-latest'] as const;
 const promptZhTranslationCache = new Map<string, string>();
+const EMOJI_STRIP_REGEX = /[\p{Extended_Pictographic}\uFE0F\u200D]/gu;
+
+function stripServerEmojis(text: string): string {
+  return text.replace(EMOJI_STRIP_REGEX, '').replace(/\s{2,}/g, ' ').trim();
+}
+
+function parseVerifyJsonSafely(rawText: string): {
+  isCorrect?: boolean;
+  matchedEntity?: string;
+  tier?: string;
+  note?: string;
+} {
+  const trimmed = rawText.trim();
+  try {
+    return JSON.parse(trimmed);
+  } catch {
+    const isCorrectMatch = trimmed.match(/"isCorrect"\s*:\s*(true|false)/i);
+    const entityMatch = trimmed.match(/"matchedEntity"\s*:\s*"([^"]*)"/);
+    const tierMatch = trimmed.match(/"tier"\s*:\s*"([^"]*)"/);
+    const noteMatch = trimmed.match(/"note"\s*:\s*"([^"]*)/);
+    if (!isCorrectMatch) {
+      throw new Error('Malformed JSON from AI verify-answer');
+    }
+    let recoveredNote = noteMatch ? noteMatch[1].replace(/\\"/g, '"').trim() : '';
+    if (recoveredNote && !/[.!?。]$/.test(recoveredNote)) {
+      const lastSpace = recoveredNote.lastIndexOf(' ');
+      if (lastSpace > 20) {
+        recoveredNote = `${recoveredNote.slice(0, lastSpace).trim()}.`;
+      }
+    }
+    return {
+      isCorrect: isCorrectMatch[1].toLowerCase() === 'true',
+      matchedEntity: entityMatch ? entityMatch[1] : '',
+      tier: tierMatch ? tierMatch[1] : undefined,
+      note: recoveredNote,
+    };
+  }
+}
 
 /**
  * Live AI Question Generator for EVENT HORIZON (Special Ranked Mode):
@@ -177,15 +224,17 @@ app.post('/api/event-horizon/generate', async (req: Request, res: Response) => {
 Rules:
 - Never duplicate or paraphrase anything in the Exclusion List.
 - Cover all 7 physical scales (~2-3 each): "km" (1km+ cosmic/geographical), "m" (1-100m structures/vehicles/large life), "cm" (1-99cm objects/organs/dishes), "mm" (1-9mm insects/seeds/micro-parts), "µm" (1-999µm cells/microbes/fibers), "nm" (0.1-999nm molecules/viruses/proteins), "subatomic" (<0.1nm particles/forces/constants).
-- Categories: geography, nature, science, food, movies, music, games, history, anime, art, creators, psychology.
+- Categories: geography, nature, science, food, movies, music, games, history, anime, art, creators, psychology, china (include at least 1-2 china questions covering Chinese geography, dynasties, culture, cuisine, herbs, or science matching the target scale).
 - Keep prompts concise: prompt (English <= 12 words for deduplication) and promptZh (natural, crisp Simplified Chinese <= 18 chars).
+- STRICT NEGATIVE CONSTRAINT: NEVER include examples, hints, or parenthetical examples/clarifications in prompt or promptZh (NO "(e.g. ...)", "(eg. ...)", "(for example ...)", "(such as ...)", "(like ...)", "(例如...)", "(如...)", "(比如...)", "（例如...）", "（如...）", "（比如...）"). Every question must stand alone with zero hints or sample answers.
 - Provide 2 sample answers per question (1 common, 1 rare) with label in Simplified Chinese, optional aliases array with English/common synonym, tier ("plankton"|"too_clever"|"schooler"|"rare"|"deep_cut"|"krillion"), and sharePct (1-70).`
     : `You generate 20 fresh, non-overlapping trivia questions for SUBATOMIC "EVENT HORIZON" mode as a JSON array.
 Rules:
 - Never duplicate or paraphrase anything in the Exclusion List.
 - Cover all 7 physical scales (~2-3 each): "km" (1km+ cosmic/geographical), "m" (1-100m structures/vehicles/large life), "cm" (1-99cm objects/organs/dishes), "mm" (1-9mm insects/seeds/micro-parts), "µm" (1-999µm cells/microbes/fibers), "nm" (0.1-999nm molecules/viruses/proteins), "subatomic" (<0.1nm particles/forces/constants).
-- Categories: geography, nature, science, food, movies, music, games, history, anime, art, creators, psychology.
+- Categories: geography, nature, science, food, movies, music, games, history, anime, art, creators, psychology, china (include at least 1-2 china questions covering Chinese geography, dynasties, culture, cuisine, herbs, or science matching the target scale).
 - Keep prompts concise (English <= 12 words, natural Thai promptTh <= 15 words) to fit token limits.
+- STRICT NEGATIVE CONSTRAINT: NEVER include examples, hints, or parenthetical examples/clarifications in prompt or promptTh (NO "(e.g. ...)", "(eg. ...)", "(for example ...)", "(such as ...)", "(like ...)", "(เช่น ...)", "(อาทิ ...)", "(ตัวอย่างเช่น ...)", "(例如...)", "(如...)"). Every question must stand alone with zero hints or sample answers.
 - Provide 2 sample answers per question (1 common, 1 rare) with label, tier ("plankton"|"too_clever"|"schooler"|"rare"|"deep_cut"|"krillion"), and sharePct (1-70).`;
 
   const userContent = `Generate 20 fresh Event Horizon questions${isZh ? ' (Simplified Chinese mode)' : ''}.
@@ -210,7 +259,7 @@ Exclude: ${compactExclusionList || 'None'}`;
                 category: {
                   type: Type.STRING,
                   description:
-                    'geography, nature, science, food, movies, music, games, history, anime, art, creators, or psychology',
+                    'geography, nature, science, food, movies, music, games, history, anime, art, creators, psychology, or china',
                 },
                 scaleTag: {
                   type: Type.STRING,
@@ -218,19 +267,19 @@ Exclude: ${compactExclusionList || 'None'}`;
                 },
                 prompt: {
                   type: Type.STRING,
-                  description: 'Concise English trivia prompt (<= 12 words).',
+                  description: 'Concise English trivia prompt (<= 12 words). NO examples or hints in parentheses.',
                 },
                 ...(isZh
                   ? {
                       promptZh: {
                         type: Type.STRING,
-                        description: 'Natural, crisp Simplified Chinese prompt (<= 20 Chinese chars).',
+                        description: 'Natural, crisp Simplified Chinese prompt (<= 20 Chinese chars). NO examples or hints in parentheses.',
                       },
                     }
                   : {
                       promptTh: {
                         type: Type.STRING,
-                        description: 'Concise Thai translation (<= 15 words).',
+                        description: 'Concise Thai translation (<= 15 words). NO examples or hints in parentheses.',
                       },
                     }),
                 answers: {
@@ -292,9 +341,9 @@ Exclude: ${compactExclusionList || 'None'}`;
         const rawItem = parsed[i];
         if (!rawItem || typeof rawItem !== 'object') continue;
         const item = rawItem as Record<string, unknown>;
-        const promptEn = String(item.prompt ?? '').trim();
-        const promptZh = item.promptZh ? String(item.promptZh).trim() : '';
-        const promptTh = String(item.promptTh ?? '').trim() || promptZh || promptEn;
+        const promptEn = stripParentheticalExamples(String(item.prompt ?? ''));
+        const promptZh = item.promptZh ? stripParentheticalExamples(String(item.promptZh)) : '';
+        const promptTh = stripParentheticalExamples(String(item.promptTh ?? '')) || promptZh || promptEn;
         if (!promptEn || promptEn.length < 8) continue;
 
         const normKey = normalizeTopicKey(promptEn);
@@ -408,7 +457,7 @@ app.post('/api/translate-prompt', async (req: Request, res: Response) => {
         contents: `Category: ${category || 'general'}\nScale: ${scaleRange || 'any'}\nPrompt: ${cleanPrompt}`,
         config: {
           systemInstruction:
-            'Translate this quantum trivia prompt into crisp, natural Simplified Chinese (简体中文) suitable for a Dark Sci-Fi trivia UI. Keep proper nouns recognizable and preserve any constraints (e.g. letter count, region). Return JSON with promptZh only.',
+            'Translate this quantum trivia prompt into crisp, natural Simplified Chinese (简体中文) suitable for a Dark Sci-Fi trivia UI. Keep proper nouns recognizable and preserve any constraints (letter count, region). STRICT NEGATIVE CONSTRAINT: NEVER add or include examples, hints, or parenthetical examples such as (例如...), (比如...), (如...), or (e.g. ...). Return JSON with promptZh only.',
           maxOutputTokens: 90,
           responseMimeType: 'application/json',
           responseSchema: {
@@ -416,7 +465,7 @@ app.post('/api/translate-prompt', async (req: Request, res: Response) => {
             properties: {
               promptZh: {
                 type: Type.STRING,
-                description: 'Natural Simplified Chinese translation of the prompt.',
+                description: 'Natural Simplified Chinese translation of the prompt with no examples or hints.',
               },
             },
             required: ['promptZh'],
@@ -425,7 +474,7 @@ app.post('/api/translate-prompt', async (req: Request, res: Response) => {
       });
 
       const parsed = JSON.parse((response.text ?? '{}').trim());
-      const promptZh = typeof parsed.promptZh === 'string' ? parsed.promptZh.trim() : '';
+      const promptZh = typeof parsed.promptZh === 'string' ? stripParentheticalExamples(parsed.promptZh) : '';
       if (promptZh) {
         promptZhTranslationCache.set(cacheKey, promptZh);
         res.status(200).json({ promptZh });
@@ -443,7 +492,7 @@ app.post('/api/translate-prompt', async (req: Request, res: Response) => {
 /**
  * Level 2 AI Semantic Judge (Deep Semantic Verification):
  * Evaluates whether a player's answer exists, meets prompt conditions,
- * and matches the physical scale magnitude, returning rarity tier + short trilingual explanation.
+ * and matches the physical scale magnitude, returning rarity tier + a concise 1-2 sentence trivia note.
  */
 app.post('/api/verify-answer', async (req: Request, res: Response) => {
   const { prompt, promptTh, promptZh, scaleRange, playerAnswer, mode, language = 'th' } = req.body ?? {};
@@ -453,6 +502,7 @@ app.post('/api/verify-answer', async (req: Request, res: Response) => {
       isCorrect: false,
       matchedEntity: '',
       tier: 'miss',
+      note: '',
       reasonEn: 'Empty answer submitted.',
       reasonTh: 'ไม่ได้พิมพ์คำตอบ',
       reasonZh: '未输入任何答案',
@@ -467,6 +517,7 @@ app.post('/api/verify-answer', async (req: Request, res: Response) => {
       isCorrect: false,
       matchedEntity: '',
       tier: 'miss',
+      note: '',
       reasonEn: 'AI Semantic Judge unavailable (GEMINI_API_KEY missing).',
       reasonTh: 'ระบบ AI ตรวจคำตอบไม่พร้อมใช้งานชั่วคราว',
       reasonZh: 'AI 语义判定系统暂不可用',
@@ -481,23 +532,33 @@ app.post('/api/verify-answer', async (req: Request, res: Response) => {
   const scaleText = (scaleRange || 'Unknown scale').trim();
   const answerText = playerAnswer.trim();
   const isEventHorizon = mode === 'event_horizon';
-  const preferZh = language === 'zh';
+  const activeLang: 'th' | 'en' | 'zh' =
+    language === 'zh' ? 'zh' : language === 'en' ? 'en' : 'th';
+  const noteLangLabel =
+    activeLang === 'th'
+      ? 'Thai (ภาษาไทย)'
+      : activeLang === 'zh'
+      ? 'Simplified Chinese (简体中文)'
+      : 'English';
 
-  const systemInstruction = `Deep Semantic Verification Judge for SUBATOMIC${isEventHorizon ? ' (EVENT HORIZON)' : ''}.
-Support Simplified Chinese (简体中文), Traditional Chinese (繁體中文), Thai, English, scientific Latin/IUPAC, and valid synonyms or international names.
+  const systemInstruction = `Deep Semantic Judge for SUBATOMIC${isEventHorizon ? ' (EVENT HORIZON)' : ''}.
+Accept Thai, English, Simplified/Traditional Chinese, Latin/IUPAC, and valid synonyms.
 Accept only if ALL 3 hold:
 1. EXISTENCE: Real entity (unless prompt asks about fiction/media).
-2. CONDITIONS: Matches all prompt rules.
+2. CONDITIONS: Satisfies all prompt rules.
 3. SCALE: Matches target physical scale (unless abstract/conceptual).
-Accept genuine obscure/scientific gems (rare/deep_cut/krillion). Reject wrong scale, wrong category, or gibberish.
-Tiers: plankton (obvious), too_clever (common trap), schooler (general), rare (uncommon), deep_cut (obscure), krillion (ultra-rare gem), miss (wrong).
-Keep reasonEn, reasonTh, and reasonZh very short (1 brief phrase <= 60 chars each).${preferZh ? ' User is playing in Simplified Chinese: format matchedEntity naturally in Simplified Chinese (or canonical bilingual if helpful) and ensure accurate reasonZh.' : ''}`;
+Accept obscure scientific/cultural gems (rare/deep_cut/krillion). Reject wrong scale, wrong category, or gibberish.
+Tiers: plankton (obvious), too_clever (common trap), schooler (general), rare (uncommon), deep_cut (obscure), krillion (ultra-rare), miss (wrong).
+Output field "note" in ${noteLangLabel} (1-2 crisp, informative sentences, <= 140 chars for EN/TH or <= 60 chars for ZH):
+- If isCorrect=true: Explain what matchedEntity is and share 1 concrete, interesting fact linking it to the prompt and scale. NEVER echo status phrases like "ตรงตามเงื่อนไข", "ผ่านการตรวจสอบ", "correct", "verified", "matches criteria", "符合条件".
+- If isCorrect=false: Briefly state specifically why the answer misses the prompt condition or physical scale.
+- STRICT: NO emojis anywhere.${activeLang === 'zh' ? ' Format matchedEntity naturally in Simplified Chinese.' : ''}`;
 
   const contents = `Prompt: ${promptText}${promptThaiText ? ` | TH: ${promptThaiText}` : ''}${promptZhText ? ` | ZH: ${promptZhText}` : ''}
 Scale: ${scaleText}
 Answer: ${answerText}`;
 
-  const modelsToTry = [...FLASH_LITE_MODELS];
+  const modelsToTry = [...VERIFY_ANSWER_MODELS];
 
   for (const model of modelsToTry) {
     try {
@@ -506,7 +567,7 @@ Answer: ${answerText}`;
         contents,
         config: {
           systemInstruction,
-          maxOutputTokens: 220,
+          maxOutputTokens: 150,
           responseMimeType: 'application/json',
           responseSchema: {
             type: Type.OBJECT,
@@ -516,32 +577,24 @@ Answer: ${answerText}`;
               },
               matchedEntity: {
                 type: Type.STRING,
-                description: 'Canonical name, or empty string if wrong.',
+                description: 'Canonical entity name, or empty string if wrong.',
               },
               tier: {
                 type: Type.STRING,
                 description: 'plankton, too_clever, schooler, rare, deep_cut, krillion, or miss.',
               },
-              reasonEn: {
+              note: {
                 type: Type.STRING,
-                description: 'Ultra-short English reason (<= 60 chars).',
-              },
-              reasonTh: {
-                type: Type.STRING,
-                description: 'Ultra-short Thai reason (<= 60 chars).',
-              },
-              reasonZh: {
-                type: Type.STRING,
-                description: 'Ultra-short Simplified Chinese reason (<= 30 Chinese chars).',
+                description: `Concise 1-2 sentence trivia/context note in ${noteLangLabel} with no emojis and no status repetition.`,
               },
             },
-            required: ['isCorrect', 'matchedEntity', 'tier', 'reasonEn', 'reasonTh', 'reasonZh'],
+            required: ['isCorrect', 'matchedEntity', 'tier', 'note'],
           },
         },
       });
 
       const responseText = response.text?.trim() || '{}';
-      const parsed = JSON.parse(responseText);
+      const parsed = parseVerifyJsonSafely(responseText);
       const isCorrect = Boolean(parsed.isCorrect);
       const rawTier = String(parsed.tier ?? (isCorrect ? 'deep_cut' : 'miss')).trim();
       const tier = isCorrect
@@ -549,14 +602,17 @@ Answer: ${answerText}`;
           ? rawTier
           : 'deep_cut'
         : 'miss';
+      const cleanNote =
+        typeof parsed.note === 'string' ? stripServerEmojis(parsed.note).slice(0, 240) : '';
 
       res.status(200).json({
         isCorrect,
         matchedEntity: typeof parsed.matchedEntity === 'string' ? parsed.matchedEntity.trim() : '',
         tier,
-        reasonEn: typeof parsed.reasonEn === 'string' ? parsed.reasonEn.trim().slice(0, 180) : '',
-        reasonTh: typeof parsed.reasonTh === 'string' ? parsed.reasonTh.trim().slice(0, 180) : '',
-        reasonZh: typeof parsed.reasonZh === 'string' ? parsed.reasonZh.trim().slice(0, 180) : '',
+        note: cleanNote,
+        reasonEn: activeLang === 'en' ? cleanNote : '',
+        reasonTh: activeLang === 'th' ? cleanNote : '',
+        reasonZh: activeLang === 'zh' ? cleanNote : '',
       });
       return;
     } catch (err: unknown) {
@@ -567,6 +623,7 @@ Answer: ${answerText}`;
           isCorrect: false,
           matchedEntity: '',
           tier: 'miss',
+          note: '',
           reasonEn: 'Verification timed out or failed.',
           reasonTh: 'ไม่สามารถเชื่อมต่อระบบตรวจคำตอบ AI ได้',
           reasonZh: '无法连接 AI 语义判定系统',

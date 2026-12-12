@@ -10,6 +10,9 @@ export interface CachedVerifiedAnswer {
   verifiedAt: string; // ISO 8601 string
   tier: Exclude<RarityTier, 'miss'>;
   sharePct: number;
+  noteEn?: string;
+  noteTh?: string;
+  noteZh?: string;
 }
 
 const CACHE_STORAGE_KEY = 'subatomic_verified_answers_cache_v1';
@@ -68,6 +71,9 @@ export function cacheVerifiedAnswer(
     matchedEntity: string;
     tier?: Exclude<RarityTier, 'miss'>;
     sharePct?: number;
+    noteEn?: string;
+    noteTh?: string;
+    noteZh?: string;
   }
 ): CachedVerifiedAnswer {
   const cache = getVerifiedAnswersCache();
@@ -78,11 +84,35 @@ export function cacheVerifiedAnswer(
   const label = params.matchedEntity.trim() || params.originalInput.trim();
 
   // Check if an identical normalized answer is already cached
-  const existing = existingList.find(
+  const existingIdx = existingList.findIndex(
     (item) => item.normalizedInput === norm || item.compactInput === compact
   );
-  if (existing) {
-    return existing;
+  if (existingIdx !== -1) {
+    const existing = existingList[existingIdx];
+    const merged: CachedVerifiedAnswer = {
+      ...existing,
+      noteEn: existing.noteEn || params.noteEn?.trim() || undefined,
+      noteTh: existing.noteTh || params.noteTh?.trim() || undefined,
+      noteZh: existing.noteZh || params.noteZh?.trim() || undefined,
+    };
+    if (
+      merged.noteEn !== existing.noteEn ||
+      merged.noteTh !== existing.noteTh ||
+      merged.noteZh !== existing.noteZh
+    ) {
+      const updatedList = [...existingList];
+      updatedList[existingIdx] = merged;
+      cache[promptId] = updatedList;
+      memoryCache = cache;
+      try {
+        if (typeof window !== 'undefined' && window.localStorage) {
+          window.localStorage.setItem(CACHE_STORAGE_KEY, JSON.stringify(cache));
+        }
+      } catch (err) {
+        console.warn('[SUBATOMIC Cache] Failed to update cached answer notes:', err);
+      }
+    }
+    return merged;
   }
 
   const newEntry: CachedVerifiedAnswer = {
@@ -94,6 +124,9 @@ export function cacheVerifiedAnswer(
     verifiedAt: new Date().toISOString(),
     tier: params.tier || 'deep_cut',
     sharePct: params.sharePct ?? 3,
+    ...(params.noteEn?.trim() ? { noteEn: params.noteEn.trim() } : {}),
+    ...(params.noteTh?.trim() ? { noteTh: params.noteTh.trim() } : {}),
+    ...(params.noteZh?.trim() ? { noteZh: params.noteZh.trim() } : {}),
   };
 
   const updatedList = [...existingList, newEntry];
@@ -128,5 +161,8 @@ export function cachedAnswerToEntry(cached: CachedVerifiedAnswer): AnswerEntry {
     tier: cached.tier,
     sharePct: cached.sharePct,
     aliases,
+    noteEn: cached.noteEn,
+    noteTh: cached.noteTh,
+    noteZh: cached.noteZh,
   };
 }

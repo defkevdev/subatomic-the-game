@@ -3,10 +3,16 @@ import { getPixelFrameSvgMarkup } from '../components/PixelFrame';
 import { getQuantumTrophySvgMarkup } from '../components/QuantumTrophy';
 import { ALL_PROMPTS } from '../data/prompts';
 import { Language, ResearcherProfile } from '../types/game';
-import { getQuantumRank, QUANTUM_RANKS } from './quantumRank';
+import {
+  ACHIEVEMENTS,
+  ALL_TROPHY_ORDER,
+  APEX_TROPHIES,
+  isApexTrophyId,
+  isApexTrophyUnlocked,
+} from './progression';
+import { getQuantumRank, QUANTUM_RANKS, QuantumRankId } from './quantumRank';
 import { formatQuantumScale } from './quantumScale';
 import {
-  ALL_QUANTUM_RANK_ORDER,
   formatResearcherIdCode,
   getLevelStateFromTotalXp,
   getTitleMeta,
@@ -14,7 +20,7 @@ import {
 } from './researcherProfile';
 
 const CARD_W = 1080;
-const CARD_H = 1350;
+const CARD_H = 1480;
 
 type Canvas2DContext = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 
@@ -92,8 +98,8 @@ export async function renderResearcherIdCardPng(
     loadSvgImage(getPixelAvatarSvgMarkup(profile.selectedAvatar, 192)),
     loadSvgImage(getPixelFrameSvgMarkup(profile.selectedFrame, 256)),
     Promise.all(
-      ALL_QUANTUM_RANK_ORDER.map((rId) =>
-        loadSvgImage(getQuantumTrophySvgMarkup(rId, 72))
+      ALL_TROPHY_ORDER.map((rId) =>
+        loadSvgImage(getQuantumTrophySvgMarkup(rId, 68))
       )
     ),
     ensureFontsLoaded(),
@@ -321,67 +327,109 @@ export async function renderResearcherIdCardPng(
     drawTruncatedText(ctx, tile.value, tx + 22, ty + 78, tileW - 44);
   });
 
-  // 5. Trophy Vault (All 7 Ranks)
-  const vaultY = 790;
+  // 5. Trophy Vault (All 14 Trophies: 7 Quantum Ranks + 7 Apex Trophies)
+  const unlockedTrophyCount = ALL_TROPHY_ORDER.filter((tId) =>
+    isApexTrophyId(tId)
+      ? isApexTrophyUnlocked(tId, profile)
+      : profile.unlockedRanks.includes(tId)
+  ).length;
+  const achUnlockedSet = new Set<string>(profile.unlockedAchievements ?? []);
+  for (const ach of ACHIEVEMENTS) {
+    if (ach.isConditionMet(profile)) achUnlockedSet.add(ach.id);
+  }
+
+  const vaultY = 786;
   ctx.textAlign = 'left';
   ctx.font = '700 20px "Silkscreen", "Noto Sans SC", monospace';
   ctx.fillStyle = '#FFFFFF';
   ctx.fillText(
     th
-      ? 'TROPHY VAULT · ตู้ถ้วยรางวัล 7 แรงก์'
+      ? `TROPHY VAULT · ถ้วยรางวัล (${unlockedTrophyCount}/14)`
       : zh
-      ? 'TROPHY VAULT · 7 段位荣誉陈列库'
-      : 'TROPHY VAULT (7 QUANTUM RANKS)',
+      ? `TROPHY VAULT · 荣誉陈列柜 (${unlockedTrophyCount}/14)`
+      : `TROPHY VAULT (${unlockedTrophyCount}/14)`,
     86,
+    vaultY
+  );
+
+  ctx.textAlign = 'right';
+  ctx.font = '700 16px "JetBrains Mono", monospace';
+  ctx.fillStyle = '#38BDF8';
+  ctx.fillText(
+    th
+      ? `ACHIEVEMENTS: ${achUnlockedSet.size}/20`
+      : zh
+      ? `成就徽章: ${achUnlockedSet.size}/20`
+      : `MEDALS: ${achUnlockedSet.size}/20`,
+    CARD_W - 86,
     vaultY
   );
 
   const vaultBoxY = vaultY + 24;
   const vaultBoxW = CARD_W - 172;
-  const vaultBoxH = 220;
+  const vaultBoxH = 340;
   ctx.fillStyle = '#0A152B';
   ctx.fillRect(86, vaultBoxY, vaultBoxW, vaultBoxH);
   ctx.strokeStyle = 'rgba(56, 189, 248, 0.35)';
   ctx.lineWidth = 2;
   ctx.strokeRect(86, vaultBoxY, vaultBoxW, vaultBoxH);
 
+  // Subtle divider between Rank trophies (row 0) and Apex trophies (row 1)
+  ctx.strokeStyle = 'rgba(148, 163, 184, 0.16)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(106, vaultBoxY + 170);
+  ctx.lineTo(86 + vaultBoxW - 20, vaultBoxY + 170);
+  ctx.stroke();
+
   const slotW = vaultBoxW / 7;
-  ALL_QUANTUM_RANK_ORDER.forEach((rId, idx) => {
-    const rankInfo = QUANTUM_RANKS[rId];
-    const unlocked = profile.unlockedRanks.includes(rId);
-    const cx = 86 + slotW * idx + slotW / 2;
-    const cy = vaultBoxY + 92;
+  ALL_TROPHY_ORDER.forEach((rId, idx) => {
+    const col = idx % 7;
+    const row = Math.floor(idx / 7);
+    const apex = isApexTrophyId(rId);
+    const apexMeta = apex ? APEX_TROPHIES[rId] : null;
+    const rankInfo = !apex ? QUANTUM_RANKS[rId as QuantumRankId] : null;
+    const unlocked = apex
+      ? isApexTrophyUnlocked(rId, profile)
+      : profile.unlockedRanks.includes(rId);
+    const trophyColor = apexMeta ? apexMeta.color : rankInfo!.color;
+    const rawLabel = apexMeta
+      ? apexMeta.titleEn
+      : rankInfo!.titleEn.replace('THE ', '');
+
+    const cx = 86 + slotW * col + slotW / 2;
+    const cy = vaultBoxY + (row === 0 ? 68 : 236);
 
     if (unlocked) {
-      const rGlow = ctx.createRadialGradient(cx, cy, 4, cx, cy, 52);
-      rGlow.addColorStop(0, hexToRgba(rankInfo.color, 0.32));
+      const rGlow = ctx.createRadialGradient(cx, cy, 4, cx, cy, 46);
+      rGlow.addColorStop(0, hexToRgba(trophyColor, 0.32));
       rGlow.addColorStop(1, 'rgba(10, 21, 43, 0)');
       ctx.fillStyle = rGlow;
       ctx.beginPath();
-      ctx.arc(cx, cy, 52, 0, Math.PI * 2);
+      ctx.arc(cx, cy, 46, 0, Math.PI * 2);
       ctx.fill();
     }
 
     ctx.save();
     ctx.imageSmoothingEnabled = false;
     ctx.globalAlpha = unlocked ? 1 : 0.18;
-    ctx.drawImage(trophyImgs[idx], Math.round(cx - 36), Math.round(cy - 36), 72, 72);
+    ctx.drawImage(trophyImgs[idx], Math.round(cx - 32), Math.round(cy - 32), 64, 64);
     ctx.restore();
 
     ctx.textAlign = 'center';
-    ctx.font = '700 11px "Silkscreen", monospace';
-    ctx.fillStyle = unlocked ? rankInfo.color : '#475569';
+    ctx.font = '700 10px "Silkscreen", monospace';
+    ctx.fillStyle = unlocked ? trophyColor : '#475569';
     drawTruncatedText(
       ctx,
-      unlocked ? rankInfo.titleEn.replace('THE ', '') : 'LOCKED',
+      unlocked ? rawLabel : 'LOCKED',
       cx,
-      vaultBoxY + 168,
+      vaultBoxY + (row === 0 ? 132 : 300),
       slotW - 10
     );
   });
 
   // 6. Rarest Discovery Highlight + Footer
-  const rareY = 1074;
+  const rareY = 1188;
   ctx.fillStyle = '#0A152B';
   ctx.fillRect(86, rareY, vaultBoxW, 134);
   ctx.strokeStyle = 'rgba(250, 204, 21, 0.45)';
@@ -393,10 +441,10 @@ export async function renderResearcherIdCardPng(
   ctx.fillStyle = '#FACC15';
   ctx.fillText(
     th
-      ? `✨ คลังคำตอบระดับตำนานที่ค้นพบ (${profile.rarestAnswers.length} รายการ)`
+      ? `คลังคำตอบระดับตำนานที่ค้นพบ (${profile.rarestAnswers.length} รายการ)`
       : zh
-      ? `✨ 稀有发现档案库 (${profile.rarestAnswers.length})`
-      : `✨ RAREST DISCOVERIES ARCHIVE (${profile.rarestAnswers.length})`,
+      ? `稀有发现档案库 (${profile.rarestAnswers.length})`
+      : `RAREST DISCOVERIES ARCHIVE (${profile.rarestAnswers.length})`,
     112,
     rareY + 34
   );
@@ -439,7 +487,7 @@ export async function renderResearcherIdCardPng(
     ctx,
     `SUBATOMIC LABS • ${researcherCode} • Peak: ${highestRank.titleEn} • ${origin}`,
     540,
-    1266,
+    1388,
     920
   );
 

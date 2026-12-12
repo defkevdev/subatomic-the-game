@@ -183,6 +183,217 @@ export interface FormattedMetricScale {
   comparisonEn: string;
   comparisonTh: string;
   comparisonZh: string;
+  /** Immediate intuitive base-unit conversion + proportional real-world comparison */
+  intuitiveEn: string;
+  intuitiveTh: string;
+  intuitiveZh: string;
+}
+
+function buildIntuitiveScaleTexts(meters: number, unit: string): {
+  intuitiveEn: string;
+  intuitiveTh: string;
+  intuitiveZh: string;
+} {
+  if (unit === 'km') {
+    const mInt = Math.round(meters);
+    const fields = Math.max(1, Math.round(meters / 105));
+    return {
+      intuitiveTh: `${mInt.toLocaleString()} เมตร · ยาวราว ${fields.toLocaleString()} สนามฟุตบอล`,
+      intuitiveEn: `${mInt.toLocaleString()} m · ~${fields.toLocaleString()} football fields`,
+      intuitiveZh: `${mInt.toLocaleString()} 米 · 约 ${fields.toLocaleString()} 个足球场长`,
+    };
+  }
+
+  if (unit === 'hm') {
+    const mInt = Math.round(meters);
+    const fieldsRaw = meters / 105;
+    const fieldsText = fieldsRaw >= 2 ? Math.round(fieldsRaw).toString() : fieldsRaw.toFixed(1);
+    return {
+      intuitiveTh: `${mInt.toLocaleString()} เมตร · ยาวราว ${fieldsText} สนามฟุตบอล`,
+      intuitiveEn: `${mInt.toLocaleString()} m · ~${fieldsText} football fields`,
+      intuitiveZh: `${mInt.toLocaleString()} 米 · 约 ${fieldsText} 个足球场长`,
+    };
+  }
+
+  if (unit === 'dam') {
+    const mText = formatNumberClean(meters);
+    const stories = Math.max(1, Math.round(meters / 3.2));
+    return {
+      intuitiveTh: `${mText} เมตร · สูงราวตึก ${stories} ชั้น`,
+      intuitiveEn: `${mText} m · ~${stories}-story building`,
+      intuitiveZh: `${mText} 米 · 约 ${stories} 层楼高`,
+    };
+  }
+
+  if (unit === 'm') {
+    const cmVal = Math.round(meters * 100);
+    if (meters >= 3.5) {
+      const cars = Number((meters / 4.5).toFixed(1));
+      return {
+        intuitiveTh: `${cmVal.toLocaleString()} ซม. · ยาวราว ${cars} เท่าของรถยนต์`,
+        intuitiveEn: `${cmVal.toLocaleString()} cm · ~${cars}× car length`,
+        intuitiveZh: `${cmVal.toLocaleString()} 厘米 · 约 ${cars} 辆汽车长`,
+      };
+    }
+    if (meters >= 1.5) {
+      const persons = Number((meters / 1.7).toFixed(1));
+      return {
+        intuitiveTh: `${cmVal.toLocaleString()} ซม. · สูงราว ${persons} เท่าของคน`,
+        intuitiveEn: `${cmVal.toLocaleString()} cm · ~${persons}× human height`,
+        intuitiveZh: `${cmVal.toLocaleString()} 厘米 · 约 ${persons} 倍成人身高`,
+      };
+    }
+    return {
+      intuitiveTh: `${cmVal.toLocaleString()} ซม. · สูงราวระดับเอวถึงไหล่`,
+      intuitiveEn: `${cmVal.toLocaleString()} cm · Waist-to-shoulder height`,
+      intuitiveZh: `${cmVal.toLocaleString()} 厘米 · 约齐腰至齐肩高度`,
+    };
+  }
+
+  if (unit === 'dm') {
+    const cmVal = Math.round(meters * 100);
+    if (cmVal >= 45) {
+      return {
+        intuitiveTh: `${cmVal} เซนติเมตร · ยาวราว 1 ช่วงแขน`,
+        intuitiveEn: `${cmVal} cm · ~1 forearm length`,
+        intuitiveZh: `${cmVal} 厘米 · 约一小臂长度`,
+      };
+    }
+    if (cmVal >= 25) {
+      return {
+        intuitiveTh: `${cmVal} เซนติเมตร · ยาวราวไม้บรรทัด 1 ฟุต`,
+        intuitiveEn: `${cmVal} cm · ~1 standard 30 cm ruler`,
+        intuitiveZh: `${cmVal} 厘米 · 约一把 30 厘米直尺`,
+      };
+    }
+    return {
+      intuitiveTh: `${cmVal} เซนติเมตร · กว้างราวฝ่ามือถึงสมาร์ทโฟน`,
+      intuitiveEn: `${cmVal} cm · Hand-span to phone size`,
+      intuitiveZh: `${cmVal} 厘米 · 约手掌至手机大小`,
+    };
+  }
+
+  if (unit === 'cm') {
+    const mmVal = Math.round(meters * 1000);
+    if (meters >= 0.05) {
+      return {
+        intuitiveTh: `${mmVal} มิลลิเมตร · กว้างราวบัตรเครดิตหรือไข่ไก่`,
+        intuitiveEn: `${mmVal} mm · Credit card to egg width`,
+        intuitiveZh: `${mmVal} 毫米 · 约银行卡或鸡蛋宽度`,
+      };
+    }
+    if (meters >= 0.02) {
+      return {
+        intuitiveTh: `${mmVal} มิลลิเมตร · กว้างราวเหรียญ 10 บาท`,
+        intuitiveEn: `${mmVal} mm · Coin diameter`,
+        intuitiveZh: `${mmVal} 毫米 · 约硬币直径`,
+      };
+    }
+    return {
+      intuitiveTh: `${mmVal} มิลลิเมตร · กว้างราวเล็บมือ`,
+      intuitiveEn: `${mmVal} mm · Fingernail width`,
+      intuitiveZh: `${mmVal} 毫米 · 约指甲盖宽度`,
+    };
+  }
+
+  if (unit === 'mm') {
+    const cmVal = Number((meters * 100).toFixed(2)).toString();
+    if (meters >= 0.004) {
+      return {
+        intuitiveTh: `${cmVal} ซม. · ขนาดราวเมล็ดข้าวหรือมด`,
+        intuitiveEn: `${cmVal} cm · Grain of rice or ant`,
+        intuitiveZh: `${cmVal} 厘米 · 约米粒或蚂蚁大小`,
+      };
+    }
+    if (meters >= 0.0015) {
+      return {
+        intuitiveTh: `${cmVal} ซม. · หนาราวเหรียญ 1–2 ใบซ้อน`,
+        intuitiveEn: `${cmVal} cm · ~1–2 stacked coins thick`,
+        intuitiveZh: `${cmVal} 厘米 · 约 1–2 枚硬币叠厚`,
+      };
+    }
+    return {
+      intuitiveTh: `${cmVal} ซม. · ขนาดราวหัวเข็มหมุด`,
+      intuitiveEn: `${cmVal} cm · Pinhead size`,
+      intuitiveZh: `${cmVal} 厘米 · 约大头针针尖大小`,
+    };
+  }
+
+  if (unit === 'µm') {
+    const mmVal = Number((meters * 1000).toFixed(3)).toString();
+    if (meters >= 100e-6) {
+      return {
+        intuitiveTh: `${mmVal} มม. · หนาราวกระดาษ 1 แผ่น / เม็ดฝุ่น`,
+        intuitiveEn: `${mmVal} mm · Paper thickness / fine dust`,
+        intuitiveZh: `${mmVal} 毫米 · 约纸张厚度或微尘`,
+      };
+    }
+    if (meters >= 20e-6) {
+      return {
+        intuitiveTh: `${mmVal} มม. · หนาราวเส้นผมมนุษย์`,
+        intuitiveEn: `${mmVal} mm · Human hair thickness`,
+        intuitiveZh: `${mmVal} 毫米 · 约人类发丝粗细`,
+      };
+    }
+    if (meters >= 5e-6) {
+      return {
+        intuitiveTh: `${mmVal} มม. · ขนาดราวเม็ดเลือดแดง`,
+        intuitiveEn: `${mmVal} mm · Red blood cell size`,
+        intuitiveZh: `${mmVal} 毫米 · 约红细胞大小`,
+      };
+    }
+    return {
+      intuitiveTh: `${mmVal} มม. · ขนาดราวแบคทีเรียใต้กล้องจุลทรรศน์`,
+      intuitiveEn: `${mmVal} mm · Microscopic bacteria scale`,
+      intuitiveZh: `${mmVal} 毫米 · 约显微镜下细菌大小`,
+    };
+  }
+
+  if (unit === 'nm') {
+    const umVal = Number((meters * 1e6).toFixed(4)).toString();
+    if (meters >= 50e-9) {
+      return {
+        intuitiveTh: `${umVal} µm · ขนาดราวอนุภาคไวรัส`,
+        intuitiveEn: `${umVal} µm · Virus particle scale`,
+        intuitiveZh: `${umVal} 微米 · 约病毒颗粒大小`,
+      };
+    }
+    if (meters >= 2e-9) {
+      return {
+        intuitiveTh: `${umVal} µm · กว้างราวสายเกลียว DNA`,
+        intuitiveEn: `${umVal} µm · DNA double-helix width`,
+        intuitiveZh: `${umVal} 微米 · 约 DNA 双螺旋宽度`,
+      };
+    }
+    return {
+      intuitiveTh: 'ระดับนาโนตอนปลาย · ขนาดราวอะตอมและโมเลกุลเดี่ยว',
+      intuitiveEn: 'Sub-nanometer · Single atom & molecule scale',
+      intuitiveZh: '亚纳米临界 · 约单个原子与分子大小',
+    };
+  }
+
+  if (unit === 'pm') {
+    const nmVal = Number((meters * 1e9).toFixed(4)).toString();
+    return {
+      intuitiveTh: `${nmVal} nm · เล็กกว่าอะตอม ~3–10 เท่า`,
+      intuitiveEn: `${nmVal} nm · ~3–10× smaller than an atom`,
+      intuitiveZh: `${nmVal} 纳米 · 比原子小约 3–10 倍`,
+    };
+  }
+
+  if (unit === 'fm') {
+    return {
+      intuitiveTh: 'เล็กกว่าอะตอม ~100,000 เท่า · ระดับนิวเคลียสและโปรตอน',
+      intuitiveEn: '~100,000× smaller than an atom · Proton & nucleus scale',
+      intuitiveZh: '比原子小约 10 万倍 · 原子核与质子尺度',
+    };
+  }
+
+  return {
+    intuitiveTh: 'ระดับควอนตัมลึกสุด · ขอบเขตของควาร์กและเลปตอน',
+    intuitiveEn: 'Deep quantum limit · Quark & lepton scale',
+    intuitiveZh: '极深量子极限 · 夸克与轻子尺度',
+  };
 }
 
 /**
@@ -301,6 +512,7 @@ export function formatQuantumScale(shrinkOrders: number): FormattedMetricScale {
   }
 
   const valueText = formatNumberClean(value);
+  const intuitive = buildIntuitiveScaleTexts(meters, unit);
   return {
     fullText: `${valueText} ${unitFull} (${unit})`,
     fullTextZh: `${valueText} ${unitFullZh} (${unit})`,
@@ -312,6 +524,7 @@ export function formatQuantumScale(shrinkOrders: number): FormattedMetricScale {
     comparisonEn,
     comparisonTh,
     comparisonZh,
+    ...intuitive,
   };
 }
 
