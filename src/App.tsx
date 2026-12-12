@@ -332,6 +332,8 @@ export default function App() {
         const msg =
           language === 'th'
             ? 'ปลดล็อกคลังคำถามครบ 100% ของหมวดนี้แล้ว — รีเซ็ตรอบใหม่'
+            : language === 'zh'
+            ? '本领域题库已 100% 解锁 — 已为您重置开启新一轮循环！'
             : '100% of this category unlocked — resetting for a fresh cycle!';
         setPoolResetNotice({ message: msg, key: Date.now() });
         soundEngine.playStreakActivate(2);
@@ -398,7 +400,7 @@ export default function App() {
     setGameState('EVENT_HORIZON_LOADING');
 
     try {
-      const { prompts: liveQuestions } = await generateEventHorizonQuestions();
+      const { prompts: liveQuestions } = await generateEventHorizonQuestions(language);
 
       // Lock 12h cooldown in BOTH localStorage and Firestore immediately upon successful synthesis
       const nowMs = Date.now();
@@ -459,6 +461,8 @@ export default function App() {
       setEhGenerationError(
         language === 'th'
           ? 'ไม่สามารถสังเคราะห์คำถามสดจาก Gemini AI ได้ในขณะนี้ (โควตายังไม่ถูกหัก กรุณาลองใหม่)'
+          : language === 'zh'
+          ? '暂时无法通过 Gemini AI 生成实时异象题目（本次未消耗冷却次数，请重试）。'
           : 'Could not synthesize live Gemini questions right now (cooldown was not consumed).'
       );
     }
@@ -480,7 +484,8 @@ export default function App() {
       autoCorrectedFrom?: string,
       aiReasonEn?: string,
       aiReasonTh?: string,
-      answerElapsedSec?: number
+      answerElapsedSec?: number,
+      aiReasonZh?: string
     ) => {
       if (roundLockedRef.current) return;
       roundLockedRef.current = true;
@@ -563,18 +568,24 @@ export default function App() {
         answerElapsedSec,
         aiReasonEn,
         aiReasonTh,
+        aiReasonZh,
       };
 
       setQuantumStreak(nextStreak);
       setResults((prev) => [...prev, roundResult]);
       setLatestReportContext({
-        promptText: currentPrompt.prompt,
+        promptText:
+          language === 'zh'
+            ? currentPrompt.promptZh || currentPrompt.prompt
+            : currentPrompt.prompt,
         userInput: userInput || undefined,
         matchedLabel: matchedAnswer?.label,
         aiReason:
           language === 'th'
-            ? aiReasonTh || aiReasonEn
-            : aiReasonEn || aiReasonTh,
+            ? aiReasonTh || aiReasonEn || aiReasonZh
+            : language === 'zh'
+            ? aiReasonZh || aiReasonEn || aiReasonTh
+            : aiReasonEn || aiReasonTh || aiReasonZh,
         mode,
         tier,
       });
@@ -626,6 +637,7 @@ export default function App() {
       ehLiveRp,
       effectiveEhLastPlayedAtMs,
       effectiveEhRuns,
+      language,
     ]
   );
 
@@ -700,7 +712,8 @@ export default function App() {
         undefined,
         mode === 'event_horizon' ? 'Time expired (15.0s limit).' : undefined,
         mode === 'event_horizon' ? 'หมดเวลา 15 วินาที' : undefined,
-        EVENT_HORIZON_TIME_LIMIT_SEC
+        EVENT_HORIZON_TIME_LIMIT_SEC,
+        mode === 'event_horizon' ? '已超时（15.0 秒限制）。' : undefined
       );
     }
   }, [gameState, mode, timerSetting, timeLeft, finishRound]);
@@ -765,7 +778,7 @@ export default function App() {
     setIsVerifyingAnswer(true);
 
     try {
-      const outcome = await verifyAnswerTwoLevels(currentPrompt, guess, mode);
+      const outcome = await verifyAnswerTwoLevels(currentPrompt, guess, mode, language);
 
       // Verify the round is still active and prompt hasn't changed during evaluation
       if (
@@ -784,7 +797,8 @@ export default function App() {
           outcome.autoCorrected ? guess : undefined,
           outcome.reasonEn,
           outcome.reasonTh,
-          capturedElapsedSec
+          capturedElapsedSec,
+          outcome.reasonZh
         );
       } else if (mode === 'event_horizon') {
         // In Event Horizon, wrong answer immediately costs 1 life & deducts RP with AI explanation
@@ -797,7 +811,8 @@ export default function App() {
           undefined,
           outcome.reasonEn,
           outcome.reasonTh,
-          capturedElapsedSec
+          capturedElapsedSec,
+          outcome.reasonZh
         );
       } else {
         soundEngine.playReject();
@@ -818,7 +833,8 @@ export default function App() {
           undefined,
           'Verification error.',
           'ไม่สามารถตรวจคำตอบได้',
-          capturedElapsedSec
+          capturedElapsedSec,
+          '答案校验失败。'
         );
       } else {
         soundEngine.playReject();
@@ -840,7 +856,8 @@ export default function App() {
       undefined,
       mode === 'event_horizon' ? 'Skipped / Passed by player.' : undefined,
       mode === 'event_horizon' ? 'ผู้เล่นกดยอมแพ้ข้อนี้' : undefined,
-      Number((ehElapsedMsRef.current / 1000).toFixed(2))
+      Number((ehElapsedMsRef.current / 1000).toFixed(2)),
+      mode === 'event_horizon' ? '玩家跳过了本题。' : undefined
     );
   };
 
@@ -1084,6 +1101,8 @@ export default function App() {
         const msg =
           language === 'th'
             ? 'ปลดล็อกคลังคำถามครบ 100% ของหมวดนี้แล้ว — รีเซ็ตรอบใหม่'
+            : language === 'zh'
+            ? '本领域题库已 100% 解锁 — 已为您重置开启新一轮循环！'
             : '100% of this category unlocked — resetting for a fresh cycle!';
         setPoolResetNotice({ message: msg, key: Date.now() });
         soundEngine.playStreakActivate(2);
@@ -1212,7 +1231,9 @@ export default function App() {
           ehRankStep={effectiveEhRankStep}
           ehRp={effectiveEhRp}
           ehLastPlayedAtMs={effectiveEhLastPlayedAtMs}
-          onToggleLanguage={() => setLanguage((l) => (l === 'th' ? 'en' : 'th'))}
+          onToggleLanguage={() =>
+            setLanguage((l) => (l === 'th' ? 'en' : l === 'en' ? 'zh' : 'th'))
+          }
           onToggleMute={() => setMuted((m) => !m)}
           onChangeMode={(nextMode) => {
             if (nextMode !== 'event_horizon') {
@@ -1248,14 +1269,18 @@ export default function App() {
 
               <div className="space-y-1.5">
                 <div className="font-pixel text-xs tracking-[0.22em] text-purple-300">
-                  SPECIAL RANKED · 15s · LIVE AI
+                  {language === 'zh' ? '特别排位 · 15秒 · 实时 AI' : 'SPECIAL RANKED · 15s · LIVE AI'}
                 </div>
                 <h2 className="font-pixel text-base sm:text-lg font-bold tracking-wider text-[#FACC15]">
-                  SYNTHESIZING EVENT HORIZON ANOMALIES...
+                  {language === 'zh'
+                    ? '正在同步事件视界异象...'
+                    : 'SYNTHESIZING EVENT HORIZON ANOMALIES...'}
                 </h2>
                 <p className="text-xs sm:text-sm text-slate-300 font-sans">
                   {language === 'th'
                     ? 'กำลังสร้างชุดคำถามสดใหม่ 20 ข้อไม่ซ้ำจากทุกสเกลด้วย Gemini AI...'
+                    : language === 'zh'
+                    ? '正在调用 Gemini AI 跨全部物理尺度生成 20 道不重复实时题目...'
                     : 'Generating 20 zero-overlap live questions across all physical scales...'}
                 </p>
               </div>
@@ -1269,7 +1294,7 @@ export default function App() {
                       onClick={() => void startEventHorizonRun()}
                       className="px-4 py-2 bg-[#FACC15] hover:bg-amber-300 text-slate-950 font-pixel text-xs font-bold cursor-pointer"
                     >
-                      {language === 'th' ? 'ลองสังเคราะห์ใหม่' : 'RETRY'}
+                      {language === 'th' ? 'ลองสังเคราะห์ใหม่' : language === 'zh' ? '重新生成' : 'RETRY'}
                     </button>
                     <button
                       type="button"
@@ -1280,7 +1305,7 @@ export default function App() {
                       }}
                       className="px-4 py-2 bg-slate-900 hover:bg-slate-800 border border-slate-600 text-slate-200 font-pixel text-xs cursor-pointer"
                     >
-                      {language === 'th' ? 'กลับหน้าหลัก' : 'BACK TO MENU'}
+                      {language === 'th' ? 'กลับหน้าหลัก' : language === 'zh' ? '返回主菜单' : 'BACK TO MENU'}
                     </button>
                   </div>
                 </div>
@@ -1511,7 +1536,11 @@ export default function App() {
             </div>
             <div className="min-w-0 flex-1">
               <div className="font-pixel text-[10px] text-amber-300 tracking-wider">
-                {language === 'th' ? '★ คลังคำถามปลดล็อกครบ 100%' : '★ 100% CATEGORY POOL UNLOCKED'}
+                {language === 'th'
+                  ? '★ คลังคำถามปลดล็อกครบ 100%'
+                  : language === 'zh'
+                  ? '★ 本领域题库已 100% 解锁'
+                  : '★ 100% CATEGORY POOL UNLOCKED'}
               </div>
               <div className="font-pixel text-xs text-white leading-snug font-bold mt-0.5">
                 {poolResetNotice.message}

@@ -242,6 +242,7 @@ export const ScaleDiveOverlay: React.FC<ScaleDiveOverlayProps> = ({
   const [rainbowTick, setRainbowTick] = useState(0);
   const didCompleteRef = useRef(false);
   const th = language === 'th';
+  const zh = language === 'zh';
   const isRecoil = direction === 'recoil_up';
   const theme = getAnswerVisualTheme(result.tier, isRecoil);
   const meta = TIER_META[result.tier];
@@ -405,9 +406,13 @@ export const ScaleDiveOverlay: React.FC<ScaleDiveOverlayProps> = ({
           {isRecoil
             ? th
               ? '▲ สัญญาณขัดข้อง · ดีดกลับขึ้น 1 ขั้น ▲'
+              : zh
+              ? '▲ 量子信号紊乱 · 回弹退回 1 阶 ▲'
               : '▲ QUANTUM RECOIL · -1 STEP UP ▲'
             : th
             ? `▼ พุ่งดิ่งย่อส่วน · ${meta.labelTh} ▼`
+            : zh
+            ? `▼ 尺度潜跃 · ${meta.labelZh} ▼`
             : `▼ SCALE DIVE · ${meta.labelEn.toUpperCase()} ▼`}
         </div>
 
@@ -445,6 +450,8 @@ export const ScaleDiveOverlay: React.FC<ScaleDiveOverlayProps> = ({
             {isRecoil
               ? th
                 ? 'ความลึกถอยกลับ 1 ขั้น (Quantum Foam)'
+                : zh
+                ? '观测深度回退 1 阶 (量子泡沫)'
                 : 'DEPTH KNOCKED BACK 1 STEP'
               : formatOrdersDelta(result.ordersShrunk, language)}
           </div>
@@ -453,7 +460,7 @@ export const ScaleDiveOverlay: React.FC<ScaleDiveOverlayProps> = ({
               className="font-pixel text-[10px] pt-1 border-t border-slate-800"
               style={{ color: theme.light }}
             >
-              {th ? endBand.labelTh : endBand.labelEn}
+              {th ? endBand.labelTh : zh ? endBand.labelZh : endBand.labelEn}
             </div>
           )}
         </div>

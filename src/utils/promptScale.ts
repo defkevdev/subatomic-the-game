@@ -15,9 +15,11 @@ export interface ScaleTagMeta {
   depth: number;
   labelEn: string;
   labelTh: string;
+  labelZh: string;
   unit: string;
   comparisonEn: string;
   comparisonTh: string;
+  comparisonZh: string;
   color: string;
   bgClass: string;
   borderClass: string;
@@ -30,9 +32,11 @@ export const SCALE_TAG_META: Record<MetricScaleTag, ScaleTagMeta> = {
     depth: 0,
     labelEn: 'Kilometer (km)',
     labelTh: 'ระดับกิโลเมตร (km)',
+    labelZh: '千米级 (km)',
     unit: 'km',
     comparisonEn: 'Planetary, geographical & continental scale (≥ 1,000 m)',
     comparisonTh: 'ขนาดระดับภูมิศาสตร์ ทวีป และเมือง (≥ 1,000 m)',
+    comparisonZh: '行星、地理与大陆尺度 (≥ 1,000 m)',
     color: '#38BDF8',
     bgClass: 'bg-sky-950/80',
     borderClass: 'border-sky-500/60',
@@ -43,9 +47,11 @@ export const SCALE_TAG_META: Record<MetricScaleTag, ScaleTagMeta> = {
     depth: 1,
     labelEn: 'Meter (m)',
     labelTh: 'ระดับเมตร (m)',
+    labelZh: '米级 (m)',
     unit: 'm',
     comparisonEn: 'Human, architectural & organism scale (1 – 100 m)',
     comparisonTh: 'ขนาดระดับร่างกายมนุษย์ สถาปัตยกรรม และสัตว์ใหญ่ (1 – 100 m)',
+    comparisonZh: '人类、建筑与大型生物尺度 (1 – 100 m)',
     color: '#2DD4BF',
     bgClass: 'bg-teal-950/80',
     borderClass: 'border-teal-500/60',
@@ -56,9 +62,11 @@ export const SCALE_TAG_META: Record<MetricScaleTag, ScaleTagMeta> = {
     depth: 2,
     labelEn: 'Centimeter (cm)',
     labelTh: 'ระดับเซนติเมตร (cm)',
+    labelZh: '厘米级 (cm)',
     unit: 'cm',
     comparisonEn: 'Handheld objects, cards, food & anatomy (1 – 10 cm)',
     comparisonTh: 'ขนาดระดับวัตถุมือถือ ไพ่ อาหาร และอวัยวะ (1 – 10 cm)',
+    comparisonZh: '手持物品、卡牌、美食与器官尺度 (1 – 10 cm)',
     color: '#34D399',
     bgClass: 'bg-emerald-950/80',
     borderClass: 'border-emerald-500/60',
@@ -69,9 +77,11 @@ export const SCALE_TAG_META: Record<MetricScaleTag, ScaleTagMeta> = {
     depth: 3,
     labelEn: 'Millimeter (mm)',
     labelTh: 'ระดับมิลลิเมตร (mm)',
+    labelZh: '毫米级 (mm)',
     unit: 'mm',
     comparisonEn: 'Insects, seeds, grains of sand & fine details (1 – 9 mm)',
     comparisonTh: 'ขนาดระดับแมลง เมล็ดทราย เมล็ดพืช และปลายเข็ม (1 – 9 mm)',
+    comparisonZh: '昆虫、沙粒、种子与微细构造 (1 – 9 mm)',
     color: '#818CF8',
     bgClass: 'bg-indigo-950/80',
     borderClass: 'border-indigo-500/60',
@@ -82,9 +92,11 @@ export const SCALE_TAG_META: Record<MetricScaleTag, ScaleTagMeta> = {
     depth: 4,
     labelEn: 'Micrometer (µm)',
     labelTh: 'ระดับไมโครเมตร (µm)',
+    labelZh: '微米级 (µm)',
     unit: 'µm',
     comparisonEn: 'Cells, bacteria, human hair & microscopic structures (1 – 999 µm)',
     comparisonTh: 'ขนาดระดับเซลล์ แบคทีเรีย เม็ดเลือดแดง และเส้นผม (1 – 999 µm)',
+    comparisonZh: '细胞、细菌、发丝与微观结构 (1 – 999 µm)',
     color: '#F472B6',
     bgClass: 'bg-pink-950/80',
     borderClass: 'border-pink-500/60',
@@ -95,9 +107,11 @@ export const SCALE_TAG_META: Record<MetricScaleTag, ScaleTagMeta> = {
     depth: 5,
     labelEn: 'Nanometer (nm)',
     labelTh: 'ระดับนาโนเมตร (nm)',
+    labelZh: '纳米级 (nm)',
     unit: 'nm',
     comparisonEn: 'Viruses, DNA, chemical molecules & element lattices (0.1 – 999 nm)',
     comparisonTh: 'ขนาดระดับไวรัส เกลียว DNA โมเลกุลสาร และธาตุเคมี (0.1 – 999 nm)',
+    comparisonZh: '病毒、DNA 双螺旋、分子与元素晶格 (0.1 – 999 nm)',
     color: '#C084FC',
     bgClass: 'bg-purple-950/80',
     borderClass: 'border-purple-500/60',
@@ -108,9 +122,11 @@ export const SCALE_TAG_META: Record<MetricScaleTag, ScaleTagMeta> = {
     depth: 6,
     labelEn: 'Subatomic / Quantum',
     labelTh: 'ระดับอนุภาคย่อยควอนตัม',
+    labelZh: '亚原子 / 量子级',
     unit: 'subatomic',
     comparisonEn: 'Quarks, leptons, quantum foam & Planck singularity (< 0.1 nm)',
     comparisonTh: 'ขนาดระดับควาร์ก เลปตอน โฟตอน โฟมควอนตัม และระยะพลังค์ (< 0.1 nm)',
+    comparisonZh: '夸克、轻子、量子泡沫与普朗克奇点 (< 0.1 nm)',
     color: '#FACC15',
     bgClass: 'bg-yellow-950/80',
     borderClass: 'border-yellow-500/70',

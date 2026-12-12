@@ -120,7 +120,12 @@ interface TierBadgeProps {
 
 export const TierBadge: React.FC<TierBadgeProps> = ({ tier, language, showPoints = true }) => {
   const meta = TIER_META[tier];
-  const label = language === 'th' ? `${meta.labelEn} (${meta.labelTh})` : meta.labelEn;
+  const label =
+    language === 'th'
+      ? `${meta.labelEn} (${meta.labelTh})`
+      : language === 'zh'
+      ? `${meta.labelEn} (${meta.labelZh})`
+      : meta.labelEn;
 
   return (
     <span

@@ -69,6 +69,7 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
   onClose,
 }) => {
   const th = language === 'th';
+  const zh = language === 'zh';
   const [activeTab, setActiveTab] = useState<ProfileMainTab>('overview');
 
   // Dedicated Avatar & Frame Customizer Dialog State
@@ -155,10 +156,16 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
         setCustomizerOpen(false);
       }
       soundEngine.playTierSound('rare');
-      setSaveMessage(th ? 'บันทึกการเปลี่ยนแปลงแล้ว ✓' : 'Changes saved ✓');
+      setSaveMessage(th ? 'บันทึกการเปลี่ยนแปลงแล้ว ✓' : zh ? '更改已保存 ✓' : 'Changes saved ✓');
       window.setTimeout(() => setSaveMessage(null), 2600);
     } catch {
-      setSaveMessage(th ? 'บันทึกไม่สำเร็จ กรุณาลองใหม่' : 'Save failed, please retry.');
+      setSaveMessage(
+        th
+          ? 'บันทึกไม่สำเร็จ กรุณาลองใหม่'
+          : zh
+          ? '保存失败，请重试。'
+          : 'Save failed, please retry.'
+      );
     } finally {
       setSaving(false);
     }
@@ -214,10 +221,14 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
             <UserCheck className="w-5 h-5 text-[#38BDF8] shrink-0" />
             <div className="min-w-0">
               <div className="font-pixel text-sm sm:text-base font-bold text-white truncate">
-                {th ? 'บัตรประจำตัวนักวิจัยควอนตัม' : 'QUANTUM RESEARCHER ID CARD'}
+                {th
+                  ? 'บัตรประจำตัวนักวิจัยควอนตัม'
+                  : zh
+                  ? '量子研究员档案卡'
+                  : 'QUANTUM RESEARCHER ID CARD'}
               </div>
               <div className="font-mono-num text-[11px] text-[#38BDF8] tracking-wider">
-                RESEARCHER ID: {researcherCode} · CLOUD SYNC ACTIVE
+                {zh ? `研究员编号: ${researcherCode} · 云端同步已开启` : `RESEARCHER ID: ${researcherCode} · CLOUD SYNC ACTIVE`}
               </div>
             </div>
           </div>
@@ -229,7 +240,7 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
               className="inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-[#0B172B] hover:bg-[#132242] border border-[#FACC15]/60 hover:border-[#FACC15] text-xs font-pixel text-amber-200 transition-colors cursor-pointer"
             >
               <Trophy className="w-3.5 h-3.5 text-[#FACC15]" />
-              <span className="hidden sm:inline">{th ? 'อันดับโลก' : 'Top 50'}</span>
+              <span className="hidden sm:inline">{th ? 'อันดับโลก' : zh ? '排行榜' : 'Top 50'}</span>
             </button>
             <button
               type="button"
@@ -237,7 +248,9 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
               className="inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-[#0B172B] hover:bg-[#132242] border border-[#38BDF8]/60 hover:border-[#38BDF8] text-xs font-pixel text-cyan-200 transition-colors cursor-pointer"
             >
               <BookOpen className="w-3.5 h-3.5 text-[#38BDF8]" />
-              <span className="hidden sm:inline">{th ? 'สถิติ & ประวัติ' : 'Stats & History'}</span>
+              <span className="hidden sm:inline">
+                {th ? 'สถิติ & ประวัติ' : zh ? '统计与记录' : 'Stats & History'}
+              </span>
             </button>
             <button
               type="button"
@@ -245,12 +258,12 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
               className="inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-[#0B172B] hover:bg-rose-950/60 border border-slate-700 hover:border-rose-400/60 text-xs text-slate-300 hover:text-rose-200 transition-colors cursor-pointer"
             >
               <LogOut className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">{th ? 'ออกจากระบบ' : 'Sign Out'}</span>
+              <span className="hidden sm:inline">{th ? 'ออกจากระบบ' : zh ? '退出登录' : 'Sign Out'}</span>
             </button>
             <button
               type="button"
               onClick={onClose}
-              aria-label="Close"
+              aria-label={zh ? '关闭' : 'Close'}
               className="p-1.5 text-slate-400 hover:text-white transition-colors cursor-pointer"
             >
               <X className="w-5 h-5" />
@@ -272,7 +285,13 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
               className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#0A1A34] hover:bg-[#13294D] border border-[#38BDF8]/80 text-[11px] font-semibold text-cyan-200 hover:text-white transition-colors whitespace-nowrap cursor-pointer shadow-[0_0_12px_rgba(56,189,248,0.2)]"
             >
               <Palette className="w-3.5 h-3.5 text-[#38BDF8] shrink-0" />
-              <span>{th ? 'ปรับแต่ง Avatar / กรอบรูป' : 'Customize Avatar / Frame'}</span>
+              <span>
+                {th
+                  ? 'ปรับแต่ง Avatar / กรอบรูป'
+                  : zh
+                  ? '自定义头像 / 相框'
+                  : 'Customize Avatar / Frame'}
+              </span>
             </button>
           </div>
 
@@ -332,7 +351,11 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
                 className="text-xs sm:text-sm font-semibold"
                 style={{ color: titleMeta.accentColor }}
               >
-                {th ? `${titleMeta.titleTh} · ${titleMeta.titleEn}` : titleMeta.titleEn}
+                {th
+                  ? `${titleMeta.titleTh} · ${titleMeta.titleEn}`
+                  : zh
+                  ? `${titleMeta.titleZh} · ${titleMeta.titleEn}`
+                  : titleMeta.titleEn}
               </div>
               <div className="flex flex-wrap items-center justify-center sm:justify-start gap-1">
                 {RESEARCHER_TITLES.map((t) => {
@@ -343,7 +366,7 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
                       key={t.id}
                       type="button"
                       disabled={!unlocked || saving}
-                      title={th ? t.unlockHintTh : t.unlockHintEn}
+                      title={th ? t.unlockHintTh : zh ? t.unlockHintZh : t.unlockHintEn}
                       onClick={() => void persistCustomization({ equippedTitle: t.id })}
                       className={`px-2 py-0.5 border text-[10px] font-medium transition-colors ${
                         active
@@ -354,7 +377,7 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
                       }`}
                     >
                       {unlocked ? '' : '🔒 '}
-                      {th ? t.titleTh : t.titleEn}
+                      {th ? t.titleTh : zh ? t.titleZh : t.titleEn}
                     </button>
                   );
                 })}
@@ -395,7 +418,7 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
                   : 'text-slate-400 hover:text-slate-200 border border-transparent'
               }`}
             >
-              {th ? 'สถิติ & ความถนัด' : 'Stats & Mastery'}
+              {th ? 'สถิติ & ความถนัด' : zh ? '统计与专精领域' : 'Stats & Mastery'}
             </button>
             <button
               type="button"
@@ -406,7 +429,11 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
                   : 'text-slate-400 hover:text-slate-200 border border-transparent'
               }`}
             >
-              {th ? 'EVENT HORIZON (จัดอันดับ)' : 'Event Horizon Ranked'}
+              {th
+                ? 'EVENT HORIZON (จัดอันดับ)'
+                : zh
+                ? '事件视界排位战绩'
+                : 'Event Horizon Ranked'}
             </button>
             <button
               type="button"
@@ -419,6 +446,8 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
             >
               {th
                 ? `ถ้วยรางวัล (${profile.unlockedRanks.length}/7) & คลังลึก`
+                : zh
+                ? `奖杯陈列 (${profile.unlockedRanks.length}/7) 与稀有档案`
                 : `Vault (${profile.unlockedRanks.length}/7)`}
             </button>
           </div>
@@ -436,7 +465,7 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                 <div className="bg-[#0B172B]/90 border border-slate-800 px-3 py-2.5">
                   <div className="text-[11px] text-slate-400">
-                    {th ? 'สเกลเล็กที่สุด' : 'Smallest Scale'}
+                    {th ? 'สเกลเล็กที่สุด' : zh ? '触及最小尺度' : 'Smallest Scale'}
                   </div>
                   <div className="font-mono-num text-base font-bold text-[#38BDF8] mt-0.5">
                     {bestExponent > 0 ? bestScaleFmt.shortText : '1 km'}
@@ -444,7 +473,7 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
                 </div>
                 <div className="bg-[#0B172B]/90 border border-slate-800 px-3 py-2.5">
                   <div className="text-[11px] text-slate-400">
-                    {th ? 'ระดับ Planck สะสม' : 'Planck Hits'}
+                    {th ? 'ระดับ Planck สะสม' : zh ? '普朗克命中' : 'Planck Hits'}
                   </div>
                   <div className="font-mono-num text-base font-bold text-[#FACC15] mt-0.5">
                     {profile.stats.totalPlanckHits}
@@ -452,7 +481,7 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
                 </div>
                 <div className="bg-[#0B172B]/90 border border-slate-800 px-3 py-2.5">
                   <div className="text-[11px] text-slate-400">
-                    {th ? 'จำนวนรอบที่ทดลอง' : 'Total Runs'}
+                    {th ? 'จำนวนรอบที่ทดลอง' : zh ? '实验总场次' : 'Total Runs'}
                   </div>
                   <div className="font-mono-num text-base font-bold text-[#F472B6] mt-0.5">
                     {profile.stats.totalRuns}
@@ -460,7 +489,7 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
                 </div>
                 <div className="bg-[#0B172B]/90 border border-slate-800 px-3 py-2.5">
                   <div className="text-[11px] text-slate-400">
-                    {th ? 'โจทย์ที่ค้นพบ' : 'Explored'}
+                    {th ? 'โจทย์ที่ค้นพบ' : zh ? '已探索题目' : 'Explored'}
                   </div>
                   <div className="font-mono-num text-base font-bold text-emerald-400 mt-0.5">
                     {profile.seenPromptIds.length}/{ALL_PROMPTS.length}
@@ -471,7 +500,7 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
               {/* Category Mastery Bars */}
               <div className="space-y-2">
                 <div className="text-xs font-semibold text-slate-300">
-                  {th ? 'ความถนัดแยกตามหมวดหมู่' : 'Category Mastery'}
+                  {th ? 'ความถนัดแยกตามหมวดหมู่' : zh ? '各分类专精程度' : 'Category Mastery'}
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   {masteryEntries.map(({ cat, runs, totalPoints }) => {
@@ -486,13 +515,15 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
                       >
                         <div className="flex items-center justify-between text-xs">
                           <span className="text-slate-200 font-medium truncate">
-                            {th ? cat.labelTh : cat.labelEn}
+                            {th ? cat.labelTh : zh ? cat.labelZh : cat.labelEn}
                           </span>
                           <span className="font-mono-num text-[11px] text-slate-400 shrink-0">
                             {runs > 0
                               ? `${totalPoints.toLocaleString()} pts (${runs})`
                               : th
                               ? 'ยังไม่เคยเล่น'
+                              : zh
+                              ? '尚未涉足'
                               : '0 pts'}
                           </span>
                         </div>
@@ -517,16 +548,20 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
                     <Sparkles className="w-5 h-5 text-[#FACC15]" />
                     <div>
                       <div className="font-pixel text-xs tracking-widest text-amber-300">
-                        EVENT HORIZON RANKED
+                        {zh ? '事件视界 · EVENT HORIZON 排位' : 'EVENT HORIZON RANKED'}
                       </div>
                       <div className="text-xs text-slate-300">
-                        {th ? 'โหมดจัดอันดับพิเศษ 15 วินาที สังเคราะห์ด้วย AI' : 'Special Ranked Mode · 15s Limit'}
+                        {th
+                          ? 'โหมดจัดอันดับพิเศษ 15 วินาที สังเคราะห์ด้วย AI'
+                          : zh
+                          ? '特殊排位模式 · 15 秒极速判定 · AI 实时出题'
+                          : 'Special Ranked Mode · 15s Limit'}
                       </div>
                     </div>
                   </div>
                   <div className="text-right">
                     <div className="text-[11px] text-purple-300 font-pixel">
-                      {th ? 'ยศสูงสุดตลอดกาล' : 'PEAK RANK'}
+                      {th ? 'ยศสูงสุดตลอดกาล' : zh ? '历史最高段位' : 'PEAK RANK'}
                     </div>
                     <div className="font-pixel text-xs sm:text-sm font-bold text-[#FACC15]">
                       {peakEhSnap.displayLabel}
@@ -562,7 +597,7 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                 <div className="bg-[#0A0412]/90 border border-purple-500/40 px-3 py-2.5">
                   <div className="text-[11px] text-purple-300">
-                    {th ? 'รอบที่เล่น' : 'Matches Played'}
+                    {th ? 'รอบที่เล่น' : zh ? '排位场次' : 'Matches Played'}
                   </div>
                   <div className="font-mono-num text-base font-bold text-[#FACC15] mt-0.5">
                     {ehRunsCount}
@@ -570,7 +605,7 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
                 </div>
                 <div className="bg-[#0A0412]/90 border border-purple-500/40 px-3 py-2.5">
                   <div className="text-[11px] text-purple-300">
-                    {th ? 'ผลงานดีที่สุด' : 'Best Run'}
+                    {th ? 'ผลงานดีที่สุด' : zh ? '最佳战绩' : 'Best Run'}
                   </div>
                   <div className="font-mono-num text-base font-bold text-[#38BDF8] mt-0.5">
                     {ehBestCorrect} / 20 Qs
@@ -578,7 +613,7 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
                 </div>
                 <div className="bg-[#0A0412]/90 border border-purple-500/40 px-3 py-2.5">
                   <div className="text-[11px] text-purple-300">
-                    {th ? 'ความเร็วเฉลี่ย' : 'Avg. Speed'}
+                    {th ? 'ความเร็วเฉลี่ย' : zh ? '平均作答耗时' : 'Avg. Speed'}
                   </div>
                   <div className="font-mono-num text-base font-bold text-[#C084FC] mt-0.5">
                     {ehAvgSpeed}s
@@ -586,7 +621,7 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
                 </div>
                 <div className="bg-[#0A0412]/90 border border-purple-500/40 px-3 py-2.5">
                   <div className="text-[11px] text-purple-300">
-                    {th ? 'ความแม่นยำ' : 'Accuracy'}
+                    {th ? 'ความแม่นยำ' : zh ? '准确率' : 'Accuracy'}
                   </div>
                   <div className="font-mono-num text-base font-bold text-emerald-400 mt-0.5">
                     {ehAccuracy}%
@@ -597,12 +632,18 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
               {/* Recent Event Horizon Match History */}
               <div className="space-y-2">
                 <div className="text-xs font-semibold text-purple-200">
-                  {th ? 'ประวัติการเล่น EVENT HORIZON ล่าสุด' : 'Recent Event Horizon Match History'}
+                  {th
+                    ? 'ประวัติการเล่น EVENT HORIZON ล่าสุด'
+                    : zh
+                    ? '近期事件视界排位战绩'
+                    : 'Recent Event Horizon Match History'}
                 </div>
                 {ehRunsHistory.length === 0 ? (
                   <div className="text-xs text-slate-400 py-6 text-center border border-purple-500/30 bg-[#0A0412]/50">
                     {th
                       ? 'ยังไม่มีประวัติการเล่นโหมด EVENT HORIZON เล่นเลยตอนนี้เพื่อไต่อันดับ!'
+                      : zh
+                      ? '暂无事件视界排位记录，立即开启挑战冲刺段位！'
                       : 'No Event Horizon matches played yet. Start a run to begin your ranked ascent!'}
                   </div>
                 ) : (
@@ -617,10 +658,15 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
                         >
                           <div>
                             <div className="font-medium text-white">
-                              {th ? 'การแข่งขัน EVENT HORIZON' : 'Event Horizon Ranked Run'}
+                              {th
+                                ? 'การแข่งขัน EVENT HORIZON'
+                                : zh
+                                ? '事件视界排位赛'
+                                : 'Event Horizon Ranked Run'}
                             </div>
                             <div className="font-mono-num text-[11px] text-slate-400">
-                              {new Date(run.dateIso).toLocaleString()} · {correct} / {run.promptsCount} {th ? 'ข้อ' : 'correct'}
+                              {new Date(run.dateIso).toLocaleString()} · {correct} / {run.promptsCount}{' '}
+                              {th ? 'ข้อ' : zh ? '题命中' : 'correct'}
                             </div>
                           </div>
                           <div className="text-right">
@@ -647,6 +693,8 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
                   <span>
                     {th
                       ? 'ตู้โชว์ถ้วยรางวัล (Trophy Vault · 7 แรงก์)'
+                      : zh
+                      ? '量子奖杯柜（7 阶量子等级）'
                       : 'Trophy Vault (7 Quantum Ranks)'}
                   </span>
                 </div>
@@ -673,7 +721,17 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
                           {rankInfo.titleEn}
                         </div>
                         <div className="text-[11px] text-slate-400 truncate w-full">
-                          {unlocked ? rankInfo.titleTh : th ? 'ยังไม่ปลดล็อก' : 'Locked'}
+                          {unlocked
+                            ? th
+                              ? rankInfo.titleTh
+                              : zh
+                              ? rankInfo.titleZh
+                              : rankInfo.titleEn
+                            : th
+                            ? 'ยังไม่ปลดล็อก'
+                            : zh
+                            ? '未解锁'
+                            : 'Locked'}
                         </div>
                       </div>
                     );
@@ -688,6 +746,8 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
                   <span>
                     {th
                       ? `คลังคำตอบระดับตำนาน (Quark & Planck · ${profile.rarestAnswers.length})`
+                      : zh
+                      ? `稀有观测档案馆（夸克 & 普朗克 · ${profile.rarestAnswers.length}）`
                       : `Rarest Discoveries Archive (${profile.rarestAnswers.length})`}
                   </span>
                 </div>
@@ -695,6 +755,8 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
                   <div className="text-xs text-slate-400 py-5 text-center border border-slate-800 bg-[#0B172B]/40">
                     {th
                       ? 'ตอบคำตอบระดับ Quark-Gluon (85 pts) หรือ Planck Singularity (100 pts) เพื่อสะสมในคลังนี้!'
+                      : zh
+                      ? '命中夸克胶子级 (85 pts) 或普朗克奇点级 (100 pts) 答案即可永久收录至此档案馆！'
                       : 'Answer Quark-Gluon or Planck Singularity picks to record discoveries here!'}
                   </div>
                 ) : (
@@ -749,9 +811,13 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
               {downloadingPng
                 ? th
                   ? 'กำลังสร้างการ์ด PNG...'
+                  : zh
+                  ? '正在生成 PNG 档案卡...'
                   : 'Exporting PNG...'
                 : th
                 ? 'ดาวน์โหลดบัตรนักวิจัย (Download ID PNG)'
+                : zh
+                ? '下载研究员档案卡 (PNG)'
                 : 'Download Researcher ID PNG'}
             </span>
           </button>
@@ -772,11 +838,17 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
                 <Palette className="w-5 h-5 text-[#38BDF8] shrink-0" />
                 <div className="min-w-0">
                   <h4 className="font-pixel text-sm sm:text-base font-bold text-white truncate">
-                    {th ? 'ปรับแต่ง Avatar & กรอบรูป' : 'CUSTOMIZE AVATAR & FRAME'}
+                    {th
+                      ? 'ปรับแต่ง Avatar & กรอบรูป'
+                      : zh
+                      ? '自定义像素头像与边框'
+                      : 'CUSTOMIZE AVATAR & FRAME'}
                   </h4>
                   <p className="text-xs text-slate-400">
                     {th
                       ? 'เลือกตัวละครนักวิจัยและกรอบรูปที่ปลดล็อกแล้ว'
+                      : zh
+                      ? '预览并装备已解锁的研究员像素头像与荣誉边框'
                       : 'Preview and equip unlocked pixel avatars & frames'}
                   </p>
                 </div>
@@ -784,7 +856,7 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
               <button
                 type="button"
                 onClick={() => setCustomizerOpen(false)}
-                aria-label="Close customizer"
+                aria-label={zh ? '关闭自定义窗口' : 'Close customizer'}
                 className="p-1.5 text-slate-400 hover:text-white transition-colors cursor-pointer"
               >
                 <X className="w-5 h-5" />
@@ -807,19 +879,33 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
               </div>
               <div className="flex-1 min-w-0 text-center sm:text-left space-y-1.5">
                 <div className="text-[11px] font-pixel text-[#38BDF8] tracking-wider">
-                  {th ? 'ตัวอย่างแบบเรียลไทม์' : 'LIVE PREVIEW'}
+                  {th ? 'ตัวอย่างแบบเรียลไทม์' : zh ? '实时预览' : 'LIVE PREVIEW'}
                 </div>
                 <div className="text-base font-bold text-white truncate">
                   {activeDraftAvatarMeta.code} ·{' '}
-                  {th ? activeDraftAvatarMeta.nameTh : activeDraftAvatarMeta.nameEn}
+                  {th
+                    ? activeDraftAvatarMeta.nameTh
+                    : zh
+                    ? activeDraftAvatarMeta.nameZh
+                    : activeDraftAvatarMeta.nameEn}
                 </div>
                 <div className="text-xs text-slate-300">
-                  {th ? activeDraftAvatarMeta.descTh : activeDraftAvatarMeta.descEn}
+                  {th
+                    ? activeDraftAvatarMeta.descTh
+                    : zh
+                    ? activeDraftAvatarMeta.descZh
+                    : activeDraftAvatarMeta.descEn}
                 </div>
                 <div className="text-xs font-medium pt-0.5">
-                  <span className="text-slate-400">{th ? 'กรอบที่เลือก: ' : 'Frame: '}</span>
+                  <span className="text-slate-400">
+                    {th ? 'กรอบที่เลือก: ' : zh ? '当前边框: ' : 'Frame: '}
+                  </span>
                   <span style={{ color: activeDraftFrameMeta.accentColor }}>
-                    {th ? activeDraftFrameMeta.nameTh : activeDraftFrameMeta.nameEn}
+                    {th
+                      ? activeDraftFrameMeta.nameTh
+                      : zh
+                      ? activeDraftFrameMeta.nameZh
+                      : activeDraftFrameMeta.nameEn}
                   </span>
                 </div>
               </div>
@@ -837,7 +923,7 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
                 }`}
               >
                 <Users className="w-4 h-4 text-[#38BDF8] shrink-0" />
-                <span>{th ? 'เลือกนักวิจัย' : 'Avatars'}</span>
+                <span>{th ? 'เลือกนักวิจัย' : zh ? '研究员头像' : 'Avatars'}</span>
               </button>
 
               <button
@@ -850,7 +936,7 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
                 }`}
               >
                 <Frame className="w-4 h-4 text-[#C084FC] shrink-0" />
-                <span>{th ? 'เลือกกรอบรูป' : 'Frames'}</span>
+                <span>{th ? 'เลือกกรอบรูป' : zh ? '头像边框' : 'Frames'}</span>
               </button>
             </div>
 
@@ -870,9 +956,13 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
                           unlocked
                             ? th
                               ? av.descTh
+                              : zh
+                              ? av.descZh
                               : av.descEn
                             : th
                             ? av.unlockHintTh
+                            : zh
+                            ? av.unlockHintZh
                             : av.unlockHintEn
                         }
                         onClick={() => setDraftAvatar(av.id)}
@@ -905,9 +995,13 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
                           {unlocked
                             ? th
                               ? av.nameTh
+                              : zh
+                              ? av.nameZh
                               : av.nameEn
                             : th
                             ? av.unlockHintTh
+                            : zh
+                            ? av.unlockHintZh
                             : av.unlockHintEn}
                         </div>
                       </button>
@@ -924,7 +1018,9 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
                         key={fr.id}
                         type="button"
                         disabled={!unlocked}
-                        title={th ? fr.unlockHintTh : fr.unlockHintEn}
+                        title={
+                          th ? fr.unlockHintTh : zh ? fr.unlockHintZh : fr.unlockHintEn
+                        }
                         onClick={() => setDraftFrame(fr.id)}
                         className={`relative flex flex-col items-center p-2.5 border-2 text-center transition-all ${
                           selected
@@ -952,10 +1048,10 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
                           className="text-[11px] font-bold mt-1.5 truncate w-full"
                           style={{ color: unlocked ? fr.accentColor : '#64748B' }}
                         >
-                          {th ? fr.nameTh : fr.nameEn}
+                          {th ? fr.nameTh : zh ? fr.nameZh : fr.nameEn}
                         </div>
                         <div className="text-[10px] text-slate-400 truncate w-full">
-                          {th ? fr.unlockHintTh : fr.unlockHintEn}
+                          {th ? fr.unlockHintTh : zh ? fr.unlockHintZh : fr.unlockHintEn}
                         </div>
                       </button>
                     );
@@ -972,7 +1068,7 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
                 onClick={() => setCustomizerOpen(false)}
                 className="px-4 py-2.5 bg-transparent hover:bg-slate-800/70 border border-slate-700 text-xs font-semibold text-slate-300 transition-colors cursor-pointer"
               >
-                {th ? 'ยกเลิก' : 'Cancel'}
+                {th ? 'ยกเลิก' : zh ? '取消' : 'Cancel'}
               </button>
               <button
                 type="button"
@@ -993,9 +1089,13 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
                   {saving
                     ? th
                       ? 'กำลังบันทึก...'
+                      : zh
+                      ? '保存中...'
                       : 'Saving...'
                     : th
                     ? 'บันทึกการเปลี่ยนแปลง (Save)'
+                    : zh
+                    ? '保存更改'
                     : 'Save Changes'}
                 </span>
               </button>

@@ -1,5 +1,5 @@
 import { ALL_PROMPTS } from '../data/prompts';
-import { TriviaPrompt } from '../types/game';
+import { Language, TriviaPrompt } from '../types/game';
 import {
   appendEventHorizonPromptHistory,
   loadEventHorizonPromptHistory,
@@ -16,7 +16,9 @@ export interface EventHorizonGenerationResponse {
  * Sends Classic/Foam prompt titles + player's Event Horizon history; the server
  * limits the AI Exclusion List prompt to 40 recent/sampled comma-separated items.
  */
-export async function generateEventHorizonQuestions(): Promise<EventHorizonGenerationResponse> {
+export async function generateEventHorizonQuestions(
+  language: Language = 'th'
+): Promise<EventHorizonGenerationResponse> {
   const existingTopics = ALL_PROMPTS.map((p) => p.prompt);
 
   const playerHistory = loadEventHorizonPromptHistory();
@@ -29,6 +31,7 @@ export async function generateEventHorizonQuestions(): Promise<EventHorizonGener
     body: JSON.stringify({
       existingTopics,
       playerHistory,
+      language,
     }),
   });
 

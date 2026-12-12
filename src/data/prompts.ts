@@ -52,8 +52,10 @@ export interface TierMeta {
   ordersShrunk: number;
   labelEn: string;
   labelTh: string;
+  labelZh: string;
   descEn: string;
   descTh: string;
+  descZh: string;
   color: string;
   bgClass: string;
   borderClass: string;
@@ -68,8 +70,10 @@ export const TIER_META: Record<RarityTier, TierMeta> = {
     ordersShrunk: 0,
     labelEn: 'Decoherence',
     labelTh: 'สูญเสียสถานะควอนตัม',
+    labelZh: '量子退相干',
     descEn: 'Wavefunction collapsed with no valid answer locked in time.',
     descTh: 'หมดเวลาหรือไม่มีคำตอบที่ถูกต้อง สถานะควอนตัมพังทลาย',
+    descZh: '超时或未能锁定有效答案，波函数发生坍缩。',
     color: '#64748B',
     bgClass: 'bg-slate-800/80',
     borderClass: 'border-slate-600/60',
@@ -82,8 +86,10 @@ export const TIER_META: Record<RarityTier, TierMeta> = {
     ordersShrunk: 0.2,
     labelEn: 'Macroscopic',
     labelTh: 'ระดับตาเปล่า',
+    labelZh: '宏观显像',
     descEn: 'Visible to the naked eye—almost everyone thought of this!',
     descTh: 'คำตอบระดับมหภาคที่ใครๆ ก็นึกถึงเป็นอันดับแรก',
+    descZh: '肉眼可见的常规答案——几乎所有人都想到了！',
     color: '#38BDF8',
     bgClass: 'bg-sky-950/75',
     borderClass: 'border-sky-400/50',
@@ -96,8 +102,10 @@ export const TIER_META: Record<RarityTier, TierMeta> = {
     ordersShrunk: 0.3,
     labelEn: 'Observer Effect',
     labelTh: 'กับดักผู้สังเกต',
+    labelZh: '观测者陷阱',
     descEn: 'The classic "clever" answer that collapses because too many people observed it too!',
     descTh: 'คำตอบแนวกับดักที่คนชอบคิดว่าลึก แต่ผู้สังเกตคนอื่นก็เลือกเพียบ!',
+    descZh: '看似冷门的“高明”答案，却因太多观测者同选而坍缩！',
     color: '#F59E0B',
     bgClass: 'bg-amber-950/75',
     borderClass: 'border-amber-400/50',
@@ -110,8 +118,10 @@ export const TIER_META: Record<RarityTier, TierMeta> = {
     ordersShrunk: 0.6,
     labelEn: 'Molecular',
     labelTh: 'ระดับโมเลกุล',
+    labelZh: '分子层级',
     descEn: 'Solid pick—smaller than the obvious crowd.',
     descTh: 'คำตอบระดับกลาง หนีจากกลุ่มยอดฮิตมาได้ระดับหนึ่ง',
+    descZh: '稳健之选——成功避开了大众常见答案。',
     color: '#10B981',
     bgClass: 'bg-emerald-950/75',
     borderClass: 'border-emerald-400/50',
@@ -124,8 +134,10 @@ export const TIER_META: Record<RarityTier, TierMeta> = {
     ordersShrunk: 1.2,
     labelEn: 'Subatomic',
     labelTh: 'ระดับอนุภาคย่อย',
+    labelZh: '亚原子级',
     descEn: 'Shrunk over 15x smaller—genuinely uncommon knowledge.',
     descTh: 'หดเล็กลงกว่า 15 เท่า คำตอบที่น้อยคนจะนึกออก',
+    descZh: '尺度缩减超过 15 倍——真正稀有的冷门认知。',
     color: '#A78BFA',
     bgClass: 'bg-violet-950/75',
     borderClass: 'border-violet-400/50',
@@ -138,8 +150,10 @@ export const TIER_META: Record<RarityTier, TierMeta> = {
     ordersShrunk: 1.7,
     labelEn: 'Quark-Gluon',
     labelTh: 'ระดับควาร์ก',
+    labelZh: '夸克胶子级',
     descEn: '50x shrinkage specialist! Almost nobody else surfaced that one.',
     descTh: 'ย่อเล็กลง 50 เท่า! แทบไม่มีใครนึกถึงคำตอบนี้',
+    descZh: '50 倍深度坍缩专家！几乎没有其他人想到此答案。',
     color: '#F472B6',
     bgClass: 'bg-pink-950/75',
     borderClass: 'border-pink-400/55',
@@ -152,8 +166,10 @@ export const TIER_META: Record<RarityTier, TierMeta> = {
     ordersShrunk: 2.0,
     labelEn: 'Planck Singularity',
     labelTh: 'เอกฐานระดับพลังค์',
+    labelZh: '普朗克奇点',
     descEn: 'Maximum shrinkage! You shrank 100x smaller in a single prompt.',
     descTh: 'ย่อส่วนสูงสุด! หดตัวเล็กลงถึง 100 เท่าในข้อเดียว',
+    descZh: '极限坍缩！单题尺度瞬间缩小至 100 倍。',
     color: '#FACC15',
     bgClass: 'bg-yellow-950/75',
     borderClass: 'border-yellow-400/70',
@@ -166,24 +182,25 @@ export interface CategoryMeta {
   id: PromptCategory;
   labelEn: string;
   labelTh: string;
+  labelZh: string;
 }
 
 export const CATEGORIES: CategoryMeta[] = [
-  { id: 'all', labelEn: 'All Scales', labelTh: 'ทุกหมวดหมู่' },
-  { id: 'geography', labelEn: 'Geography', labelTh: 'ภูมิศาสตร์' },
-  { id: 'nature', labelEn: 'Nature', labelTh: 'ธรรมชาติและสัตว์' },
-  { id: 'science', labelEn: 'Science', labelTh: 'วิทยาศาสตร์และอวกาศ' },
-  { id: 'food', labelEn: 'Food & Drink', labelTh: 'อาหารและเครื่องดื่ม' },
-  { id: 'movies', labelEn: 'Movies', labelTh: 'หนัง' },
-  { id: 'music', labelEn: 'Music', labelTh: 'เพลง' },
-  { id: 'games', labelEn: 'Games', labelTh: 'เกม' },
-  { id: 'history', labelEn: 'History & Sport', labelTh: 'ประวัติศาสตร์และกีฬา' },
-  { id: 'anime', labelEn: 'Anime', labelTh: 'อนิเมะ' },
-  { id: 'art', labelEn: 'Art & Design', labelTh: 'ศิลปะ' },
-  { id: 'creators', labelEn: 'YouTuber & Streamer', labelTh: 'YouTuber / Streamer' },
-  { id: 'psychology', labelEn: 'Psychology', labelTh: 'จิตวิทยา' },
-  { id: 'poker', labelEn: 'Poker', labelTh: 'โป๊กเกอร์ (Poker)' },
-  { id: 'gambling', labelEn: 'Gambling & Casino', labelTh: 'การพนันและคาสิโน' },
+  { id: 'all', labelEn: 'All Scales', labelTh: 'ทุกหมวดหมู่', labelZh: '全尺度领域' },
+  { id: 'geography', labelEn: 'Geography', labelTh: 'ภูมิศาสตร์', labelZh: '地理人文' },
+  { id: 'nature', labelEn: 'Nature', labelTh: 'ธรรมชาติและสัตว์', labelZh: '自然生态' },
+  { id: 'science', labelEn: 'Science', labelTh: 'วิทยาศาสตร์และอวกาศ', labelZh: '科学与宇宙' },
+  { id: 'food', labelEn: 'Food & Drink', labelTh: 'อาหารและเครื่องดื่ม', labelZh: '饮食与风味' },
+  { id: 'movies', labelEn: 'Movies', labelTh: 'หนัง', labelZh: '电影银幕' },
+  { id: 'music', labelEn: 'Music', labelTh: 'เพลง', labelZh: '音乐旋律' },
+  { id: 'games', labelEn: 'Games', labelTh: 'เกม', labelZh: '电子游戏' },
+  { id: 'history', labelEn: 'History & Sport', labelTh: 'ประวัติศาสตร์และกีฬา', labelZh: '历史与体育' },
+  { id: 'anime', labelEn: 'Anime', labelTh: 'อนิเมะ', labelZh: '动漫二次元' },
+  { id: 'art', labelEn: 'Art & Design', labelTh: 'ศิลปะ', labelZh: '艺术与设计' },
+  { id: 'creators', labelEn: 'YouTuber & Streamer', labelTh: 'YouTuber / Streamer', labelZh: '视频创作者 / 主播' },
+  { id: 'psychology', labelEn: 'Psychology', labelTh: 'จิตวิทยา', labelZh: '心理学' },
+  { id: 'poker', labelEn: 'Poker', labelTh: 'โป๊กเกอร์ (Poker)', labelZh: '德州扑克' },
+  { id: 'gambling', labelEn: 'Gambling & Casino', labelTh: 'การพนันและคาสิโน', labelZh: '博彩与赌场' },
 ];
 
 export function getOverallQuantumTier(totalPoints: number, promptsPlayed: number): RarityTier {

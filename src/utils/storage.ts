@@ -152,6 +152,9 @@ export function loadPrefs(): UserPrefs {
     if (!raw) return DEFAULT_PREFS;
     const parsed = JSON.parse(raw) as Partial<UserPrefs>;
     const merged = { ...DEFAULT_PREFS, ...parsed };
+    if (merged.language !== 'th' && merged.language !== 'en' && merged.language !== 'zh') {
+      merged.language = 'th';
+    }
     if ((merged.category as string) === 'culture') {
       merged.category = 'all';
     }
@@ -286,4 +289,42 @@ export function appendEventHorizonPromptHistory(promptTexts: string[]): string[]
   return trimmed;
 }
 
+const ZH_PROMPT_CACHE_KEY = 'subatomic_zh_prompt_cache_v1';
+let zhPromptMemCache: Record<string, string> | null = null;
 
+function loadZhPromptCacheMap(): Record<string, string> {
+  if (zhPromptMemCache) return zhPromptMemCache;
+  try {
+    const raw = localStorage.getItem(ZH_PROMPT_CACHE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object') {
+        zhPromptMemCache = parsed as Record<string, string>;
+        return zhPromptMemCache;
+      }
+    }
+  } catch {
+    // ignore
+  }
+  zhPromptMemCache = {};
+  return zhPromptMemCache;
+}
+
+export function getCachedZhPromptTranslation(promptId: string): string | null {
+  const map = loadZhPromptCacheMap();
+  const val = map[promptId];
+  return typeof val === 'string' && val.trim() ? val.trim() : null;
+}
+
+export function saveCachedZhPromptTranslation(promptId: string, promptZh: string): void {
+  const clean = promptZh.trim();
+  if (!clean) return;
+  const map = loadZhPromptCacheMap();
+  map[promptId] = clean;
+  zhPromptMemCache = map;
+  try {
+    localStorage.setItem(ZH_PROMPT_CACHE_KEY, JSON.stringify(map));
+  } catch {
+    // ignore storage quota errors
+  }
+}

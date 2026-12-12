@@ -32,6 +32,7 @@ async function ensureFontsLoaded(): Promise<void> {
     document.fonts.load('700 46px "Silkscreen"'),
     document.fonts.load('400 20px "Silkscreen"'),
     document.fonts.load('700 28px "Noto Sans Thai"'),
+    document.fonts.load('700 28px "Noto Sans SC"'),
     document.fonts.load('600 22px "Plus Jakarta Sans"'),
     document.fonts.load('700 42px "JetBrains Mono"'),
   ]);
@@ -156,16 +157,31 @@ export async function renderQuantumShareCard(
 ): Promise<RenderedShareCard> {
   const { language, mode, category, results, scaleExponent, totalPoints, shareUrl } = params;
   const th = language === 'th';
+  const zh = language === 'zh';
   const rank = getQuantumRank(totalPoints, results.length);
   const formatted = formatQuantumScale(scaleExponent);
   const catMeta = CATEGORIES.find((c) => c.id === category);
   const modeLabel =
     mode === 'event_horizon'
-      ? 'EVENT HORIZON RANKED'
+      ? zh
+        ? '事件视界排位'
+        : 'EVENT HORIZON RANKED'
       : mode === 'classic'
-      ? 'CLASSIC'
+      ? zh
+        ? '经典模式'
+        : 'CLASSIC'
+      : zh
+      ? '量子泡沫'
       : 'QUANTUM FOAM';
-  const catLabel = catMeta ? (th ? catMeta.labelTh : catMeta.labelEn) : 'All Scales';
+  const catLabel = catMeta
+    ? th
+      ? catMeta.labelTh
+      : zh
+      ? catMeta.labelZh
+      : catMeta.labelEn
+    : zh
+    ? '全尺度领域'
+    : 'All Scales';
 
   const [trophyImg] = await Promise.all([loadTrophyImage(rank.id, 216), ensureFontsLoaded()]);
 
@@ -275,7 +291,7 @@ export async function renderQuantumShareCard(
   ctx.fillStyle = '#38BDF8';
   ctx.fillText('QUANTUM SCALE TRIVIA', 540, 145);
 
-  ctx.font = '600 20px "Plus Jakarta Sans", "Noto Sans Thai", sans-serif';
+  ctx.font = '600 20px "Plus Jakarta Sans", "Noto Sans Thai", "Noto Sans SC", sans-serif';
   ctx.fillStyle = '#94A3B8';
   drawTruncatedCenteredText(ctx, `${modeLabel}  •  ${catLabel}`, 540, 181, 860);
 
@@ -355,24 +371,24 @@ export async function renderQuantumShareCard(
   drawTruncatedCenteredText(ctx, rank.titleEn, 540, 502, 920);
   ctx.restore();
 
-  ctx.font = '700 26px "Noto Sans Thai", "Plus Jakarta Sans", sans-serif';
+  ctx.font = '700 26px "Noto Sans Thai", "Noto Sans SC", "Plus Jakarta Sans", sans-serif';
   ctx.fillStyle = '#E2E8F0';
-  drawTruncatedCenteredText(ctx, rank.titleTh, 540, 548, 880);
+  drawTruncatedCenteredText(ctx, zh ? rank.titleZh : rank.titleTh, 540, 548, 880);
 
   // Final Scale Size + Comparison
-  ctx.font = '700 44px "JetBrains Mono", monospace';
+  ctx.font = '700 44px "JetBrains Mono", "Noto Sans SC", monospace';
   ctx.fillStyle = '#FFFFFF';
   ctx.save();
   ctx.shadowColor = 'rgba(56, 189, 248, 0.45)';
   ctx.shadowBlur = 14;
-  drawTruncatedCenteredText(ctx, formatted.fullText, 540, 610, 900);
+  drawTruncatedCenteredText(ctx, zh ? formatted.fullTextZh : formatted.fullText, 540, 610, 900);
   ctx.restore();
 
-  ctx.font = '600 22px "Noto Sans Thai", "Plus Jakarta Sans", sans-serif';
+  ctx.font = '600 22px "Noto Sans Thai", "Noto Sans SC", "Plus Jakarta Sans", sans-serif';
   ctx.fillStyle = '#38BDF8';
   drawTruncatedCenteredText(
     ctx,
-    th ? formatted.comparisonTh : formatted.comparisonEn,
+    th ? formatted.comparisonTh : zh ? formatted.comparisonZh : formatted.comparisonEn,
     540,
     648,
     880
@@ -409,12 +425,14 @@ export async function renderQuantumShareCard(
   ctx.fillStyle = hexToRgba(bestTierMeta.color, 0.14);
   ctx.fillRect(boxX + 2, boxY + 2, boxW - 4, 46);
 
-  ctx.font = '700 20px "Noto Sans Thai", "Plus Jakarta Sans", sans-serif';
+  ctx.font = '700 20px "Noto Sans Thai", "Noto Sans SC", "Plus Jakarta Sans", sans-serif';
   ctx.fillStyle = '#FACC15';
   drawTruncatedCenteredText(
     ctx,
     th
       ? '⚡ การค้นพบที่ลึกที่สุดของคุณ (RAREST ANSWER)'
+      : zh
+      ? '⚡ 你最稀有的发现 (RAREST ANSWER)'
       : '⚡ YOUR RAREST DISCOVERY (RAREST ANSWER)',
     540,
     boxY + 26,
@@ -422,48 +440,56 @@ export async function renderQuantumShareCard(
   );
 
   if (bestRound && bestRound.matchedAnswer) {
-    ctx.font = '700 34px "Plus Jakarta Sans", "Noto Sans Thai", sans-serif';
+    ctx.font = '700 34px "Plus Jakarta Sans", "Noto Sans Thai", "Noto Sans SC", sans-serif';
     ctx.fillStyle = '#FFFFFF';
     drawTruncatedCenteredText(ctx, bestRound.matchedAnswer.label, 540, boxY + 86, boxW - 64);
 
-    ctx.font = '700 20px "Silkscreen", "JetBrains Mono", monospace';
+    ctx.font = '700 20px "Silkscreen", "JetBrains Mono", "Noto Sans SC", monospace';
     ctx.fillStyle = bestTierMeta.color;
     drawTruncatedCenteredText(
       ctx,
-      `${bestTierMeta.labelEn.toUpperCase()}  •  +${bestRound.points} pts`,
+      `${(zh ? bestTierMeta.labelZh : bestTierMeta.labelEn.toUpperCase())}  •  +${bestRound.points} pts`,
       540,
       boxY + 132,
       boxW - 64
     );
 
     const sharePct = bestRound.matchedAnswer.sharePct;
-    ctx.font = '500 21px "Noto Sans Thai", "Plus Jakarta Sans", sans-serif';
+    ctx.font = '500 21px "Noto Sans Thai", "Noto Sans SC", "Plus Jakarta Sans", sans-serif';
     ctx.fillStyle = '#CBD5E1';
     drawTruncatedCenteredText(
       ctx,
       th
         ? `"มีผู้สังเกตเพียง ${sharePct}% เท่านั้นที่นึกคำตอบนี้ออก!"`
+        : zh
+        ? `"仅 ${sharePct}% 的观测者想到了这个答案！"`
         : `"Only ${sharePct}% of observers thought of this answer!"`,
       540,
       boxY + 174,
       boxW - 56
     );
   } else {
-    ctx.font = '700 28px "Noto Sans Thai", "Plus Jakarta Sans", sans-serif';
+    ctx.font = '700 28px "Noto Sans Thai", "Noto Sans SC", "Plus Jakarta Sans", sans-serif';
     ctx.fillStyle = '#94A3B8';
     drawTruncatedCenteredText(
       ctx,
-      th ? 'ยังไม่พบการค้นพบที่ล็อกสเกลได้ในรอบนี้' : 'No locked quantum discoveries this round',
+      th
+        ? 'ยังไม่พบการค้นพบที่ล็อกสเกลได้ในรอบนี้'
+        : zh
+        ? '本轮尚未锁定任何有效量子发现'
+        : 'No locked quantum discoveries this round',
       540,
       boxY + 110,
       boxW - 64
     );
-    ctx.font = '500 20px "Noto Sans Thai", "Plus Jakarta Sans", sans-serif';
+    ctx.font = '500 20px "Noto Sans Thai", "Noto Sans SC", "Plus Jakarta Sans", sans-serif';
     ctx.fillStyle = '#64748B';
     drawTruncatedCenteredText(
       ctx,
       th
         ? 'รีเซ็ตเครื่องเร่งอนุภาคแล้วลองตอบคำตอบที่คาดไม่ถึงในรอบถัดไป!'
+        : zh
+        ? '重置粒子对撞机，在下一局尝试出其不意的答案吧！'
         : 'Reset the collider and surface an unexpected pick next run!',
       540,
       boxY + 158,
@@ -582,14 +608,14 @@ export async function renderQuantumShareCard(
   ctx.lineTo(970, 1166);
   ctx.stroke();
 
-  const topLabel = th ? rank.topPercentTh : rank.topPercentEn;
-  const depthPrefix = th ? 'ระดับความลึก: ' : 'Depth Rank: ';
+  const topLabel = th ? rank.topPercentTh : zh ? rank.topPercentZh : rank.topPercentEn;
+  const depthPrefix = th ? 'ระดับความลึก: ' : zh ? '深度评级: ' : 'Depth Rank: ';
 
   ctx.font = '700 24px "JetBrains Mono", monospace';
   ctx.fillStyle = '#FFFFFF';
   ctx.fillText(`TOTAL SCORE: ${totalPoints} pts`, 540, 1206);
 
-  ctx.font = '700 22px "Noto Sans Thai", "Plus Jakarta Sans", sans-serif';
+  ctx.font = '700 22px "Noto Sans Thai", "Noto Sans SC", "Plus Jakarta Sans", sans-serif';
   ctx.fillStyle = rank.color;
   drawTruncatedCenteredText(ctx, `${depthPrefix}${topLabel}`, 540, 1244, 860);
 

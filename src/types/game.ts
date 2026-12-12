@@ -27,7 +27,7 @@ export type PromptCategory =
 
 export type GameMode = 'classic' | 'endless' | 'event_horizon';
 export type TimerSetting = 30 | 45 | 0; // 0 = relaxed (untimed)
-export type Language = 'th' | 'en';
+export type Language = 'th' | 'en' | 'zh';
 export type DiveDirection = 'idle' | 'down' | 'recoil_up';
 
 export type GameState =
@@ -68,6 +68,7 @@ export interface TriviaPrompt {
   category: Exclude<PromptCategory, 'all'>;
   prompt: string;
   promptTh: string;
+  promptZh?: string;
   answers: AnswerEntry[];
   scaleTag?: MetricScaleTag;
 }
@@ -92,6 +93,7 @@ export interface RoundResult {
   answerElapsedSec?: number;
   aiReasonEn?: string;
   aiReasonTh?: string;
+  aiReasonZh?: string;
 }
 
 export interface QuantumRunRecord {

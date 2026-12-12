@@ -52,6 +52,7 @@ export const SupportCreatorButton: React.FC<SupportCreatorButtonProps> = ({
 
   const containerRef = useRef<HTMLDivElement | null>(null);
   const th = language === 'th';
+  const zh = language === 'zh';
 
   useEffect(() => {
     if (!open) return;
@@ -103,7 +104,13 @@ export const SupportCreatorButton: React.FC<SupportCreatorButtonProps> = ({
         setView('support');
       }, 1800);
     } catch {
-      setSubmitError(th ? 'ส่งข้อความไม่สำเร็จ กรุณาลองใหม่' : 'Failed to send report.');
+      setSubmitError(
+        th
+          ? 'ส่งข้อความไม่สำเร็จ กรุณาลองใหม่'
+          : zh
+          ? '提交反馈失败，请重试。'
+          : 'Failed to send report.'
+      );
     } finally {
       setSubmitting(false);
     }
@@ -113,7 +120,13 @@ export const SupportCreatorButton: React.FC<SupportCreatorButtonProps> = ({
     e.preventDefault();
     const numericAmount = Number(amountThb);
     if (!Number.isFinite(numericAmount) || numericAmount <= 0) {
-      setSubmitError(th ? 'กรุณาระบุจำนวนเงินที่ถูกต้อง' : 'Enter a valid amount.');
+      setSubmitError(
+        th
+          ? 'กรุณาระบุจำนวนเงินที่ถูกต้อง'
+          : zh
+          ? '请输入有效的金额。'
+          : 'Enter a valid amount.'
+      );
       return;
     }
     setSubmitting(true);
@@ -135,7 +148,13 @@ export const SupportCreatorButton: React.FC<SupportCreatorButtonProps> = ({
         setView('support');
       }, 1800);
     } catch {
-      setSubmitError(th ? 'บันทึกรายการโอนไม่สำเร็จ กรุณาลองใหม่' : 'Failed to submit donation.');
+      setSubmitError(
+        th
+          ? 'บันทึกรายการโอนไม่สำเร็จ กรุณาลองใหม่'
+          : zh
+          ? '提交赞赏记录失败，请重试。'
+          : 'Failed to submit donation.'
+      );
     } finally {
       setSubmitting(false);
     }
@@ -146,7 +165,7 @@ export const SupportCreatorButton: React.FC<SupportCreatorButtonProps> = ({
       {open && (
         <div
           role="dialog"
-          aria-label="Support Creator"
+          aria-label={zh ? '支持开发者' : 'Support Creator'}
           onKeyDown={(e) => e.stopPropagation()}
           className="mb-2.5 w-76 sm:w-84 bg-[#071122]/96 border-2 border-[#38BDF8] p-4 pixel-cta-glow space-y-3"
         >
@@ -155,13 +174,19 @@ export const SupportCreatorButton: React.FC<SupportCreatorButtonProps> = ({
               {view === 'feedback'
                 ? th
                   ? 'ส่งคำแนะนำ / แจ้งบัค'
+                  : zh
+                  ? '意见反馈 / BUG 反馈'
                   : 'FEEDBACK / BUG REPORT'
                 : view === 'donation'
                 ? th
                   ? 'แจ้งโอนสนับสนุน'
+                  : zh
+                  ? '转账支持通知'
                   : 'NOTIFY DONATION'
                 : th
                 ? 'สนับสนุนผู้พัฒนา'
+                : zh
+                ? '支持开发者'
                 : 'SUPPORT CREATOR'}
             </span>
             <div className="flex items-center gap-1">
@@ -171,16 +196,16 @@ export const SupportCreatorButton: React.FC<SupportCreatorButtonProps> = ({
                   setOpen(false);
                   onOpenAdmin();
                 }}
-                title={th ? 'ล็อกอินแอดมิน (Gmail)' : 'Admin Login'}
+                title={th ? 'ล็อกอินแอดมิน (Gmail)' : zh ? '管理员登录' : 'Admin Login'}
                 className="inline-flex items-center gap-1 px-2 py-0.5 border border-slate-700 hover:border-[#38BDF8]/60 text-[10px] font-pixel text-slate-400 hover:text-cyan-200 transition-colors cursor-pointer"
               >
                 <ShieldCheck className="w-3 h-3" />
-                <span>{th ? 'แอดมิน' : 'ADMIN'}</span>
+                <span>{th ? 'แอดมิน' : zh ? '管理员' : 'ADMIN'}</span>
               </button>
               <button
                 type="button"
                 onClick={() => setOpen(false)}
-                aria-label="Close"
+                aria-label={zh ? '关闭' : 'Close'}
                 className="p-1 text-slate-400 hover:text-white transition-colors cursor-pointer"
               >
                 <X className="w-3.5 h-3.5" />
@@ -196,9 +221,13 @@ export const SupportCreatorButton: React.FC<SupportCreatorButtonProps> = ({
                   {submittedType === 'donation'
                     ? th
                       ? 'บันทึกข้อมูลโอนเงินแล้ว!'
+                      : zh
+                      ? '支持记录已登记！'
                       : 'DONATION LOGGED!'
                     : th
                     ? 'ส่งข้อมูลถึงผู้พัฒนาแล้ว!'
+                    : zh
+                    ? '反馈已成功发送！'
                     : 'REPORT SENT!'}
                 </span>
               </div>
@@ -206,9 +235,13 @@ export const SupportCreatorButton: React.FC<SupportCreatorButtonProps> = ({
                 {submittedType === 'donation'
                   ? th
                     ? 'ขอบคุณที่สนับสนุนผู้พัฒนาครับ'
+                    : zh
+                    ? '衷心感谢您对开发者的支持！'
                     : 'Thank you for supporting the creator.'
                   : th
                   ? 'ขอบคุณสำหรับคำแนะนำและการแจ้งบัคครับ'
+                  : zh
+                  ? '感谢您的宝贵建议与反馈！'
                   : 'Thanks for helping improve the game.'}
               </p>
             </div>
@@ -226,12 +259,12 @@ export const SupportCreatorButton: React.FC<SupportCreatorButtonProps> = ({
                   {copied ? (
                     <>
                       <Check className="w-3 h-3 text-emerald-400" />
-                      <span>{th ? 'คัดลอกแล้ว' : 'COPIED'}</span>
+                      <span>{th ? 'คัดลอกแล้ว' : zh ? '已复制' : 'COPIED'}</span>
                     </>
                   ) : (
                     <>
                       <Copy className="w-3 h-3" />
-                      <span>{th ? 'คัดลอก' : 'COPY'}</span>
+                      <span>{th ? 'คัดลอก' : zh ? '复制' : 'COPY'}</span>
                     </>
                   )}
                 </button>
@@ -246,7 +279,13 @@ export const SupportCreatorButton: React.FC<SupportCreatorButtonProps> = ({
                 className="w-full inline-flex items-center justify-center gap-2 px-3 py-2 bg-[#0B172B] hover:bg-[#132242] border border-emerald-500/45 hover:border-emerald-400 text-xs font-pixel text-emerald-200 transition-colors whitespace-nowrap cursor-pointer"
               >
                 <BadgeDollarSign className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                <span>{th ? 'แจ้งโอนสนับสนุน (เก็บสถิติ)' : 'Notify Donation'}</span>
+                <span>
+                  {th
+                    ? 'แจ้งโอนสนับสนุน (เก็บสถิติ)'
+                    : zh
+                    ? '登记赞赏支持记录'
+                    : 'Notify Donation'}
+                </span>
               </button>
 
               <button
@@ -258,7 +297,13 @@ export const SupportCreatorButton: React.FC<SupportCreatorButtonProps> = ({
                 className="w-full inline-flex items-center justify-center gap-2 px-3 py-2 bg-[#0B172B] hover:bg-[#132242] border border-slate-600 hover:border-[#38BDF8]/70 text-xs font-pixel text-slate-200 hover:text-white transition-colors whitespace-nowrap cursor-pointer"
               >
                 <MessageSquareWarning className="w-3.5 h-3.5 text-amber-300 shrink-0" />
-                <span>{th ? 'ส่งคำแนะนำ/แจ้งบัค' : 'Feedback / Bug Report'}</span>
+                <span>
+                  {th
+                    ? 'ส่งคำแนะนำ/แจ้งบัค'
+                    : zh
+                    ? '提交建议 / Bug 反馈'
+                    : 'Feedback / Bug Report'}
+                </span>
               </button>
 
               <a
@@ -268,7 +313,7 @@ export const SupportCreatorButton: React.FC<SupportCreatorButtonProps> = ({
                 className="w-full inline-flex items-center justify-center gap-2 px-3 py-2 bg-[#0B172B] hover:bg-[#132242] border border-[#F472B6]/50 hover:border-[#F472B6] text-xs font-pixel text-pink-200 hover:text-white transition-colors whitespace-nowrap cursor-pointer"
               >
                 <Instagram className="w-3.5 h-3.5 text-[#F472B6] shrink-0" />
-                <span>Follow me on Instagram</span>
+                <span>{zh ? '关注作者 Instagram' : 'Follow me on Instagram'}</span>
                 <ExternalLink className="w-3 h-3 text-slate-400 shrink-0" />
               </a>
             </div>
@@ -279,7 +324,9 @@ export const SupportCreatorButton: React.FC<SupportCreatorButtonProps> = ({
                 maxLength={60}
                 value={donorName}
                 onChange={(e) => setDonorName(e.target.value)}
-                placeholder={th ? 'ชื่อผู้โอน / ชื่อเล่น' : 'Your name / nickname'}
+                placeholder={
+                  th ? 'ชื่อผู้โอน / ชื่อเล่น' : zh ? '赞赏人名称 / 昵称' : 'Your name / nickname'
+                }
                 className="w-full px-3 py-2 bg-[#0B172B] border border-slate-700 focus:border-[#38BDF8] focus:outline-none text-xs text-white placeholder:text-slate-500"
               />
               <div className="grid grid-cols-2 gap-2">
@@ -291,7 +338,7 @@ export const SupportCreatorButton: React.FC<SupportCreatorButtonProps> = ({
                   required
                   value={amountThb}
                   onChange={(e) => setAmountThb(e.target.value)}
-                  placeholder={th ? 'จำนวนเงิน (บาท)' : 'Amount (THB)'}
+                  placeholder={th ? 'จำนวนเงิน (บาท)' : zh ? '金额 (THB)' : 'Amount (THB)'}
                   className="w-full px-3 py-2 bg-[#0B172B] border border-slate-700 focus:border-[#38BDF8] focus:outline-none text-xs font-mono-num text-white placeholder:text-slate-500"
                 />
                 <input
@@ -299,7 +346,9 @@ export const SupportCreatorButton: React.FC<SupportCreatorButtonProps> = ({
                   maxLength={60}
                   value={transferRef}
                   onChange={(e) => setTransferRef(e.target.value)}
-                  placeholder={th ? 'เวลาโอน เช่น 20:15' : 'Transfer time'}
+                  placeholder={
+                    th ? 'เวลาโอน เช่น 20:15' : zh ? '转账时间 (如 20:15)' : 'Transfer time'
+                  }
                   className="w-full px-3 py-2 bg-[#0B172B] border border-slate-700 focus:border-[#38BDF8] focus:outline-none text-xs font-mono-num text-white placeholder:text-slate-500"
                 />
               </div>
@@ -308,7 +357,13 @@ export const SupportCreatorButton: React.FC<SupportCreatorButtonProps> = ({
                 maxLength={400}
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
-                placeholder={th ? 'ข้อความถึงผู้พัฒนา (ไม่บังคับ)' : 'Note (optional)'}
+                placeholder={
+                  th
+                    ? 'ข้อความถึงผู้พัฒนา (ไม่บังคับ)'
+                    : zh
+                    ? '给开发者的留言（选填）'
+                    : 'Note (optional)'
+                }
                 className="w-full px-3 py-2 bg-[#0B172B] border border-slate-700 focus:border-[#38BDF8] focus:outline-none text-xs text-white placeholder:text-slate-500"
               />
               {submitError && <div className="text-[11px] text-rose-300">{submitError}</div>}
@@ -319,7 +374,7 @@ export const SupportCreatorButton: React.FC<SupportCreatorButtonProps> = ({
                   className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-transparent hover:bg-slate-800/70 border border-slate-700 text-[11px] font-pixel text-slate-300 transition-colors cursor-pointer"
                 >
                   <ArrowLeft className="w-3 h-3" />
-                  <span>{th ? 'กลับ' : 'Back'}</span>
+                  <span>{th ? 'กลับ' : zh ? '返回' : 'Back'}</span>
                 </button>
                 <button
                   type="submit"
@@ -327,7 +382,9 @@ export const SupportCreatorButton: React.FC<SupportCreatorButtonProps> = ({
                   className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-emerald-400 hover:bg-emerald-300 disabled:bg-slate-800 disabled:text-slate-500 border border-emerald-400 disabled:border-slate-700 text-[11px] font-pixel font-bold text-slate-950 transition-colors cursor-pointer disabled:cursor-not-allowed"
                 >
                   <Send className="w-3 h-3" />
-                  <span>{submitting ? '...' : th ? 'ส่งแจ้งโอน' : 'Submit'}</span>
+                  <span>
+                    {submitting ? '...' : th ? 'ส่งแจ้งโอน' : zh ? '提交登记' : 'Submit'}
+                  </span>
                 </button>
               </div>
             </form>
@@ -343,7 +400,7 @@ export const SupportCreatorButton: React.FC<SupportCreatorButtonProps> = ({
                       : 'bg-[#0B172B] border-slate-700 text-slate-400 hover:text-slate-200'
                   }`}
                 >
-                  {th ? 'คำแนะนำ' : 'Suggestion'}
+                  {th ? 'คำแนะนำ' : zh ? '优化建议' : 'Suggestion'}
                 </button>
                 <button
                   type="button"
@@ -354,7 +411,7 @@ export const SupportCreatorButton: React.FC<SupportCreatorButtonProps> = ({
                       : 'bg-[#0B172B] border-slate-700 text-slate-400 hover:text-slate-200'
                   }`}
                 >
-                  {th ? 'แจ้งบัค' : 'Bug Report'}
+                  {th ? 'แจ้งบัค' : zh ? 'Bug 反馈' : 'Bug Report'}
                 </button>
               </div>
 
@@ -363,7 +420,13 @@ export const SupportCreatorButton: React.FC<SupportCreatorButtonProps> = ({
                 maxLength={60}
                 value={senderName}
                 onChange={(e) => setSenderName(e.target.value)}
-                placeholder={th ? 'ชื่อของคุณ / ช่องทางติดต่อ' : 'Your name / contact'}
+                placeholder={
+                  th
+                    ? 'ชื่อของคุณ / ช่องทางติดต่อ'
+                    : zh
+                    ? '你的称呼 / 联系方式'
+                    : 'Your name / contact'
+                }
                 className="w-full px-3 py-2 bg-[#0B172B] border border-slate-700 focus:border-[#38BDF8] focus:outline-none text-xs text-white placeholder:text-slate-500"
               />
 
@@ -376,9 +439,13 @@ export const SupportCreatorButton: React.FC<SupportCreatorButtonProps> = ({
                   kind === 'bug'
                     ? th
                       ? 'อธิบายปัญหาหรือบัคที่พบ...'
+                      : zh
+                      ? '请描述遇到的问题或 Bug...'
                       : 'Describe the bug you found...'
                     : th
                     ? 'พิมพ์คำแนะนำหรือไอเดียเพิ่มเติม...'
+                    : zh
+                    ? '写下你的建议或创意想法...'
                     : 'Share your suggestion...'
                 }
                 className="w-full px-3 py-2 bg-[#0B172B] border border-slate-700 focus:border-[#38BDF8] focus:outline-none text-xs text-white placeholder:text-slate-500 resize-none"
@@ -393,7 +460,7 @@ export const SupportCreatorButton: React.FC<SupportCreatorButtonProps> = ({
                   className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-transparent hover:bg-slate-800/70 border border-slate-700 text-[11px] font-pixel text-slate-300 transition-colors cursor-pointer"
                 >
                   <ArrowLeft className="w-3 h-3" />
-                  <span>{th ? 'กลับ' : 'Back'}</span>
+                  <span>{th ? 'กลับ' : zh ? '返回' : 'Back'}</span>
                 </button>
                 <button
                   type="submit"
@@ -401,7 +468,9 @@ export const SupportCreatorButton: React.FC<SupportCreatorButtonProps> = ({
                   className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-[#38BDF8] hover:bg-cyan-300 disabled:bg-slate-800 disabled:text-slate-500 border border-[#38BDF8] disabled:border-slate-700 text-[11px] font-pixel font-bold text-slate-950 transition-colors cursor-pointer disabled:cursor-not-allowed"
                 >
                   <Send className="w-3 h-3" />
-                  <span>{submitting ? '...' : th ? 'ส่งข้อความ' : 'Send'}</span>
+                  <span>
+                    {submitting ? '...' : th ? 'ส่งข้อความ' : zh ? '发送' : 'Send'}
+                  </span>
                 </button>
               </div>
             </form>
@@ -424,7 +493,7 @@ export const SupportCreatorButton: React.FC<SupportCreatorButtonProps> = ({
         }`}
       >
         <Heart className="w-3.5 h-3.5 text-[#F472B6] shrink-0" />
-        <span>Support Creator</span>
+        <span>{th ? 'สนับสนุนผู้พัฒนา' : zh ? '支持开发者' : 'Support Creator'}</span>
       </button>
     </div>
   );

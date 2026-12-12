@@ -131,6 +131,7 @@ function parseJsonArraySafely(rawText: string): unknown[] {
 }
 
 const FLASH_LITE_MODELS = ['gemini-flash-lite-latest', 'gemini-3.1-flash-lite'] as const;
+const promptZhTranslationCache = new Map<string, string>();
 
 /**
  * Live AI Question Generator for EVENT HORIZON (Special Ranked Mode):
@@ -138,7 +139,8 @@ const FLASH_LITE_MODELS = ['gemini-flash-lite-latest', 'gemini-3.1-flash-lite'] 
  * from 1 km down to 0.1 nm / subatomic using Flash-Lite models only.
  */
 app.post('/api/event-horizon/generate', async (req: Request, res: Response) => {
-  const { existingTopics = [], playerHistory = [] } = req.body ?? {};
+  const { existingTopics = [], playerHistory = [], language = 'th' } = req.body ?? {};
+  const isZh = language === 'zh';
 
   if (!ai || !apiKey) {
     res.status(503).json({
@@ -170,7 +172,15 @@ app.post('/api/event-horizon/generate', async (req: Request, res: Response) => {
     .filter(Boolean)
     .join(', ');
 
-  const systemInstruction = `You generate 20 fresh, non-overlapping trivia questions for SUBATOMIC "EVENT HORIZON" mode as a JSON array.
+  const systemInstruction = isZh
+    ? `You generate 20 fresh, non-overlapping trivia questions for SUBATOMIC "EVENT HORIZON" mode in Simplified Chinese (简体中文) as a JSON array.
+Rules:
+- Never duplicate or paraphrase anything in the Exclusion List.
+- Cover all 7 physical scales (~2-3 each): "km" (1km+ cosmic/geographical), "m" (1-100m structures/vehicles/large life), "cm" (1-99cm objects/organs/dishes), "mm" (1-9mm insects/seeds/micro-parts), "µm" (1-999µm cells/microbes/fibers), "nm" (0.1-999nm molecules/viruses/proteins), "subatomic" (<0.1nm particles/forces/constants).
+- Categories: geography, nature, science, food, movies, music, games, history, anime, art, creators, psychology.
+- Keep prompts concise: prompt (English <= 12 words for deduplication) and promptZh (natural, crisp Simplified Chinese <= 18 chars).
+- Provide 2 sample answers per question (1 common, 1 rare) with label in Simplified Chinese, optional aliases array with English/common synonym, tier ("plankton"|"too_clever"|"schooler"|"rare"|"deep_cut"|"krillion"), and sharePct (1-70).`
+    : `You generate 20 fresh, non-overlapping trivia questions for SUBATOMIC "EVENT HORIZON" mode as a JSON array.
 Rules:
 - Never duplicate or paraphrase anything in the Exclusion List.
 - Cover all 7 physical scales (~2-3 each): "km" (1km+ cosmic/geographical), "m" (1-100m structures/vehicles/large life), "cm" (1-99cm objects/organs/dishes), "mm" (1-9mm insects/seeds/micro-parts), "µm" (1-999µm cells/microbes/fibers), "nm" (0.1-999nm molecules/viruses/proteins), "subatomic" (<0.1nm particles/forces/constants).
@@ -178,7 +188,7 @@ Rules:
 - Keep prompts concise (English <= 12 words, natural Thai promptTh <= 15 words) to fit token limits.
 - Provide 2 sample answers per question (1 common, 1 rare) with label, tier ("plankton"|"too_clever"|"schooler"|"rare"|"deep_cut"|"krillion"), and sharePct (1-70).`;
 
-  const userContent = `Generate 20 fresh Event Horizon questions.
+  const userContent = `Generate 20 fresh Event Horizon questions${isZh ? ' (Simplified Chinese mode)' : ''}.
 Exclude: ${compactExclusionList || 'None'}`;
 
   const modelsToTry = [...FLASH_LITE_MODELS];
@@ -190,7 +200,7 @@ Exclude: ${compactExclusionList || 'None'}`;
         contents: userContent,
         config: {
           systemInstruction,
-          maxOutputTokens: 1500,
+          maxOutputTokens: isZh ? 1850 : 1500,
           responseMimeType: 'application/json',
           responseSchema: {
             type: Type.ARRAY,
@@ -210,10 +220,19 @@ Exclude: ${compactExclusionList || 'None'}`;
                   type: Type.STRING,
                   description: 'Concise English trivia prompt (<= 12 words).',
                 },
-                promptTh: {
-                  type: Type.STRING,
-                  description: 'Concise Thai translation (<= 15 words).',
-                },
+                ...(isZh
+                  ? {
+                      promptZh: {
+                        type: Type.STRING,
+                        description: 'Natural, crisp Simplified Chinese prompt (<= 20 Chinese chars).',
+                      },
+                    }
+                  : {
+                      promptTh: {
+                        type: Type.STRING,
+                        description: 'Concise Thai translation (<= 15 words).',
+                      },
+                    }),
                 answers: {
                   type: Type.ARRAY,
                   items: {
@@ -225,12 +244,22 @@ Exclude: ${compactExclusionList || 'None'}`;
                         description: 'plankton, too_clever, schooler, rare, deep_cut, or krillion',
                       },
                       sharePct: { type: Type.INTEGER },
+                      ...(isZh
+                        ? {
+                            aliases: {
+                              type: Type.ARRAY,
+                              items: { type: Type.STRING },
+                            },
+                          }
+                        : {}),
                     },
                     required: ['label', 'tier', 'sharePct'],
                   },
                 },
               },
-              required: ['category', 'scaleTag', 'prompt', 'promptTh', 'answers'],
+              required: isZh
+                ? ['category', 'scaleTag', 'prompt', 'promptZh', 'answers']
+                : ['category', 'scaleTag', 'prompt', 'promptTh', 'answers'],
             },
           },
         },
@@ -249,6 +278,7 @@ Exclude: ${compactExclusionList || 'None'}`;
         scaleTag: string;
         prompt: string;
         promptTh: string;
+        promptZh?: string;
         answers: Array<{
           label: string;
           tier: string;
@@ -263,7 +293,8 @@ Exclude: ${compactExclusionList || 'None'}`;
         if (!rawItem || typeof rawItem !== 'object') continue;
         const item = rawItem as Record<string, unknown>;
         const promptEn = String(item.prompt ?? '').trim();
-        const promptTh = String(item.promptTh ?? promptEn).trim();
+        const promptZh = item.promptZh ? String(item.promptZh).trim() : '';
+        const promptTh = String(item.promptTh ?? '').trim() || promptZh || promptEn;
         if (!promptEn || promptEn.length < 8) continue;
 
         const normKey = normalizeTopicKey(promptEn);
@@ -302,6 +333,7 @@ Exclude: ${compactExclusionList || 'None'}`;
           scaleTag,
           prompt: promptEn,
           promptTh,
+          ...(promptZh ? { promptZh } : {}),
           answers: cleanAnswers,
         });
       }
@@ -344,12 +376,77 @@ Exclude: ${compactExclusionList || 'None'}`;
 });
 
 /**
+ * On-demand Simplified Chinese translator for existing 483 static trivia prompts.
+ * Caches translations in server memory so repeated views require zero extra AI tokens.
+ */
+app.post('/api/translate-prompt', async (req: Request, res: Response) => {
+  const { promptId, prompt, category, scaleRange } = req.body ?? {};
+  const cleanId = typeof promptId === 'string' ? promptId.trim() : '';
+  const cleanPrompt = typeof prompt === 'string' ? prompt.trim() : '';
+
+  if (!cleanPrompt) {
+    res.status(400).json({ error: 'Missing prompt text', promptZh: '' });
+    return;
+  }
+
+  const cacheKey = cleanId || cleanPrompt;
+  const cached = promptZhTranslationCache.get(cacheKey);
+  if (cached) {
+    res.status(200).json({ promptZh: cached, cached: true });
+    return;
+  }
+
+  if (!ai || !apiKey) {
+    res.status(200).json({ promptZh: '', unavailable: true });
+    return;
+  }
+
+  for (const model of FLASH_LITE_MODELS) {
+    try {
+      const response = await ai.models.generateContent({
+        model,
+        contents: `Category: ${category || 'general'}\nScale: ${scaleRange || 'any'}\nPrompt: ${cleanPrompt}`,
+        config: {
+          systemInstruction:
+            'Translate this quantum trivia prompt into crisp, natural Simplified Chinese (简体中文) suitable for a Dark Sci-Fi trivia UI. Keep proper nouns recognizable and preserve any constraints (e.g. letter count, region). Return JSON with promptZh only.',
+          maxOutputTokens: 90,
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              promptZh: {
+                type: Type.STRING,
+                description: 'Natural Simplified Chinese translation of the prompt.',
+              },
+            },
+            required: ['promptZh'],
+          },
+        },
+      });
+
+      const parsed = JSON.parse((response.text ?? '{}').trim());
+      const promptZh = typeof parsed.promptZh === 'string' ? parsed.promptZh.trim() : '';
+      if (promptZh) {
+        promptZhTranslationCache.set(cacheKey, promptZh);
+        res.status(200).json({ promptZh });
+        return;
+      }
+    } catch (err: unknown) {
+      const errorMsg = err instanceof Error ? err.message : String(err);
+      console.warn(`[Prompt ZH Translator] Model ${model} failed:`, errorMsg);
+    }
+  }
+
+  res.status(200).json({ promptZh: '' });
+});
+
+/**
  * Level 2 AI Semantic Judge (Deep Semantic Verification):
  * Evaluates whether a player's answer exists, meets prompt conditions,
- * and matches the physical scale magnitude, returning rarity tier + short bilingual explanation.
+ * and matches the physical scale magnitude, returning rarity tier + short trilingual explanation.
  */
 app.post('/api/verify-answer', async (req: Request, res: Response) => {
-  const { prompt, promptTh, scaleRange, playerAnswer, mode } = req.body ?? {};
+  const { prompt, promptTh, promptZh, scaleRange, playerAnswer, mode, language = 'th' } = req.body ?? {};
 
   if (!playerAnswer || typeof playerAnswer !== 'string' || !playerAnswer.trim()) {
     res.status(400).json({
@@ -358,6 +455,7 @@ app.post('/api/verify-answer', async (req: Request, res: Response) => {
       tier: 'miss',
       reasonEn: 'Empty answer submitted.',
       reasonTh: 'ไม่ได้พิมพ์คำตอบ',
+      reasonZh: '未输入任何答案',
       error: 'Missing player answer',
     });
     return;
@@ -371,6 +469,7 @@ app.post('/api/verify-answer', async (req: Request, res: Response) => {
       tier: 'miss',
       reasonEn: 'AI Semantic Judge unavailable (GEMINI_API_KEY missing).',
       reasonTh: 'ระบบ AI ตรวจคำตอบไม่พร้อมใช้งานชั่วคราว',
+      reasonZh: 'AI 语义判定系统暂不可用',
       error: 'AI Semantic Judge unavailable (GEMINI_API_KEY missing)',
     });
     return;
@@ -378,21 +477,23 @@ app.post('/api/verify-answer', async (req: Request, res: Response) => {
 
   const promptText = (prompt || '').trim();
   const promptThaiText = (promptTh || '').trim();
+  const promptZhText = (promptZh || '').trim();
   const scaleText = (scaleRange || 'Unknown scale').trim();
   const answerText = playerAnswer.trim();
   const isEventHorizon = mode === 'event_horizon';
+  const preferZh = language === 'zh';
 
   const systemInstruction = `Deep Semantic Verification Judge for SUBATOMIC${isEventHorizon ? ' (EVENT HORIZON)' : ''}.
-Support Thai, English, scientific Latin/IUPAC, and valid synonyms.
+Support Simplified Chinese (简体中文), Traditional Chinese (繁體中文), Thai, English, scientific Latin/IUPAC, and valid synonyms or international names.
 Accept only if ALL 3 hold:
 1. EXISTENCE: Real entity (unless prompt asks about fiction/media).
 2. CONDITIONS: Matches all prompt rules.
 3. SCALE: Matches target physical scale (unless abstract/conceptual).
 Accept genuine obscure/scientific gems (rare/deep_cut/krillion). Reject wrong scale, wrong category, or gibberish.
 Tiers: plankton (obvious), too_clever (common trap), schooler (general), rare (uncommon), deep_cut (obscure), krillion (ultra-rare gem), miss (wrong).
-Keep reasonEn and reasonTh very short (1 brief phrase <= 65 chars each).`;
+Keep reasonEn, reasonTh, and reasonZh very short (1 brief phrase <= 60 chars each).${preferZh ? ' User is playing in Simplified Chinese: format matchedEntity naturally in Simplified Chinese (or canonical bilingual if helpful) and ensure accurate reasonZh.' : ''}`;
 
-  const contents = `Prompt: ${promptText} (${promptThaiText || 'N/A'})
+  const contents = `Prompt: ${promptText}${promptThaiText ? ` | TH: ${promptThaiText}` : ''}${promptZhText ? ` | ZH: ${promptZhText}` : ''}
 Scale: ${scaleText}
 Answer: ${answerText}`;
 
@@ -405,7 +506,7 @@ Answer: ${answerText}`;
         contents,
         config: {
           systemInstruction,
-          maxOutputTokens: 150,
+          maxOutputTokens: 220,
           responseMimeType: 'application/json',
           responseSchema: {
             type: Type.OBJECT,
@@ -423,14 +524,18 @@ Answer: ${answerText}`;
               },
               reasonEn: {
                 type: Type.STRING,
-                description: 'Ultra-short English reason (<= 65 chars).',
+                description: 'Ultra-short English reason (<= 60 chars).',
               },
               reasonTh: {
                 type: Type.STRING,
-                description: 'Ultra-short Thai reason (<= 65 chars).',
+                description: 'Ultra-short Thai reason (<= 60 chars).',
+              },
+              reasonZh: {
+                type: Type.STRING,
+                description: 'Ultra-short Simplified Chinese reason (<= 30 Chinese chars).',
               },
             },
-            required: ['isCorrect', 'matchedEntity', 'tier', 'reasonEn', 'reasonTh'],
+            required: ['isCorrect', 'matchedEntity', 'tier', 'reasonEn', 'reasonTh', 'reasonZh'],
           },
         },
       });
@@ -451,6 +556,7 @@ Answer: ${answerText}`;
         tier,
         reasonEn: typeof parsed.reasonEn === 'string' ? parsed.reasonEn.trim().slice(0, 180) : '',
         reasonTh: typeof parsed.reasonTh === 'string' ? parsed.reasonTh.trim().slice(0, 180) : '',
+        reasonZh: typeof parsed.reasonZh === 'string' ? parsed.reasonZh.trim().slice(0, 180) : '',
       });
       return;
     } catch (err: unknown) {
@@ -463,6 +569,7 @@ Answer: ${answerText}`;
           tier: 'miss',
           reasonEn: 'Verification timed out or failed.',
           reasonTh: 'ไม่สามารถเชื่อมต่อระบบตรวจคำตอบ AI ได้',
+          reasonZh: '无法连接 AI 语义判定系统',
           error: errorMsg,
         });
         return;

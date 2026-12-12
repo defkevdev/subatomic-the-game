@@ -96,6 +96,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   }, [onStartRun]);
 
   const th = language === 'th';
+  const zh = language === 'zh';
   const effectiveSeenIds = researcherProfile
     ? researcherProfile.seenPromptIds
     : stats.seenPromptIds;
@@ -155,9 +156,13 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                 {authBusy
                   ? th
                     ? 'กำลังเข้าสู่ระบบ...'
+                    : zh
+                    ? '正在登录...'
                     : 'SIGNING IN...'
                   : th
                   ? 'เข้าสู่ระบบนักวิจัย'
+                  : zh
+                  ? '研究员登录'
                   : 'PLAYER LOGIN'}
               </span>
             </button>
@@ -169,7 +174,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             className="inline-flex items-center gap-2 px-3 py-2 bg-[#0B1428]/90 hover:bg-[#132242] border-2 border-[#38BDF8]/55 text-xs font-pixel text-slate-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-[2px_2px_0_rgba(2,6,23,0.85)]"
           >
             <BookOpen className="w-4 h-4 text-[#38BDF8]" />
-            <span>{th ? 'คู่มือ' : 'GAME GUIDE'}</span>
+            <span>{th ? 'คู่มือ' : zh ? '观测指南' : 'GAME GUIDE'}</span>
           </button>
 
           <button
@@ -178,7 +183,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             className="inline-flex items-center gap-1.5 px-3 py-2 bg-[#0B1428]/90 hover:bg-[#132242] border-2 border-slate-600/80 hover:border-[#38BDF8]/60 text-xs font-pixel text-slate-300 hover:text-cyan-200 transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-[2px_2px_0_rgba(2,6,23,0.85)]"
           >
             <ShieldCheck className="w-4 h-4 text-[#38BDF8]" />
-            <span>{th ? 'แอดมิน' : 'ADMIN'}</span>
+            <span>{th ? 'แอดมิน' : zh ? '控制台' : 'ADMIN'}</span>
           </button>
         </div>
 
@@ -190,13 +195,13 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             className="inline-flex items-center gap-2 px-3 py-2 bg-[#0B1428]/95 hover:bg-[#132242] border-2 border-[#FACC15]/75 hover:border-[#FACC15] text-xs font-pixel text-amber-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-[2px_2px_0_rgba(2,6,23,0.85)]"
           >
             <Trophy className="w-4 h-4 text-[#FACC15]" />
-            <span>{th ? 'อันดับโลก (Top 50)' : 'TOP 50 RANK'}</span>
+            <span>{th ? 'อันดับโลก (Top 50)' : zh ? '全球排行榜 (前50)' : 'TOP 50 RANK'}</span>
           </button>
           <button
             type="button"
             onClick={onToggleMute}
-            aria-label={muted ? 'Unmute audio' : 'Mute audio'}
-            title={muted ? 'Unmute' : 'Mute'}
+            aria-label={muted ? (zh ? '开启音效' : 'Unmute audio') : zh ? '静音' : 'Mute audio'}
+            title={muted ? (zh ? '开启音效' : 'Unmute') : zh ? '静音' : 'Mute'}
             className="w-9 h-9 flex items-center justify-center bg-[#0B1428]/90 hover:bg-[#132242] border-2 border-[#38BDF8]/55 text-slate-100 transition-colors cursor-pointer shadow-[2px_2px_0_rgba(2,6,23,0.85)]"
           >
             {muted ? (
@@ -208,10 +213,11 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
           <button
             type="button"
             onClick={onToggleLanguage}
-            title="Switch UI Language"
-            className="w-9 h-9 flex items-center justify-center bg-[#0B1428]/90 hover:bg-[#132242] border-2 border-[#38BDF8]/55 text-[10px] font-pixel text-cyan-200 transition-colors cursor-pointer shadow-[2px_2px_0_rgba(2,6,23,0.85)]"
+            title="TH → EN → 中文"
+            aria-label="Switch language (TH / EN / 中文)"
+            className="min-w-9 h-9 px-2 flex items-center justify-center bg-[#0B1428]/90 hover:bg-[#132242] border-2 border-[#38BDF8]/55 text-[10px] font-pixel text-cyan-200 transition-colors whitespace-nowrap cursor-pointer shadow-[2px_2px_0_rgba(2,6,23,0.85)]"
           >
-            {th ? 'EN' : 'TH'}
+            {th ? 'TH' : zh ? '中文' : 'EN'}
           </button>
         </div>
       </header>
@@ -224,11 +230,17 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             SUBATOMIC
           </h1>
           <div className="font-pixel text-xs sm:text-sm tracking-[0.28em] text-[#38BDF8] font-bold">
-            {th ? 'QUANTUM SCALE · เล่นไม่จำกัด' : 'QUANTUM SCALE · UNLIMITED'}
+            {th
+              ? 'QUANTUM SCALE · เล่นไม่จำกัด'
+              : zh
+              ? '量子尺度 · 无限探索'
+              : 'QUANTUM SCALE · UNLIMITED'}
           </div>
           <p className="font-mono-num text-xs text-slate-300/90 max-w-xl mx-auto">
             {th
               ? `${ALL_PROMPTS.length} โจทย์ · ยิ่งตอบหายาก ยิ่งย่อเล็กลงจากระดับ Kilometer (km) สู่ Nanometer (nm)`
+              : zh
+              ? `收录 ${ALL_PROMPTS.length} 道题目 · 答案越冷门罕见，坍缩尺度便从千米 (km) 锐减至纳米 (nm)`
               : `${ALL_PROMPTS.length} prompts · rarer answers shrink from Kilometer (km) down to Nanometer (nm)`}
           </p>
         </div>
@@ -250,22 +262,28 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
               <div className="min-w-0 space-y-1.5">
                 <div className="flex flex-wrap items-center gap-2 text-[10px] font-pixel tracking-wider text-[#FACC15]">
                   <Sparkles className="w-3.5 h-3.5 text-[#FACC15] shrink-0" />
-                  <span>SPECIAL RANKED · 15s · LIVE AI</span>
+                  <span>{zh ? '特别排位 · 15秒 · 实时 AI' : 'SPECIAL RANKED · 15s · LIVE AI'}</span>
                   <span className="text-purple-300">· 2.5× EXP</span>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2.5">
                   <span className="font-pixel text-lg sm:text-xl font-bold tracking-wider bg-gradient-to-r from-[#FEF08A] via-[#FACC15] to-[#E879F9] bg-clip-text text-transparent">
-                    EVENT HORIZON
+                    {zh ? '事件视界 · EVENT HORIZON' : 'EVENT HORIZON'}
                   </span>
                   <span className="font-pixel text-[10px] px-1.5 py-0.5 border border-purple-400/60 bg-purple-950/70 text-purple-200 whitespace-nowrap">
-                    {th ? '20 ข้อสดไม่ซ้ำ · 3 ชีวิต' : '20 LIVE PROMPTS · 3 LIVES'}
+                    {th
+                      ? '20 ข้อสดไม่ซ้ำ · 3 ชีวิต'
+                      : zh
+                      ? '20 道不重复实时题 · 3 次容错'
+                      : '20 LIVE PROMPTS · 3 LIVES'}
                   </span>
                 </div>
 
                 <div className="font-mono-num text-[11px] text-slate-300/90">
                   {th
                     ? 'ล็อกทุกหมวดหมู่ · สุ่มทุกสเกลอัตโนมัติ · จับเวลา 15 วินาที (หยุดเวลาขณะ AI ตรวจ)'
+                    : zh
+                    ? '全领域锁定 · 自动跨尺度随机抽题 · 15 秒倒计时（AI 判定期间冻结计时）'
                     : 'All categories & scales · Fixed 15s clock (time-freeze during AI judging)'}
                 </div>
               </div>
@@ -294,7 +312,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                 ) : (
                   <div className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-400 text-slate-950 font-pixel text-[11px] font-bold tracking-wider whitespace-nowrap shrink-0 shadow-[0_0_16px_rgba(250,204,21,0.45)]">
                     <Zap className="w-3.5 h-3.5" />
-                    <span>{th ? 'เข้าสู่แรงก์ 15s' : 'ENTER RANKED'}</span>
+                    <span>{th ? 'เข้าสู่แรงก์ 15s' : zh ? '进入排位 15s' : 'ENTER RANKED'}</span>
                   </div>
                 )}
               </div>
@@ -307,7 +325,11 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             onClick={onStartRun}
             className="w-full py-4 px-6 bg-[#071122]/95 hover:bg-[#10213F] active:translate-y-0.5 border-2 border-[#38BDF8] text-white font-pixel text-base sm:text-lg tracking-[0.18em] transition-all cursor-pointer pixel-cta-glow"
           >
-            {th ? '▼ เริ่มย่อส่วนทะลุมิติ ▼' : '▼ START SHRINKING ▼'}
+            {th
+              ? '▼ เริ่มย่อส่วนทะลุมิติ ▼'
+              : zh
+              ? '▼ 开始量子坍缩 ▼'
+              : '▼ START SHRINKING ▼'}
           </button>
 
           {/* Compact Pixel Setup Panel */}
@@ -330,10 +352,14 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                 />
                 <div className="min-w-0">
                   <div className="font-pixel text-xs font-bold tracking-wide truncate">
-                    {th ? 'CLASSIC (7 ข้อ)' : 'CLASSIC SCALE (7)'}
+                    {th ? 'CLASSIC (7 ข้อ)' : zh ? '经典模式 (7 题)' : 'CLASSIC SCALE (7)'}
                   </div>
                   <div className="font-mono-num text-[11px] text-slate-400">
-                    {th ? '1 km → 0.1 nm (ระดับอะตอม)' : '1 km down to 0.1 nm'}
+                    {th
+                      ? '1 km → 0.1 nm (ระดับอะตอม)'
+                      : zh
+                      ? '1 km → 0.1 nm (深入原子级)'
+                      : '1 km down to 0.1 nm'}
                   </div>
                 </div>
               </button>
@@ -354,10 +380,10 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                 />
                 <div className="min-w-0">
                   <div className="font-pixel text-xs font-bold tracking-wide truncate">
-                    {th ? 'QUANTUM FOAM (∞)' : 'QUANTUM FOAM (∞)'}
+                    {zh ? '量子泡沫 (∞)' : 'QUANTUM FOAM (∞)'}
                   </div>
                   <div className="font-mono-num text-[11px] text-slate-400">
-                    Endless Mode 3 Life Points
+                    {zh ? '无尽模式 · 3 次量子稳定度' : 'Endless Mode 3 Life Points'}
                   </div>
                 </div>
               </button>
@@ -367,20 +393,24 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             <div className="space-y-2">
               <div className="flex items-center justify-between text-xs font-mono-num text-slate-400">
                 <span className="font-pixel text-[11px] text-[#38BDF8]">
-                  {th ? 'หมวดหมู่คำถาม' : 'CATEGORY'}
+                  {th ? 'หมวดหมู่คำถาม' : zh ? '题目领域分类' : 'CATEGORY'}
                 </span>
                 <span className="flex items-center gap-2">
                   {isCategoryComplete ? (
                     <span className="text-amber-300 font-pixel text-[10px] bg-amber-950/75 border border-amber-500/50 px-1.5 py-0.5 animate-pulse">
-                      {th ? '★ ครบ 100% (รีเซ็ตรอบใหม่)' : '★ 100% UNLOCKED'}
+                      {th
+                        ? '★ ครบ 100% (รีเซ็ตรอบใหม่)'
+                        : zh
+                        ? '★ 已解锁 100% (开启新一轮)'
+                        : '★ 100% UNLOCKED'}
                     </span>
                   ) : (
                     <span>
-                      {th ? 'เล่นแล้ว' : 'SEEN'}: {categorySeenCount}/{categoryCount}
+                      {th ? 'เล่นแล้ว' : zh ? '已探索' : 'SEEN'}: {categorySeenCount}/{categoryCount}
                     </span>
                   )}
                   <span className="text-slate-500">
-                    ({categoryCount} {th ? 'ข้อ' : 'prompts'})
+                    ({categoryCount} {th ? 'ข้อ' : zh ? '题' : 'prompts'})
                   </span>
                 </span>
               </div>
@@ -398,7 +428,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                           : 'bg-[#0A172D]/90 border-slate-700 text-slate-300 hover:border-cyan-400/60 hover:text-white'
                       }`}
                     >
-                      {th ? cat.labelTh : cat.labelEn}
+                      {th ? cat.labelTh : zh ? cat.labelZh : cat.labelEn}
                     </button>
                   );
                 })}
@@ -409,12 +439,19 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             <div className="flex flex-wrap items-center justify-between gap-3 pt-1 border-t border-slate-800">
               <div className="flex items-center gap-2 text-xs text-slate-400 font-pixel">
                 <Timer className="w-4 h-4 text-[#38BDF8] shrink-0" />
-                <span>{th ? 'เวลาต่อข้อ' : 'CLOCK'}</span>
+                <span>{th ? 'เวลาต่อข้อ' : zh ? '单题限时' : 'CLOCK'}</span>
               </div>
               <div className="flex items-center gap-1">
                 {([30, 45, 0] as TimerSetting[]).map((sec) => {
                   const active = timerSetting === sec;
-                  const label = sec === 0 ? (th ? 'ไม่จับเวลา' : 'RELAXED') : `${sec}s`;
+                  const label =
+                    sec === 0
+                      ? th
+                        ? 'ไม่จับเวลา'
+                        : zh
+                        ? '不限时'
+                        : 'RELAXED'
+                      : `${sec}s`;
                   return (
                     <button
                       key={sec}
@@ -437,19 +474,19 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
           {/* Bottom Clean Pixel Stats Strip */}
           <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[11px] text-slate-400 font-mono-num">
             <span>
-              {th ? 'ทดลองแล้ว' : 'RUNS'}: {stats.totalRuns}
+              {th ? 'ทดลองแล้ว' : zh ? '累计实验' : 'RUNS'}: {stats.totalRuns}
             </span>
             <span aria-hidden="true">·</span>
             <span>
-              {th ? 'สถิติ Classic' : 'CLASSIC'}: {bestClassic.shortText}
+              {th ? 'สถิติ Classic' : zh ? '经典最佳' : 'CLASSIC'}: {bestClassic.shortText}
             </span>
             <span aria-hidden="true">·</span>
             <span>
-              {th ? 'สถิติ Foam' : 'FOAM'}: {bestEndless.shortText}
+              {th ? 'สถิติ Foam' : zh ? '泡沫最佳' : 'FOAM'}: {bestEndless.shortText}
             </span>
             <span aria-hidden="true">·</span>
             <span>
-              {th ? 'พบแล้ว' : 'ARCHIVE'}: {effectiveSeenIds.length}/{ALL_PROMPTS.length}
+              {th ? 'พบแล้ว' : zh ? '已收集' : 'ARCHIVE'}: {effectiveSeenIds.length}/{ALL_PROMPTS.length}
             </span>
           </div>
         </div>
@@ -466,7 +503,13 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
           className="max-w-2xl mx-auto border-t border-slate-800/90 bg-[#050A17]/80 px-4 py-3 text-center space-y-2 rounded-none"
         >
           <nav
-            aria-label={th ? 'ลิงก์กฎหมายและแจ้งปัญหา' : 'Legal and feedback navigation'}
+            aria-label={
+              th
+                ? 'ลิงก์กฎหมายและแจ้งปัญหา'
+                : zh
+                ? '法律条款与问题反馈链接'
+                : 'Legal and feedback navigation'
+            }
             className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 text-[11px] font-pixel tracking-wide"
           >
             <button
@@ -474,7 +517,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
               onClick={onOpenTerms}
               className="text-slate-300 hover:text-[#38BDF8] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
-              {th ? 'ข้อกำหนดการใช้งาน' : 'Terms of Service'}
+              {th ? 'ข้อกำหนดการใช้งาน' : zh ? '服务条款' : 'Terms of Service'}
             </button>
             <span aria-hidden="true" className="text-slate-600 select-none">
               /
@@ -484,7 +527,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
               onClick={onOpenPrivacy}
               className="text-slate-300 hover:text-[#38BDF8] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
-              {th ? 'นโยบายความเป็นส่วนตัว' : 'Privacy Policy'}
+              {th ? 'นโยบายความเป็นส่วนตัว' : zh ? '隐私政策' : 'Privacy Policy'}
             </button>
             <span aria-hidden="true" className="text-slate-600 select-none">
               /
@@ -494,13 +537,15 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
               onClick={onOpenReportIssue}
               className="text-[#FACC15] hover:text-[#FEF08A] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
-              {th ? 'แจ้งข้อผิดพลาด / AI ตรวจผิด' : 'Report Issue / AI Error'}
+              {th ? 'แจ้งข้อผิดพลาด / AI ตรวจผิด' : zh ? '反馈错误 / AI 误判' : 'Report Issue / AI Error'}
             </button>
           </nav>
 
           <p className="font-mono-num text-[11px] leading-relaxed text-slate-400/90 max-w-xl mx-auto">
             {th
               ? 'ข้อมูลและคำตัดสินบางส่วนขับเคลื่อนด้วย AI ซึ่งอาจมีความคลาดเคลื่อนได้ หากพบข้อผิดพลาดสามารถกดแจ้งทีมพัฒนาได้ทันที'
+              : zh
+              ? '部分题目与判定结果由 AI 驱动，可能存在偏差。如发现异常或误判，欢迎随时提交反馈。'
               : 'Some data and evaluations are powered by AI and may contain inaccuracies. Please report any errors to the development team.'}
           </p>
         </div>

@@ -23,6 +23,7 @@ async function ensureFontsLoaded(): Promise<void> {
   await Promise.allSettled([
     document.fonts.load('700 40px "Silkscreen"'),
     document.fonts.load('700 24px "Noto Sans Thai"'),
+    document.fonts.load('700 24px "Noto Sans SC"'),
     document.fonts.load('600 20px "Plus Jakarta Sans"'),
     document.fonts.load('700 30px "JetBrains Mono"'),
   ]);
@@ -77,6 +78,7 @@ export async function renderResearcherIdCardPng(
   language: Language
 ): Promise<{ blob: Blob; filename: string }> {
   const th = language === 'th';
+  const zh = language === 'zh';
   const levelState = getLevelStateFromTotalXp(profile.xp);
   const titleMeta = getTitleMeta(profile.equippedTitle);
   const researcherCode = formatResearcherIdCode(profile.uid);
@@ -204,15 +206,19 @@ export async function renderResearcherIdCardPng(
   const infoMaxW = 616;
   ctx.textAlign = 'left';
 
-  ctx.font = '700 36px "Plus Jakarta Sans", "Noto Sans Thai", sans-serif';
+  ctx.font = '700 36px "Plus Jakarta Sans", "Noto Sans Thai", "Noto Sans SC", sans-serif';
   ctx.fillStyle = '#FFFFFF';
   drawTruncatedText(ctx, profile.displayName, infoX, 242, infoMaxW);
 
-  ctx.font = '700 22px "Noto Sans Thai", "Plus Jakarta Sans", sans-serif';
+  ctx.font = '700 22px "Noto Sans Thai", "Noto Sans SC", "Plus Jakarta Sans", sans-serif';
   ctx.fillStyle = titleMeta.accentColor;
   drawTruncatedText(
     ctx,
-    th ? `${titleMeta.titleTh} (${titleMeta.titleEn})` : titleMeta.titleEn,
+    th
+      ? `${titleMeta.titleTh} (${titleMeta.titleEn})`
+      : zh
+      ? `${titleMeta.titleZh} (${titleMeta.titleEn})`
+      : titleMeta.titleEn,
     infoX,
     290,
     infoMaxW
@@ -264,22 +270,30 @@ export async function renderResearcherIdCardPng(
 
   const statTiles = [
     {
-      label: th ? 'สเกลเล็กที่สุดที่เคยทำได้' : 'SMALLEST SCALE REACHED',
+      label: th
+        ? 'สเกลเล็กที่สุดที่เคยทำได้'
+        : zh
+        ? '历史最小到达尺度'
+        : 'SMALLEST SCALE REACHED',
       value: bestExponent > 0 ? bestFmt.shortText : '1 km',
       color: '#38BDF8',
     },
     {
-      label: th ? 'คำตอบระดับ Planck สะสม' : 'TOTAL PLANCK HITS',
+      label: th
+        ? 'คำตอบระดับ Planck สะสม'
+        : zh
+        ? '累计普朗克命中数'
+        : 'TOTAL PLANCK HITS',
       value: `${profile.stats.totalPlanckHits}`,
       color: '#FACC15',
     },
     {
-      label: th ? 'จำนวนรอบที่ทดลอง' : 'TOTAL EXPERIMENTS',
+      label: th ? 'จำนวนรอบที่ทดลอง' : zh ? '累计实验局数' : 'TOTAL EXPERIMENTS',
       value: `${profile.stats.totalRuns}`,
       color: '#F472B6',
     },
     {
-      label: th ? 'โจทย์ที่ค้นพบในคลัง' : 'PROMPTS EXPLORED',
+      label: th ? 'โจทย์ที่ค้นพบในคลัง' : zh ? '题库探索进度' : 'PROMPTS EXPLORED',
       value: `${profile.seenPromptIds.length} / ${ALL_PROMPTS.length}`,
       color: '#10B981',
     },
@@ -298,7 +312,7 @@ export async function renderResearcherIdCardPng(
     ctx.strokeRect(tx, ty, tileW, tileH);
 
     ctx.textAlign = 'left';
-    ctx.font = '600 17px "Noto Sans Thai", "Plus Jakarta Sans", sans-serif';
+    ctx.font = '600 17px "Noto Sans Thai", "Noto Sans SC", "Plus Jakarta Sans", sans-serif';
     ctx.fillStyle = '#94A3B8';
     ctx.fillText(tile.label, tx + 22, ty + 34);
 
@@ -310,10 +324,14 @@ export async function renderResearcherIdCardPng(
   // 5. Trophy Vault (All 7 Ranks)
   const vaultY = 790;
   ctx.textAlign = 'left';
-  ctx.font = '700 20px "Silkscreen", monospace';
+  ctx.font = '700 20px "Silkscreen", "Noto Sans SC", monospace';
   ctx.fillStyle = '#FFFFFF';
   ctx.fillText(
-    th ? 'TROPHY VAULT · ตู้ถ้วยรางวัล 7 แรงก์' : 'TROPHY VAULT (7 QUANTUM RANKS)',
+    th
+      ? 'TROPHY VAULT · ตู้ถ้วยรางวัล 7 แรงก์'
+      : zh
+      ? 'TROPHY VAULT · 7 段位荣誉陈列库'
+      : 'TROPHY VAULT (7 QUANTUM RANKS)',
     86,
     vaultY
   );
@@ -371,11 +389,13 @@ export async function renderResearcherIdCardPng(
   ctx.strokeRect(86, rareY, vaultBoxW, 134);
 
   ctx.textAlign = 'left';
-  ctx.font = '700 18px "Noto Sans Thai", "Plus Jakarta Sans", sans-serif';
+  ctx.font = '700 18px "Noto Sans Thai", "Noto Sans SC", "Plus Jakarta Sans", sans-serif';
   ctx.fillStyle = '#FACC15';
   ctx.fillText(
     th
       ? `✨ คลังคำตอบระดับตำนานที่ค้นพบ (${profile.rarestAnswers.length} รายการ)`
+      : zh
+      ? `✨ 稀有发现档案库 (${profile.rarestAnswers.length})`
       : `✨ RAREST DISCOVERIES ARCHIVE (${profile.rarestAnswers.length})`,
     112,
     rareY + 34
@@ -386,15 +406,17 @@ export async function renderResearcherIdCardPng(
     const summaryText = topRarest
       .map((r) => `${r.answerLabel} (${r.sharePct}%)`)
       .join('   •   ');
-    ctx.font = '700 24px "Plus Jakarta Sans", "Noto Sans Thai", sans-serif';
+    ctx.font = '700 24px "Plus Jakarta Sans", "Noto Sans Thai", "Noto Sans SC", sans-serif';
     ctx.fillStyle = '#FFFFFF';
     drawTruncatedText(ctx, summaryText, 112, rareY + 84, vaultBoxW - 48);
   } else {
-    ctx.font = '500 20px "Noto Sans Thai", "Plus Jakarta Sans", sans-serif';
+    ctx.font = '500 20px "Noto Sans Thai", "Noto Sans SC", "Plus Jakarta Sans", sans-serif';
     ctx.fillStyle = '#64748B';
     ctx.fillText(
       th
         ? 'ตอบระดับ Quark-Gluon หรือ Planck Singularity เพื่อบันทึกลงคลัง!'
+        : zh
+        ? '答出“夸克胶子级”或“普朗克奇点”级答案即可收录至此档案！'
         : 'Score Quark-Gluon or Planck Singularity answers to log discoveries!',
       112,
       rareY + 84

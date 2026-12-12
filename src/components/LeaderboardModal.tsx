@@ -51,6 +51,7 @@ interface PodiumStyle {
   bgClass: string;
   badgeColor: string;
   labelTh: string;
+  labelZh: string;
   labelEn: string;
   frameSize: string;
   orderClass: string;
@@ -64,6 +65,7 @@ const PODIUM_STYLES: Record<1 | 2 | 3, PodiumStyle> = {
     bgClass: 'bg-gradient-to-b from-amber-500/16 via-[#0C1730] to-[#081224]',
     badgeColor: '#FACC15',
     labelTh: 'แชมป์ #1',
+    labelZh: '冠军 #1',
     labelEn: 'CHAMPION #1',
     frameSize: 'w-20 h-20',
     orderClass: 'order-1 sm:order-2',
@@ -75,6 +77,7 @@ const PODIUM_STYLES: Record<1 | 2 | 3, PodiumStyle> = {
     bgClass: 'bg-gradient-to-b from-slate-300/12 via-[#0B162C] to-[#081224]',
     badgeColor: '#E2E8F0',
     labelTh: 'อันดับ #2',
+    labelZh: '亚军 #2',
     labelEn: 'SILVER #2',
     frameSize: 'w-16 h-16',
     orderClass: 'order-2 sm:order-1',
@@ -86,6 +89,7 @@ const PODIUM_STYLES: Record<1 | 2 | 3, PodiumStyle> = {
     bgClass: 'bg-gradient-to-b from-amber-700/15 via-[#0B162C] to-[#081224]',
     badgeColor: '#F59E0B',
     labelTh: 'อันดับ #3',
+    labelZh: '季军 #3',
     labelEn: 'BRONZE #3',
     frameSize: 'w-16 h-16',
     orderClass: 'order-3 sm:order-3',
@@ -93,11 +97,13 @@ const PODIUM_STYLES: Record<1 | 2 | 3, PodiumStyle> = {
   },
 };
 
-const DevBadge: React.FC<{ th: boolean }> = ({ th }) => (
+const DevBadge: React.FC<{ th: boolean; zh: boolean }> = ({ th, zh }) => (
   <span
     title={
       th
         ? 'บัญชีผู้พัฒนาเกม (Developer Benchmark)'
+        : zh
+        ? '开发者基准账号 (Developer Benchmark)'
         : 'Game Developer (Developer Benchmark)'
     }
     className="inline-flex items-center px-1.5 py-[2px] border border-[#FACC15]/85 bg-[#070B18] text-[#FDE047] font-pixel text-[9px] font-bold tracking-wider uppercase leading-none shrink-0 shadow-[0_0_8px_rgba(250,204,21,0.25)]"
@@ -118,6 +124,7 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
   onClose,
 }) => {
   const th = language === 'th';
+  const zh = language === 'zh';
   const [selectedMode, setSelectedMode] = useState<LeaderboardMode>(() =>
     toLeaderboardMode(initialMode)
   );
@@ -193,7 +200,7 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
         >
           <span className="font-pixel text-xs text-slate-600">#{rank}</span>
           <span className="text-xs text-slate-500 mt-1.5">
-            {th ? 'รอผู้ท้าชิง' : 'Awaiting Challenger'}
+            {th ? 'รอผู้ท้าชิง' : zh ? '虚位以待' : 'Awaiting Challenger'}
           </span>
         </div>
       );
@@ -223,7 +230,7 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
             className="font-pixel text-[11px] font-bold tracking-wider"
             style={{ color: style.badgeColor }}
           >
-            {th ? style.labelTh : style.labelEn}
+            {th ? style.labelTh : zh ? style.labelZh : style.labelEn}
           </span>
         </div>
 
@@ -244,11 +251,11 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
           <span className="text-sm font-bold text-white truncate">
             {entry.displayName}
           </span>
-          {isDevEntry && <DevBadge th={th} />}
+          {isDevEntry && <DevBadge th={th} zh={zh} />}
         </div>
         {isSelf && (
           <span className="font-pixel text-[10px] text-[#22D3EE] font-bold mt-0.5">
-            {th ? '(คุณ / YOU)' : '(YOU)'}
+            {th ? '(คุณ / YOU)' : zh ? '(你 / YOU)' : '(YOU)'}
           </span>
         )}
 
@@ -257,7 +264,7 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
           className="text-[11px] font-medium truncate w-full mt-0.5"
           style={{ color: titleMeta.accentColor }}
         >
-          {th ? titleMeta.titleTh : titleMeta.titleEn}
+          {th ? titleMeta.titleTh : zh ? titleMeta.titleZh : titleMeta.titleEn}
         </div>
 
         {/* Score & Smallest Scale OR Event Horizon Rank + RP */}
@@ -292,7 +299,13 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label={th ? 'กระดานผู้นำอันดับโลก Top 50' : 'Global Leaderboard Top 50'}
+      aria-label={
+        th
+          ? 'กระดานผู้นำอันดับโลก Top 50'
+          : zh
+          ? '全球排行榜 TOP 50'
+          : 'Global Leaderboard Top 50'
+      }
       className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/90 backdrop-blur-xs px-3 sm:px-4 py-4"
     >
       <div className="w-full max-w-4xl bg-[#071122] border-2 border-[#38BDF8] pixel-cta-glow flex flex-col max-h-[93dvh] font-sans overflow-hidden">
@@ -302,16 +315,32 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
             <Trophy className="w-6 h-6 text-[#FACC15] shrink-0" />
             <div className="min-w-0">
               <h3 className="font-pixel text-sm sm:text-base font-bold text-white tracking-wide truncate">
-                {th ? 'อันดับโลก (GLOBAL TOP 50)' : 'GLOBAL LEADERBOARD (TOP 50)'}
+                {th
+                  ? 'อันดับโลก (GLOBAL TOP 50)'
+                  : zh
+                  ? '全球排行榜 (GLOBAL TOP 50)'
+                  : 'GLOBAL LEADERBOARD (TOP 50)'}
               </h3>
               <div className="flex flex-wrap items-center gap-x-2 text-xs text-slate-400 mt-0.5">
-                <span className={selectedMode === 'event_horizon' ? 'text-[#FACC15] font-medium' : 'text-[#38BDF8] font-medium'}>
+                <span
+                  className={
+                    selectedMode === 'event_horizon'
+                      ? 'text-[#FACC15] font-medium'
+                      : 'text-[#38BDF8] font-medium'
+                  }
+                >
                   {selectedMode === 'event_horizon'
-                    ? 'EVENT HORIZON RANKED'
+                    ? zh
+                      ? '事件视界排位 · EVENT HORIZON'
+                      : 'EVENT HORIZON RANKED'
                     : selectedMode === 'classic'
                     ? th
                       ? 'CLASSIC (7 ข้อ)'
+                      : zh
+                      ? '经典模式 (7 题)'
                       : 'CLASSIC (7 Prompts)'
+                    : zh
+                    ? '量子泡沫 (∞)'
                     : 'QUANTUM FOAM (∞)'}
                 </span>
                 <span aria-hidden="true">·</span>
@@ -319,13 +348,19 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
                   {selectedMode === 'event_horizon'
                     ? th
                       ? 'เรียงตาม Rank / ★ / RP สูงสุด'
+                      : zh
+                      ? '按段位 · 星数 ★ · 胜点 RP 排序'
                       : 'Sorted by Rank · Stars · RP'
                     : selectedCategory === 'all'
                     ? th
                       ? 'รวมทุกหมวด (All Depths)'
+                      : zh
+                      ? '全部分类 (All Depths)'
                       : 'All Depths'
                     : th
                     ? activeCategoryMeta.labelTh
+                    : zh
+                    ? activeCategoryMeta.labelZh
                     : activeCategoryMeta.labelEn}
                 </span>
               </div>
@@ -337,8 +372,8 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
               type="button"
               disabled={loading}
               onClick={() => void loadLeaderboard()}
-              aria-label={th ? 'รีเฟรชอันดับ' : 'Refresh leaderboard'}
-              title={th ? 'รีเฟรชอันดับ' : 'Refresh'}
+              aria-label={th ? 'รีเฟรชอันดับ' : zh ? '刷新排行榜' : 'Refresh leaderboard'}
+              title={th ? 'รีเฟรชอันดับ' : zh ? '刷新排行榜' : 'Refresh'}
               className="p-2 bg-[#0B172B] hover:bg-[#13264A] border border-slate-700 text-slate-300 hover:text-[#38BDF8] disabled:opacity-50 transition-colors cursor-pointer"
             >
               <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin text-[#38BDF8]' : ''}`} />
@@ -346,7 +381,7 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              aria-label="Close"
+              aria-label={zh ? '关闭排行榜' : 'Close'}
               className="p-2 text-slate-400 hover:text-white transition-colors cursor-pointer"
             >
               <X className="w-5 h-5" />
@@ -372,7 +407,9 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
                   selectedMode === 'classic' ? 'text-[#38BDF8]' : 'text-slate-500'
                 }`}
               />
-              <span>{th ? 'CLASSIC (7 ข้อ)' : 'CLASSIC (7)'}</span>
+              <span>
+                {th ? 'CLASSIC (7 ข้อ)' : zh ? '经典模式 (7)' : 'CLASSIC (7)'}
+              </span>
             </button>
 
             <button
@@ -389,7 +426,7 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
                   selectedMode === 'foam' ? 'text-[#F472B6]' : 'text-slate-500'
                 }`}
               />
-              <span>QUANTUM FOAM (∞)</span>
+              <span>{zh ? '量子泡沫 (∞)' : 'QUANTUM FOAM (∞)'}</span>
             </button>
 
             <button
@@ -406,7 +443,7 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
                   selectedMode === 'event_horizon' ? 'text-[#FACC15]' : 'text-slate-500'
                 }`}
               />
-              <span>EVENT HORIZON RANKED</span>
+              <span>{zh ? '事件视界排位' : 'EVENT HORIZON RANKED'}</span>
             </button>
           </div>
 
@@ -419,9 +456,13 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
                   cat.id === 'all'
                     ? th
                       ? 'รวมทุกหมวด (All Depths)'
+                      : zh
+                      ? '全部分类 (All Depths)'
                       : 'All Depths'
                     : th
                     ? cat.labelTh
+                    : zh
+                    ? cat.labelZh
                     : cat.labelEn;
                 return (
                   <button
@@ -448,7 +489,11 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
             <div className="flex flex-col items-center justify-center py-16 gap-3 text-slate-300">
               <div className="w-8 h-8 border-2 border-[#38BDF8] border-t-transparent rounded-full animate-spin" />
               <div className="font-pixel text-xs text-slate-400 tracking-wide">
-                {th ? 'กำลังดึงข้อมูลอันดับโลก...' : 'SCANNING GLOBAL RANKINGS...'}
+                {th
+                  ? 'กำลังดึงข้อมูลอันดับโลก...'
+                  : zh
+                  ? '正在扫描全球量子排名...'
+                  : 'SCANNING GLOBAL RANKINGS...'}
               </div>
             </div>
           ) : errorState ? (
@@ -459,11 +504,15 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
                   <div className="font-pixel text-xs sm:text-sm font-bold text-amber-200">
                     {th
                       ? 'ยังไม่ได้สร้าง Firestore Composite Index สำหรับตารางอันดับ'
+                      : zh
+                      ? '排行榜需要创建 Firestore 复合索引'
                       : 'Firestore Composite Index Required'}
                   </div>
                   <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
                     {th
                       ? 'กรุณาเปิด DevTools Console (F12) เพื่อคลิกลิงก์สร้าง Index อัตโนมัติสำหรับคอลเลกชัน leaderboards (mode, category, bestScore DESC) จากนั้นรอสักครู่แล้วกดลองใหม่'
+                      : zh
+                      ? '请打开浏览器开发者控制台 (F12) 点击自动创建 leaderboards 集合复合索引 (mode, category, bestScore DESC) 的链接，生效后再点击重试。'
                       : 'Open your browser DevTools Console (F12) to access the direct Firebase Console link for the leaderboards composite index (mode, category, bestScore DESC), then retry once active.'}
                   </p>
                   {errorState.indexUrl && (
@@ -475,22 +524,34 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
               ) : errorState.kind === 'quota_exceeded' ? (
                 <>
                   <div className="font-pixel text-xs sm:text-sm font-bold text-amber-200">
-                    {th ? 'โควตาการใช้งานฐานข้อมูลเต็มชั่วคราว' : 'Database Quota Reached'}
+                    {th
+                      ? 'โควตาการใช้งานฐานข้อมูลเต็มชั่วคราว'
+                      : zh
+                      ? '数据库每日读取配额已满'
+                      : 'Database Quota Reached'}
                   </div>
                   <p className="text-xs sm:text-sm text-slate-300">
                     {th
                       ? 'โควตาการอ่านข้อมูลประจำวันของ Firestore เต็มแล้ว และจะรีเซ็ตใหม่ในวันถัดไป'
+                      : zh
+                      ? 'Firestore 今日读取配额已达上限，将于次日自动重置。'
                       : 'Daily Firestore read quota has been reached and resets the next day.'}
                   </p>
                 </>
               ) : (
                 <>
                   <div className="font-pixel text-xs sm:text-sm font-bold text-rose-200">
-                    {th ? 'ไม่สามารถโหลดกระดานผู้นำได้ในขณะนี้' : 'Could Not Load Leaderboard'}
+                    {th
+                      ? 'ไม่สามารถโหลดกระดานผู้นำได้ในขณะนี้'
+                      : zh
+                      ? '暂时无法加载排行榜'
+                      : 'Could Not Load Leaderboard'}
                   </div>
                   <p className="text-xs sm:text-sm text-slate-300">
                     {th
                       ? 'โปรดตรวจสอบการเชื่อมต่ออินเทอร์เน็ตแล้วลองใหม่อีกครั้ง'
+                      : zh
+                      ? '请检查网络连接后重试。'
                       : 'Please check your connection and try again.'}
                   </p>
                 </>
@@ -501,31 +562,46 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
                 className="inline-flex items-center gap-2 px-4 py-2 bg-[#0B172B] hover:bg-[#13264A] border border-[#38BDF8] text-xs font-pixel text-white cursor-pointer"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
-                <span>{th ? 'ลองใหม่' : 'RETRY'}</span>
+                <span>{th ? 'ลองใหม่' : zh ? '重试' : 'RETRY'}</span>
               </button>
             </div>
           ) : entries.length === 0 ? (
             <div className="border border-slate-800 bg-[#0B172B]/50 py-14 px-4 text-center space-y-2.5">
               <Trophy className="w-10 h-10 text-slate-600 mx-auto" />
               <div className="font-pixel text-xs sm:text-sm text-slate-200">
-                {th ? 'ยังไม่มีนักวิจัยติดอันดับในหมวดนี้' : 'NO RANKED RESEARCHERS YET'}
+                {th
+                  ? 'ยังไม่มีนักวิจัยติดอันดับในหมวดนี้'
+                  : zh
+                  ? '该分类暂无上榜研究员'
+                  : 'NO RANKED RESEARCHERS YET'}
               </div>
               <p className="text-xs text-slate-400 max-w-md mx-auto">
                 {th
                   ? 'ล็อกอินด้วยบัญชี Google แล้วเล่นจบรอบในโหมดและหมวดหมู่นี้เพื่อขึ้นครองอันดับ #1 คนแรก!'
+                  : zh
+                  ? '使用 Google 账号登录并完成该模式与分类的一局挑战，抢占榜首 #1！'
                   : 'Sign in with Google and complete a run in this mode & category to claim #1!'}
               </p>
             </div>
           ) : (
             <>
               {/* Top 3 Podium Showcase */}
-              <section aria-label={th ? 'แชมป์ 3 อันดับแรก' : 'Top 3 Podium'} className="space-y-2.5">
+              <section
+                aria-label={
+                  th ? 'แชมป์ 3 อันดับแรก' : zh ? '前三甲领奖台' : 'Top 3 Podium'
+                }
+                className="space-y-2.5"
+              >
                 <div className="flex items-center justify-between text-xs text-slate-400">
                   <span className="font-pixel text-[11px] text-[#FACC15] tracking-wider">
-                    {th ? 'TOP 3 PODIUM · แชมป์ควอนตัม' : 'TOP 3 PODIUM'}
+                    {th
+                      ? 'TOP 3 PODIUM · แชมป์ควอนตัม'
+                      : zh
+                      ? 'TOP 3 荣耀领奖台'
+                      : 'TOP 3 PODIUM'}
                   </span>
                   <span className="font-mono-num">
-                    {entries.length} / 50 {th ? 'นักวิจัย' : 'ranked'}
+                    {entries.length} / 50 {th ? 'นักวิจัย' : zh ? '位研究员' : 'ranked'}
                   </span>
                 </div>
 
@@ -538,16 +614,27 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
 
               {/* Ranks #4 – #50 Scrollable List */}
               {listEntries.length > 0 && (
-                <section aria-label={th ? 'อันดับ 4 ถึง 50' : 'Ranks 4 to 50'} className="space-y-2">
+                <section
+                  aria-label={
+                    th ? 'อันดับ 4 ถึง 50' : zh ? '第 4 至 50 名' : 'Ranks 4 to 50'
+                  }
+                  className="space-y-2"
+                >
                   <div className="flex items-center justify-between px-3 text-[11px] text-slate-400 font-pixel">
-                    <span>{th ? 'อันดับ 4 – 50' : 'RANKS #4 – #50'}</span>
+                    <span>
+                      {th ? 'อันดับ 4 – 50' : zh ? '第 #4 – #50 名' : 'RANKS #4 – #50'}
+                    </span>
                     <span>
                       {selectedMode === 'event_horizon'
                         ? th
                           ? 'ยศ / ดาว ★ / แต้ม RP'
+                          : zh
+                          ? '段位 / 星数 ★ / RP'
                           : 'RANK / STARS / RP'
                         : th
                         ? 'คะแนน / สเกลเล็กสุด'
+                        : zh
+                        ? '总分 / 最小尺度'
                         : 'SCORE / SMALLEST SCALE'}
                     </span>
                   </div>
@@ -600,10 +687,10 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
                                 <span className="text-xs sm:text-sm font-bold text-white truncate">
                                   {entry.displayName}
                                 </span>
-                                {isDevEntry && <DevBadge th={th} />}
+                                {isDevEntry && <DevBadge th={th} zh={zh} />}
                                 {isSelf && (
                                   <span className="font-pixel text-[10px] text-[#22D3EE] font-bold whitespace-nowrap shrink-0">
-                                    {th ? '(คุณ / YOU)' : '(YOU)'}
+                                    {th ? '(คุณ / YOU)' : zh ? '(你 / YOU)' : '(YOU)'}
                                   </span>
                                 )}
                               </div>
@@ -618,7 +705,11 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
                                   className="truncate"
                                   style={{ color: titleMeta.accentColor }}
                                 >
-                                  {th ? titleMeta.titleTh : titleMeta.titleEn}
+                                  {th
+                                    ? titleMeta.titleTh
+                                    : zh
+                                    ? titleMeta.titleZh
+                                    : titleMeta.titleEn}
                                 </span>
                               </div>
                             </div>
@@ -668,11 +759,15 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
                 <div className="text-xs sm:text-sm font-bold text-white">
                   {th
                     ? 'ยังไม่ได้เข้าสู่ระบบ (โหมดผู้เยี่ยมชม)'
+                    : zh
+                    ? '尚未登录（访客模式）'
                     : 'Playing as Guest — Not Ranked Yet'}
                 </div>
                 <div className="text-xs text-slate-400">
                   {th
                     ? 'ล็อกอินด้วยบัญชี Google เพื่อบันทึกสถิติส่วนตัวและติดอันดับโลก Top 50'
+                    : zh
+                    ? '使用 Google 账号登录即可保存个人战绩并冲击全球 Top 50 排行榜。'
                     : 'Sign in with Google to save Personal Bests and compete in the Global Top 50.'}
                 </div>
               </div>
@@ -687,9 +782,13 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
                   {authBusy
                     ? th
                       ? 'กำลังเข้าสู่ระบบ...'
+                      : zh
+                      ? '正在登录...'
                       : 'SIGNING IN...'
                     : th
                     ? 'เข้าสู่ระบบ Google'
+                    : zh
+                    ? '使用 Google 登录'
                     : 'GOOGLE SIGN IN'}
                 </span>
               </button>
@@ -705,7 +804,11 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
                     <span className="font-pixel text-xs text-[#22D3EE] font-bold">
-                      {th ? `อันดับของคุณ: #${myTop50Index + 1}` : `YOUR RANK: #${myTop50Index + 1}`}
+                      {th
+                        ? `อันดับของคุณ: #${myTop50Index + 1}`
+                        : zh
+                        ? `你的当前排名: #${myTop50Index + 1}`
+                        : `YOUR RANK: #${myTop50Index + 1}`}
                     </span>
                     <span className="font-pixel text-[10px] text-[#FACC15]">
                       LV. {researcherProfile?.level ?? myTop50Entry.level}
@@ -715,7 +818,7 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
                     <span className="text-xs text-slate-300 truncate">
                       {researcherProfile?.displayName ?? myTop50Entry.displayName}
                     </span>
-                    {(myTop50Entry.isAdmin || isAdmin) && <DevBadge th={th} />}
+                    {(myTop50Entry.isAdmin || isAdmin) && <DevBadge th={th} zh={zh} />}
                   </div>
                 </div>
               </div>
@@ -761,22 +864,30 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
                     <span className="font-pixel text-xs text-slate-200 font-bold">
-                      {th ? 'อันดับของคุณ: ยังไม่ติด Top 50' : 'YOUR RANK: NOT IN TOP 50'}
+                      {th
+                        ? 'อันดับของคุณ: ยังไม่ติด Top 50'
+                        : zh
+                        ? '你的当前排名: 暂未进入 Top 50'
+                        : 'YOUR RANK: NOT IN TOP 50'}
                     </span>
                     {researcherProfile && (
                       <span className="font-pixel text-[10px] text-[#FACC15]">
                         LV. {researcherProfile.level}
                       </span>
                     )}
-                    {isAdmin && <DevBadge th={th} />}
+                    {isAdmin && <DevBadge th={th} zh={zh} />}
                   </div>
                   <div className="text-xs text-slate-400 truncate">
                     {myExternalEntry
                       ? th
                         ? 'ทำคะแนนให้สูงขึ้นเพื่อแซงเข้าสู่ Top 50!'
+                        : zh
+                        ? '继续刷新个人最佳成绩，冲入全球 Top 50！'
                         : 'Beat your personal best to break into the Top 50!'
                       : th
                       ? 'ยังไม่มีสถิติในโหมดและหมวดหมู่นี้ — ลองเล่นจบรอบแรกเลย!'
+                      : zh
+                      ? '你在该模式与分类下暂无成绩，完成一局即可上榜！'
                       : 'No record in this mode & category yet — finish a run to rank!'}
                   </div>
                 </div>
@@ -821,6 +932,8 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
           <span>
             {th
               ? 'รายชื่อที่มีป้ายกำกับ [DEV] คือบัญชีผู้พัฒนาเกม (Developer Benchmark)'
+              : zh
+              ? '带有 [DEV] 徽章的条目为游戏开发者基准账号 (Developer Benchmark)。'
               : 'Entries tagged [DEV] belong to the game developer (Developer Benchmark).'}
           </span>
         </div>

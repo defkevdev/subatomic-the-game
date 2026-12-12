@@ -1,7 +1,8 @@
-import { AnswerEntry, GameMode, RarityTier, TriviaPrompt } from '../types/game';
+import { AnswerEntry, GameMode, Language, RarityTier, TriviaPrompt } from '../types/game';
 import { cacheVerifiedAnswer } from '../utils/answerCache';
 import { matchAnswerWithCorrection } from '../utils/matcher';
 import { getPromptScale, SCALE_TAG_META } from '../utils/promptScale';
+import { getCachedZhPromptTranslation, saveCachedZhPromptTranslation } from '../utils/storage';
 
 export type AnswerVerifySource = 'preset_alias' | 'cached_rare' | 'ai_judge' | 'rejected';
 
@@ -14,6 +15,7 @@ export interface JudgeOutcome {
   aiMatchedEntity?: string;
   reasonEn?: string;
   reasonTh?: string;
+  reasonZh?: string;
 }
 
 const VALID_TIERS = new Set<Exclude<RarityTier, 'miss'>>([
@@ -24,6 +26,48 @@ const VALID_TIERS = new Set<Exclude<RarityTier, 'miss'>>([
   'deep_cut',
   'krillion',
 ]);
+
+/**
+ * Translates an existing static English prompt to Simplified Chinese on-demand
+ * with localStorage caching so the 483-question DB remains untouched.
+ */
+export async function translatePromptToZh(prompt: TriviaPrompt): Promise<string | null> {
+  if (prompt.promptZh?.trim()) {
+    return prompt.promptZh.trim();
+  }
+  const cached = getCachedZhPromptTranslation(prompt.id);
+  if (cached) {
+    return cached;
+  }
+
+  const scaleTag = getPromptScale(prompt);
+  const scaleMeta = SCALE_TAG_META[scaleTag];
+
+  try {
+    const res = await fetch('/api/translate-prompt', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        promptId: prompt.id,
+        prompt: prompt.prompt,
+        category: prompt.category,
+        scaleRange: `${scaleMeta.labelEn} (${scaleMeta.comparisonEn})`,
+      }),
+    });
+    if (!res.ok) return null;
+    const data = (await res.json()) as { promptZh?: string };
+    const translated = data.promptZh?.trim() || '';
+    if (translated) {
+      saveCachedZhPromptTranslation(prompt.id, translated);
+      return translated;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
 
 /**
  * Two-level Answer Verification Pipeline for SUBATOMIC:
@@ -39,7 +83,8 @@ const VALID_TIERS = new Set<Exclude<RarityTier, 'miss'>>([
 export async function verifyAnswerTwoLevels(
   prompt: TriviaPrompt,
   rawInput: string,
-  mode: GameMode = 'classic'
+  mode: GameMode = 'classic',
+  language: Language = 'th'
 ): Promise<JudgeOutcome> {
   const trimmed = rawInput.trim();
   if (!trimmed) {
@@ -66,11 +111,12 @@ export async function verifyAnswerTwoLevels(
       suggestions: [],
       reasonEn: `Matched ${scaleMeta.labelEn} target`,
       reasonTh: `ตรงตามเงื่อนไขและสเกล ${scaleMeta.labelTh}`,
+      reasonZh: `符合 ${scaleMeta.labelZh} 尺度与条件`,
     };
   }
 
   // === Level 2: AI Semantic Judge (gemini-flash-lite-latest) ===
-  const scaleRange = `${scaleMeta.labelEn} (${scaleMeta.comparisonEn}) / ${scaleMeta.labelTh} (${scaleMeta.comparisonTh})`;
+  const scaleRange = `${scaleMeta.labelEn} (${scaleMeta.comparisonEn}) / ${scaleMeta.labelZh} (${scaleMeta.comparisonZh})`;
 
   try {
     const res = await fetch('/api/verify-answer', {
@@ -82,9 +128,11 @@ export async function verifyAnswerTwoLevels(
         promptId: prompt.id,
         prompt: prompt.prompt,
         promptTh: prompt.promptTh,
+        promptZh: prompt.promptZh || getCachedZhPromptTranslation(prompt.id) || '',
         scaleRange,
         playerAnswer: trimmed,
         mode,
+        language,
       }),
     });
 
@@ -98,6 +146,7 @@ export async function verifyAnswerTwoLevels(
         suggestions: localOutcome.suggestions,
         reasonEn: 'Unable to verify with AI judge.',
         reasonTh: 'ไม่สามารถเชื่อมต่อระบบตรวจคำตอบ AI ได้',
+        reasonZh: '无法连接 AI 语义判定系统',
       };
     }
 
@@ -107,6 +156,7 @@ export async function verifyAnswerTwoLevels(
       tier?: string;
       reasonEn?: string;
       reasonTh?: string;
+      reasonZh?: string;
       error?: string;
     } = await res.json();
 
@@ -156,6 +206,7 @@ export async function verifyAnswerTwoLevels(
         aiMatchedEntity: canonicalName,
         reasonEn: data.reasonEn || `Verified for ${scaleMeta.labelEn}`,
         reasonTh: data.reasonTh || `ตรงตามสเกล ${scaleMeta.labelTh}`,
+        reasonZh: data.reasonZh || `符合 ${scaleMeta.labelZh} 尺度`,
       };
     }
 
@@ -168,6 +219,7 @@ export async function verifyAnswerTwoLevels(
       suggestions: localOutcome.suggestions,
       reasonEn: data.reasonEn || 'Does not match prompt conditions or scale.',
       reasonTh: data.reasonTh || 'คำตอบไม่ตรงเงื่อนไขหรือผิดสเกลขนาดทางกายภาพ',
+      reasonZh: data.reasonZh || '答案不符合题目条件或物理尺度范围',
     };
   } catch (err) {
     console.warn('[AI Semantic Judge] Request failed, falling back to reject:', err);
@@ -179,7 +231,7 @@ export async function verifyAnswerTwoLevels(
       suggestions: localOutcome.suggestions,
       reasonEn: 'Verification request failed.',
       reasonTh: 'การตรวจสอบคำตอบขัดข้อง',
+      reasonZh: '答案校验请求失败',
     };
   }
 }
-

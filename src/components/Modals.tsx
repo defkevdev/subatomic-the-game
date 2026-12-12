@@ -62,17 +62,18 @@ export const PauseModal: React.FC<PauseModalProps> = ({
   onMainMenu,
 }) => {
   const th = language === 'th';
+  const zh = language === 'zh';
   return (
     <div className="fixed inset-0 z-40 flex items-center justify-center bg-slate-950/80 px-4">
       <div className="w-full max-w-sm bg-[#071122] border-2 border-[#38BDF8] p-6 space-y-5 pixel-cta-glow">
         <div className="flex items-center justify-between">
           <h3 className="font-pixel text-xl font-bold text-white">
-            {th ? 'หยุดชั่วคราว' : 'PAUSED'}
+            {th ? 'หยุดชั่วคราว' : zh ? '实验暂停' : 'PAUSED'}
           </h3>
           <button
             type="button"
             onClick={onResume}
-            aria-label="Close"
+            aria-label={zh ? '关闭' : 'Close'}
             className="p-1.5 text-slate-400 hover:text-white cursor-pointer"
           >
             <X className="w-5 h-5" />
@@ -84,7 +85,7 @@ export const PauseModal: React.FC<PauseModalProps> = ({
             onClick={onResume}
             className="w-full py-3 bg-[#38BDF8] hover:bg-cyan-300 border-2 border-[#38BDF8] text-slate-950 font-pixel font-bold text-xs tracking-wider transition-colors cursor-pointer"
           >
-            {th ? 'ดำเนินการต่อ (ESC)' : 'RESUME (ESC)'}
+            {th ? 'ดำเนินการต่อ (ESC)' : zh ? '继续观测 (ESC)' : 'RESUME (ESC)'}
           </button>
           {mode !== 'event_horizon' && (
             <button
@@ -92,7 +93,7 @@ export const PauseModal: React.FC<PauseModalProps> = ({
               onClick={onRestart}
               className="w-full py-3 bg-[#0A172D] hover:bg-[#13264A] border-2 border-slate-600 text-slate-100 font-pixel text-xs tracking-wide transition-colors cursor-pointer"
             >
-              {th ? 'เริ่มรอบใหม่' : 'NEW RUN'}
+              {th ? 'เริ่มรอบใหม่' : zh ? '重新开始本轮' : 'NEW RUN'}
             </button>
           )}
           <button
@@ -100,7 +101,7 @@ export const PauseModal: React.FC<PauseModalProps> = ({
             onClick={onMainMenu}
             className="w-full py-3 bg-transparent hover:bg-slate-800/70 border-2 border-slate-700 text-slate-300 font-pixel text-xs tracking-wide transition-colors cursor-pointer"
           >
-            {th ? 'กลับหน้าหลัก' : 'MAIN MENU'}
+            {th ? 'กลับหน้าหลัก' : zh ? '返回主菜单' : 'MAIN MENU'}
           </button>
         </div>
       </div>
@@ -174,6 +175,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
   const [nowMs, setNowMs] = useState(() => Date.now());
 
   const th = language === 'th';
+  const zh = language === 'zh';
   const isEh = mode === 'event_horizon';
   const rank = getQuantumRank(totalPoints, results.length);
   const zone = getQuantumZone(scaleExponent);
@@ -203,12 +205,22 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
 
   const buildShareText = () => {
     const emojis = results.map((r) => TIER_META[r.tier].emoji).join('');
-    const comparisonText = th ? formatted.comparisonTh : formatted.comparisonEn;
+    const comparisonText = th
+      ? formatted.comparisonTh
+      : zh
+      ? formatted.comparisonZh
+      : formatted.comparisonEn;
     const modeTitle =
       mode === 'event_horizon'
-        ? 'Event Horizon Ranked'
+        ? zh
+          ? '事件视界排位'
+          : 'Event Horizon Ranked'
         : mode === 'classic'
-        ? 'Classic 7'
+        ? zh
+          ? '经典模式 (7题)'
+          : 'Classic 7'
+        : zh
+        ? '量子泡沫生存'
         : 'Quantum Foam Survival';
     const ehLine = ehNextSnap && ehSummary
       ? `Event Horizon Rank: ${ehNextSnap.displayLabel} (${ehSummary.netRp >= 0 ? `+${ehSummary.netRp}` : ehSummary.netRp} RP)`
@@ -216,9 +228,9 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
     return [
       `SUBATOMIC: UNLIMITED (${modeTitle})`,
       ...(ehLine ? [ehLine] : []),
-      `Size: ${formatted.fullText} (${comparisonText}) · ${totalPoints} pts`,
-      `Band: ${th ? zone.nameTh : zone.nameEn}`,
-      `Rank: ${rank.titleEn} ${rank.emoji}`,
+      `${zh ? '尺度' : 'Size'}: ${zh ? formatted.fullTextZh : formatted.fullText} (${comparisonText}) · ${totalPoints} pts`,
+      `${zh ? '区间' : 'Band'}: ${th ? zone.nameTh : zh ? zone.nameZh : zone.nameEn}`,
+      `${zh ? '评级' : 'Rank'}: ${zh ? `${rank.titleEn} (${rank.titleZh})` : rank.titleEn} ${rank.emoji}`,
       emojis,
     ].join('\n');
   };
@@ -267,6 +279,8 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
           setCardError(
             th
               ? 'ไม่สามารถสร้างการ์ดภาพได้ กรุณาลองใหม่อีกครั้ง'
+              : zh
+              ? '暂时无法生成分享卡片，请重试。'
               : 'Could not render the share card. Please try again.'
           );
           setCardLoading(false);
@@ -279,7 +293,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
         URL.revokeObjectURL(createdUrl);
       }
     };
-  }, [shareModalOpen, language, mode, category, results, scaleExponent, totalPoints, th]);
+  }, [shareModalOpen, language, mode, category, results, scaleExponent, totalPoints, th, zh]);
 
   const handleCloseShareModal = () => {
     setShareModalOpen(false);
@@ -299,7 +313,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    setShareFeedback(th ? 'บันทึกรูปภาพ PNG แล้ว!' : 'Saved PNG image!');
+    setShareFeedback(th ? 'บันทึกรูปภาพ PNG แล้ว!' : zh ? '已保存 PNG 图片！' : 'Saved PNG image!');
     window.setTimeout(() => setShareFeedback(null), 2600);
   };
 
@@ -358,7 +372,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
     if (isCoarsePointer) {
       const shareResult = await tryNavigatorShare();
       if (shareResult === 'shared') {
-        setShareFeedback(th ? 'แชร์การ์ดสำเร็จ!' : 'Shared card!');
+        setShareFeedback(th ? 'แชร์การ์ดสำเร็จ!' : zh ? '卡片分享成功！' : 'Shared card!');
         window.setTimeout(() => setShareFeedback(null), 2600);
         return;
       }
@@ -371,6 +385,8 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
       setShareFeedback(
         th
           ? 'คัดลอกรูปภาพแล้ว! กด Ctrl+V วางในแชทได้เลย'
+          : zh
+          ? '已复制图片！可直接 Ctrl+V 粘贴到聊天窗口'
           : 'Image copied! Paste directly into chat.'
       );
       window.setTimeout(() => setShareFeedback(null), 3000);
@@ -380,7 +396,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
     if (!isCoarsePointer) {
       const shareResult = await tryNavigatorShare();
       if (shareResult === 'shared') {
-        setShareFeedback(th ? 'แชร์การ์ดสำเร็จ!' : 'Shared card!');
+        setShareFeedback(th ? 'แชร์การ์ดสำเร็จ!' : zh ? '卡片分享成功！' : 'Shared card!');
         window.setTimeout(() => setShareFeedback(null), 2600);
         return;
       }
@@ -392,12 +408,18 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
       setShareFeedback(
         th
           ? 'เบราว์เซอร์ไม่รองรับการคัดลอกภาพ — คัดลอกข้อความสรุปผลแล้ว!'
+          : zh
+          ? '当前浏览器不支持复制图片 — 已复制文本战报！'
           : 'Image clipboard unsupported — copied text summary!'
       );
       window.setTimeout(() => setShareFeedback(null), 3000);
     } catch {
       setShareFeedback(
-        th ? 'กรุณากดปุ่มบันทึกรูปภาพ PNG แทน' : 'Please use Download PNG instead.'
+        th
+          ? 'กรุณากดปุ่มบันทึกรูปภาพ PNG แทน'
+          : zh
+          ? '请改用“保存 PNG 图片”按钮。'
+          : 'Please use Download PNG instead.'
       );
       window.setTimeout(() => setShareFeedback(null), 3000);
     }
@@ -420,17 +442,23 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
             {mode === 'event_horizon'
               ? th
                 ? 'สรุปผล EVENT HORIZON RANKED'
+                : zh
+                ? '事件视界排位战报'
                 : 'EVENT HORIZON RANKED COMPLETE'
               : mode === 'classic'
               ? th
                 ? 'สรุปผล CLASSIC SCALE'
+                : zh
+                ? '经典模式实验报告'
                 : 'CLASSIC SCALE COMPLETE'
               : th
               ? 'สรุปผล QUANTUM FOAM'
+              : zh
+              ? '量子泡沫生存总结'
               : 'QUANTUM FOAM COMPLETE'}
             {isNewBest && (
               <span className="text-[#FACC15] font-bold">
-                {th ? ' · สถิติใหม่!' : ' · NEW BEST!'}
+                {th ? ' · สถิติใหม่!' : zh ? ' · 新纪录！' : ' · NEW BEST!'}
               </span>
             )}
           </div>
@@ -463,13 +491,21 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
                   }`}
                 >
                   {ehSummary.promotionKind === 'star_up'
-                    ? `★ STAR ASCENSION ★! ${ehNextSnap.displayLabel}`
+                    ? zh
+                      ? `★ 星耀晋升 ★! ${ehNextSnap.displayLabel}`
+                      : `★ STAR ASCENSION ★! ${ehNextSnap.displayLabel}`
                     : ehSummary.promotionKind === 'rank_up'
-                    ? `⚡ RANK UP! ${ehNextSnap.displayLabel}`
+                    ? zh
+                      ? `⚡ 段位晋级！${ehNextSnap.displayLabel}`
+                      : `⚡ RANK UP! ${ehNextSnap.displayLabel}`
                     : ehSummary.promotionKind === 'phase_up'
-                    ? `▲ PHASE UP! ${ehNextSnap.displayLabel}`
+                    ? zh
+                      ? `▲ 阶段晋升！${ehNextSnap.displayLabel}`
+                      : `▲ PHASE UP! ${ehNextSnap.displayLabel}`
                     : th
                     ? `▼ ลดขั้นลงเป็น ${ehNextSnap.displayLabel}`
+                    : zh
+                    ? `▼ 段位降级至 ${ehNextSnap.displayLabel}`
                     : `▼ DEMOTED TO ${ehNextSnap.displayLabel}`}
                 </div>
               )}
@@ -520,7 +556,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
                   {rank.titleEn}
                 </h3>
                 <div className="font-sans text-sm font-semibold text-slate-200">
-                  {rank.titleTh}
+                  {zh ? rank.titleZh : rank.titleTh}
                 </div>
               </div>
             </>
@@ -529,23 +565,27 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
           {/* Final Scale + Reference Icon + Points */}
           <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs sm:text-sm text-slate-300">
             <span className="font-mono-num text-base sm:text-lg font-bold text-white">
-              {formatted.fullText}
+              {zh ? formatted.fullTextZh : formatted.fullText}
             </span>
             <span className="inline-flex items-center gap-1.5">
               <ScaleReferenceIcon unit={formatted.unit} className="w-5 h-5 shrink-0" />
               <span className="font-semibold text-[#38BDF8]">
-                {th ? formatted.comparisonTh : formatted.comparisonEn}
+                {th
+                  ? formatted.comparisonTh
+                  : zh
+                  ? formatted.comparisonZh
+                  : formatted.comparisonEn}
               </span>
             </span>
             <span className="font-mono-num text-slate-300">
-              · {totalPoints} pts · {results.length} {th ? 'ข้อ' : 'prompts'}
+              · {totalPoints} pts · {results.length} {th ? 'ข้อ' : zh ? '题' : 'prompts'}
             </span>
           </div>
 
           {/* Praise / Consolation Message */}
           {!isEh && (
             <div className="w-full max-w-lg bg-[#0B172B]/90 border border-slate-700/80 px-4 py-2 text-xs sm:text-sm text-slate-200 leading-relaxed font-sans">
-              {th ? rank.messageTh : rank.messageEn}
+              {th ? rank.messageTh : zh ? rank.messageZh : rank.messageEn}
             </div>
           )}
 
@@ -559,7 +599,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
                   </span>
                   {xpSummary.leveledUp && (
                     <span className="px-1.5 py-0.5 bg-amber-400/20 border border-[#FACC15] font-pixel text-[10px] text-[#FEF08A] animate-pulse">
-                      ⚡ LEVEL UP!
+                      {zh ? '⚡ 等级提升！' : '⚡ LEVEL UP!'}
                     </span>
                   )}
                   {isEh && (
@@ -593,7 +633,9 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
               <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-sans">
                 <span className="font-mono-num text-slate-400">
                   {nextLevelState.isMaxLevel
-                    ? 'MAX LEVEL 333 REACHED'
+                    ? zh
+                      ? '已达最高等级 LV.333'
+                      : 'MAX LEVEL 333 REACHED'
                     : `${nextLevelState.currentLevelXp.toLocaleString()} / ${nextLevelState.requiredForNext.toLocaleString()} XP`}
                 </span>
                 {isLoggedIn ? (
@@ -602,7 +644,11 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
                     onClick={onOpenResearcherCard}
                     className="text-emerald-300 hover:text-emerald-200 underline cursor-pointer"
                   >
-                    {th ? 'ซิงค์ลงบัตรนักวิจัยแล้ว ✓' : 'Synced to Researcher ID ✓'}
+                    {th
+                      ? 'ซิงค์ลงบัตรนักวิจัยแล้ว ✓'
+                      : zh
+                      ? '已同步至研究员档案 ✓'
+                      : 'Synced to Researcher ID ✓'}
                   </button>
                 ) : (
                   onPlayerLogin && (
@@ -613,6 +659,8 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
                     >
                       {th
                         ? 'ล็อกอิน Google เพื่อเก็บเลเวลถาวร'
+                        : zh
+                        ? '登录 Google 账号以永久保存经验值'
                         : 'Sign in with Google to save XP'}
                     </button>
                   )
@@ -630,6 +678,11 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
               res.tier === 'miss' || res.tier === 'plankton'
                 ? getDeepestSampleAnswer(res.prompt)
                 : null;
+            const reasonText = th
+              ? res.aiReasonTh || res.aiReasonEn || res.aiReasonZh
+              : zh
+              ? res.aiReasonZh || res.aiReasonEn || res.aiReasonTh
+              : res.aiReasonEn || res.aiReasonTh || res.aiReasonZh;
             return (
               <div
                 key={`${res.prompt.id}-${idx}`}
@@ -637,24 +690,28 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
               >
                 <div className="min-w-0">
                   <div className="text-xs text-slate-400 truncate">
-                    {idx + 1}. {res.prompt.prompt}
+                    {idx + 1}. {zh && res.prompt.promptZh ? res.prompt.promptZh : res.prompt.prompt}
                   </div>
                   <div className="text-sm font-semibold text-white truncate">
                     {res.matchedAnswer
                       ? res.matchedAnswer.label
                       : th
                       ? 'Decoherence (พลาดเป้า)'
+                      : zh
+                      ? '量子退相干 (未命中)'
                       : 'Decoherence'}
                   </div>
-                  {(res.aiReasonTh || res.aiReasonEn) && (
+                  {reasonText && (
                     <div className="text-[11px] text-purple-200/85 truncate mt-0.5">
-                      {th ? res.aiReasonTh || res.aiReasonEn : res.aiReasonEn || res.aiReasonTh}
+                      {reasonText}
                     </div>
                   )}
                   {deepSample && (
                     <div className="text-[11px] text-slate-400/80 truncate mt-0.5">
                       {th
                         ? `คำตอบระดับลึก: ${deepSample.label}`
+                        : zh
+                        ? `深度参考答案: ${deepSample.label}`
                         : `Deep answer: ${deepSample.label}`}
                     </div>
                   )}
@@ -679,7 +736,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
                     </span>
                   )}
                   <TierIcon tier={res.tier} className="w-4 h-4" />
-                  <span className="hidden sm:inline">{meta.labelEn}</span>
+                  <span className="hidden sm:inline">{zh ? meta.labelZh : meta.labelEn}</span>
                   <span className="font-mono-num text-slate-200">
                     {formatOrdersDelta(res.ordersShrunk, language)}
                   </span>
@@ -699,7 +756,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
               className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 bg-[#FACC15] hover:bg-amber-300 active:translate-y-0.5 border-2 border-[#FEF08A] text-slate-950 font-pixel font-bold text-xs sm:text-sm tracking-wider shadow-[0_0_24px_rgba(250,204,21,0.48),4px_4px_0_rgba(2,6,23,0.9)] transition-all whitespace-nowrap cursor-pointer"
             >
               <Home className="w-4 h-4 stroke-[2.5] shrink-0" />
-              <span>{th ? 'กลับสู่หน้าหลัก' : 'MAIN MENU'}</span>
+              <span>{th ? 'กลับสู่หน้าหลัก' : zh ? '返回主菜单' : 'MAIN MENU'}</span>
             </button>
 
             {isEh && ehCooldownRemaining > 0 ? (
@@ -709,7 +766,9 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
                 className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 bg-rose-950/75 border-2 border-rose-500/70 text-rose-200 font-mono-num font-bold text-xs tracking-wider whitespace-nowrap cursor-not-allowed"
               >
                 <Lock className="w-4 h-4 text-rose-400 shrink-0" />
-                <span>COOLDOWN {formatCooldownHMS(ehCooldownRemaining)}</span>
+                <span>
+                  {zh ? '冷却中' : 'COOLDOWN'} {formatCooldownHMS(ehCooldownRemaining)}
+                </span>
               </button>
             ) : (
               <button
@@ -718,7 +777,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
                 className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 bg-[#091326] hover:bg-[#10213F] border-2 border-[#38BDF8] text-white font-pixel font-bold text-xs sm:text-sm tracking-wider transition-colors whitespace-nowrap cursor-pointer pixel-cta-glow"
               >
                 <RotateCcw className="w-4 h-4 shrink-0" />
-                <span>{th ? 'เล่นรอบใหม่' : 'PLAY AGAIN'}</span>
+                <span>{th ? 'เล่นรอบใหม่' : zh ? '再来一局' : 'PLAY AGAIN'}</span>
               </button>
             )}
           </div>
@@ -740,9 +799,13 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
                   {copied
                     ? th
                       ? 'คัดลอกแล้ว!'
+                      : zh
+                      ? '已复制！'
                       : 'COPIED!'
                     : th
                     ? 'คัดลอกผล'
+                    : zh
+                    ? '复制战报'
                     : 'COPY LOG'}
                 </span>
               </button>
@@ -753,7 +816,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
                   className="inline-flex items-center gap-2 px-3.5 py-2 bg-[#0A172D] hover:bg-[#13264A] border-2 border-[#FACC15]/75 hover:border-[#FACC15] text-xs font-pixel text-amber-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <Trophy className="w-4 h-4 text-[#FACC15]" />
-                  <span>{th ? 'อันดับโลก' : 'TOP 50'}</span>
+                  <span>{th ? 'อันดับโลก' : zh ? '排行榜' : 'TOP 50'}</span>
                 </button>
               )}
             </div>
@@ -764,7 +827,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
               className="ml-auto inline-flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-cyan-500 via-sky-500 to-purple-600 hover:from-cyan-400 hover:via-sky-400 hover:to-purple-500 border-2 border-cyan-300 text-white font-pixel font-bold text-xs tracking-wide shadow-[0_0_18px_rgba(56,189,248,0.4)] transition-all whitespace-nowrap shrink-0 cursor-pointer"
             >
               <ImageIcon className="w-4 h-4" />
-              <span>{th ? 'สร้างการ์ดอวดเพื่อน' : 'SHARE CARD'}</span>
+              <span>{th ? 'สร้างการ์ดอวดเพื่อน' : zh ? '生成战绩卡片' : 'SHARE CARD'}</span>
             </button>
           </div>
 
@@ -777,6 +840,8 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
               >
                 {th
                   ? 'พบข้อผิดพลาดหรือ AI ตรวจคำตอบคลาดเคลื่อน? แจ้งทีมพัฒนา'
+                  : zh
+                  ? '发现题目错误或 AI 误判？点击向开发团队反馈'
                   : 'Spot an error or AI misjudgment? Report Issue'}
               </button>
             </div>
@@ -791,16 +856,24 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
             <div className="flex items-center justify-between gap-3 shrink-0">
               <div>
                 <h4 className="font-pixel text-sm sm:text-base font-bold text-white tracking-wide">
-                  {th ? 'การ์ดสรุปผลงานควอนตัม' : 'QUANTUM RESULT CARD'}
+                  {th
+                    ? 'การ์ดสรุปผลงานควอนตัม'
+                    : zh
+                    ? '量子观测战绩卡片'
+                    : 'QUANTUM RESULT CARD'}
                 </h4>
                 <p className="text-xs text-slate-400 font-sans mt-0.5">
-                  {th ? 'ภาพความละเอียด HD 1080 × 1350 px' : 'HD 1080 × 1350 px PNG export'}
+                  {th
+                    ? 'ภาพความละเอียด HD 1080 × 1350 px'
+                    : zh
+                    ? '高清 PNG 导出 (1080 × 1350 px)'
+                    : 'HD 1080 × 1350 px PNG export'}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={handleCloseShareModal}
-                aria-label="Close"
+                aria-label={zh ? '关闭' : 'Close'}
                 className="p-1.5 text-slate-400 hover:text-white transition-colors cursor-pointer"
               >
                 <X className="w-5 h-5" />
@@ -813,7 +886,11 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
                 <div className="flex flex-col items-center gap-3 py-16 text-slate-300">
                   <div className="w-8 h-8 border-2 border-[#38BDF8] border-t-transparent rounded-full animate-spin" />
                   <span className="font-sans text-xs text-slate-400">
-                    {th ? 'กำลังเรนเดอร์การ์ดความละเอียดสูง...' : 'Rendering HD card...'}
+                    {th
+                      ? 'กำลังเรนเดอร์การ์ดความละเอียดสูง...'
+                      : zh
+                      ? '正在渲染高清战绩卡片...'
+                      : 'Rendering HD card...'}
                   </span>
                 </div>
               ) : cardError ? (
@@ -827,7 +904,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
                     }}
                     className="px-4 py-2 bg-[#0A172D] border border-[#38BDF8] text-xs font-pixel text-white cursor-pointer"
                   >
-                    {th ? 'ลองใหม่' : 'RETRY'}
+                    {th ? 'ลองใหม่' : zh ? '重试' : 'RETRY'}
                   </button>
                 </div>
               ) : renderedCard ? (
@@ -854,7 +931,13 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
                 className="inline-flex items-center justify-center gap-2 px-4 py-3 bg-gradient-to-r from-cyan-500 to-purple-600 hover:from-cyan-400 hover:to-purple-500 disabled:opacity-50 border-2 border-cyan-300 text-white font-sans font-bold text-xs sm:text-sm transition-all whitespace-nowrap cursor-pointer"
               >
                 <Download className="w-4 h-4 shrink-0" />
-                <span>{th ? 'บันทึกรูปภาพ (Download PNG)' : 'Download PNG'}</span>
+                <span>
+                  {th
+                    ? 'บันทึกรูปภาพ (Download PNG)'
+                    : zh
+                    ? '保存 PNG 图片'
+                    : 'Download PNG'}
+                </span>
               </button>
 
               <button
@@ -864,7 +947,13 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
                 className="inline-flex items-center justify-center gap-2 px-4 py-3 bg-[#0A172D] hover:bg-[#13264A] disabled:opacity-50 border-2 border-[#38BDF8] text-slate-100 font-sans font-bold text-xs sm:text-sm transition-colors whitespace-nowrap cursor-pointer"
               >
                 <Share2 className="w-4 h-4 text-[#38BDF8] shrink-0" />
-                <span>{th ? 'แชร์ / คัดลอกรูปภาพ' : 'Share / Copy Image'}</span>
+                <span>
+                  {th
+                    ? 'แชร์ / คัดลอกรูปภาพ'
+                    : zh
+                    ? '分享 / 复制图片'
+                    : 'Share / Copy Image'}
+                </span>
               </button>
             </div>
           </div>
@@ -888,6 +977,7 @@ export const LogbookModal: React.FC<LogbookModalProps> = ({
   onClose,
 }) => {
   const th = language === 'th';
+  const zh = language === 'zh';
 
   const bestClassicFmt = formatQuantumScale(stats.bestClassicExponent);
   const bestEndlessFmt = formatQuantumScale(stats.bestEndlessExponent);
@@ -899,12 +989,12 @@ export const LogbookModal: React.FC<LogbookModalProps> = ({
         <div className="space-y-3.5">
           <div className="flex items-center justify-between">
             <h3 className="font-pixel text-lg sm:text-xl font-bold text-white tracking-wide">
-              {th ? 'สถิติ & ประวัติ' : 'STATS & HISTORY'}
+              {th ? 'สถิติ & ประวัติ' : zh ? '统计与观测记录' : 'STATS & HISTORY'}
             </h3>
             <button
               type="button"
               onClick={onClose}
-              aria-label="Close"
+              aria-label={zh ? '关闭' : 'Close'}
               className="p-1.5 text-slate-400 hover:text-white transition-colors cursor-pointer"
             >
               <X className="w-5 h-5" />
@@ -916,7 +1006,7 @@ export const LogbookModal: React.FC<LogbookModalProps> = ({
               type="button"
               className="px-3.5 py-1.5 text-xs font-semibold bg-[#38BDF8]/18 text-[#38BDF8] border border-[#38BDF8]/50 cursor-default"
             >
-              {th ? 'สถิติ & ประวัติ' : 'Stats & History'}
+              {th ? 'สถิติ & ประวัติ' : zh ? '统计与历史记录' : 'Stats & History'}
             </button>
           </div>
         </div>
@@ -926,7 +1016,7 @@ export const LogbookModal: React.FC<LogbookModalProps> = ({
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
             <div className="bg-[#0B172B]/80 border border-slate-800 px-3 py-2.5">
               <div className="text-[11px] text-slate-400">
-                {th ? 'จำนวนรอบ' : 'Total Runs'}
+                {th ? 'จำนวนรอบ' : zh ? '累计实验次数' : 'Total Runs'}
               </div>
               <div className="font-mono-num text-base font-bold text-white mt-0.5">
                 {stats.totalRuns}
@@ -934,7 +1024,7 @@ export const LogbookModal: React.FC<LogbookModalProps> = ({
             </div>
             <div className="bg-[#0B172B]/80 border border-slate-800 px-3 py-2.5">
               <div className="text-[11px] text-slate-400">
-                {th ? 'สถิติ Classic' : 'Best Classic'}
+                {th ? 'สถิติ Classic' : zh ? '经典最佳尺度' : 'Best Classic'}
               </div>
               <div className="font-mono-num text-base font-bold text-[#38BDF8] mt-0.5">
                 {bestClassicFmt.shortText}
@@ -942,7 +1032,7 @@ export const LogbookModal: React.FC<LogbookModalProps> = ({
             </div>
             <div className="bg-[#0B172B]/80 border border-slate-800 px-3 py-2.5">
               <div className="text-[11px] text-slate-400">
-                {th ? 'สถิติ Foam' : 'Best Foam'}
+                {th ? 'สถิติ Foam' : zh ? '泡沫最佳尺度' : 'Best Foam'}
               </div>
               <div className="font-mono-num text-base font-bold text-[#F472B6] mt-0.5">
                 {bestEndlessFmt.shortText}
@@ -950,7 +1040,7 @@ export const LogbookModal: React.FC<LogbookModalProps> = ({
             </div>
             <div className="bg-[#0B172B]/80 border border-slate-800 px-3 py-2.5">
               <div className="text-[11px] text-slate-400">
-                {th ? 'ระดับพลังค์' : 'Planck Hits'}
+                {th ? 'ระดับพลังค์' : zh ? '普朗克命中' : 'Planck Hits'}
               </div>
               <div className="font-mono-num text-base font-bold text-amber-300 mt-0.5">
                 {stats.totalPlanckHits}
@@ -962,11 +1052,11 @@ export const LogbookModal: React.FC<LogbookModalProps> = ({
           <div className="flex items-center justify-between bg-[#0B172B]/80 border border-slate-800 px-4 py-3">
             <div>
               <div className="text-xs font-semibold text-white">
-                {th ? 'คลังโจทย์ที่เล่นไปแล้ว' : 'Explored Prompts'}
+                {th ? 'คลังโจทย์ที่เล่นไปแล้ว' : zh ? '已探索题目档案馆' : 'Explored Prompts'}
               </div>
               <div className="text-xs text-slate-400 font-mono-num mt-0.5">
                 {stats.seenPromptIds.length} / {ALL_PROMPTS.length}{' '}
-                {th ? 'ข้อ' : 'prompts'}
+                {th ? 'ข้อ' : zh ? '题' : 'prompts'}
               </div>
             </div>
             {stats.seenPromptIds.length > 0 && (
@@ -976,7 +1066,7 @@ export const LogbookModal: React.FC<LogbookModalProps> = ({
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-800/90 hover:bg-slate-700 border border-slate-600 text-xs font-medium text-slate-200 transition-colors cursor-pointer"
               >
                 <Trash2 className="w-3.5 h-3.5" />
-                <span>{th ? 'รีเซ็ตคำถาม' : 'Reset Seen'}</span>
+                <span>{th ? 'รีเซ็ตคำถาม' : zh ? '重置已遇题目' : 'Reset Seen'}</span>
               </button>
             )}
           </div>
@@ -984,12 +1074,14 @@ export const LogbookModal: React.FC<LogbookModalProps> = ({
           {/* Recent Runs */}
           <div className="space-y-2">
             <div className="text-xs font-semibold text-slate-300">
-              {th ? 'ประวัติรอบล่าสุด' : 'Recent Runs'}
+              {th ? 'ประวัติรอบล่าสุด' : zh ? '最近实验记录' : 'Recent Runs'}
             </div>
             {stats.recentRuns.length === 0 ? (
               <div className="text-xs text-slate-400 py-5 text-center border border-slate-800/90 bg-[#0B172B]/40">
                 {th
                   ? 'ยังไม่มีประวัติการเล่น ลองเริ่มรอบแรกเลย!'
+                  : zh
+                  ? '暂无实验记录，立刻开启你的第一轮坍缩吧！'
                   : 'No runs logged yet. Start your first run!'}
               </div>
             ) : (
@@ -1003,14 +1095,22 @@ export const LogbookModal: React.FC<LogbookModalProps> = ({
                       className="flex items-center justify-between bg-[#0B172B]/80 border border-slate-800 px-3.5 py-2 text-xs"
                     >
                       <div className="flex items-center gap-2.5">
-                        <span className={`font-semibold ${meta.textClass}`}>{meta.labelEn}</span>
+                        <span className={`font-semibold ${meta.textClass}`}>
+                          {zh ? meta.labelZh : meta.labelEn}
+                        </span>
                         <span className="text-slate-400 font-mono-num">
                           {rec.mode === 'event_horizon'
-                            ? 'Event Horizon'
+                            ? zh
+                              ? '事件视界'
+                              : 'Event Horizon'
                             : rec.mode === 'classic'
-                            ? 'Classic'
+                            ? zh
+                              ? '经典模式'
+                              : 'Classic'
+                            : zh
+                            ? '量子泡沫'
                             : 'Foam'}{' '}
-                          · {rec.promptsCount} {th ? 'ข้อ' : 'prompts'}
+                          · {rec.promptsCount} {th ? 'ข้อ' : zh ? '题' : 'prompts'}
                           {rec.ehNetRp !== undefined && (
                             <span className={rec.ehNetRp >= 0 ? ' text-amber-300' : ' text-rose-300'}>
                               {' '}
@@ -1043,64 +1143,85 @@ const GUIDE_TIERS: Array<{
   tier: RarityTier;
   multTh: string;
   multEn: string;
+  multZh: string;
   tagTh: string;
   tagEn: string;
+  tagZh: string;
   descTh: string;
   descEn: string;
+  descZh: string;
 }> = [
   {
     tier: 'krillion',
     multTh: 'ย่อ 100×',
     multEn: '100× shrink',
+    multZh: '缩小 100×',
     tagTh: 'หายากที่สุด (< 1%)',
     tagEn: 'Rarest (< 1%)',
+    tagZh: '极稀有 (< 1%)',
     descTh: 'คำตอบเฉพาะทางระดับลึกพิเศษที่แทบไม่มีใครนึกถึง',
     descEn: 'Ultra-obscure niche answer few players know',
+    descZh: '鲜为人知的高深度冷门答案，只有极少数玩家能想到',
   },
   {
     tier: 'deep_cut',
     multTh: 'ย่อ 50×',
     multEn: '50× shrink',
+    multZh: '缩小 50×',
     tagTh: 'ลึกมาก',
     tagEn: 'Deep Cut',
+    tagZh: '深层答案',
     descTh: 'คำตอบที่ถูกต้องแต่ผู้คนมักมองข้าม',
     descEn: 'Legitimate valid answer often overlooked',
+    descZh: '准确合规却容易被大众忽略的冷门有效答案',
   },
   {
     tier: 'rare',
     multTh: 'ย่อ 16×',
     multEn: '16× shrink',
+    multZh: '缩小 16×',
     tagTh: 'เฉพาะทาง',
     tagEn: 'Uncommon',
+    tagZh: '专业冷门',
     descTh: 'คำตอบที่ไม่ใช่ตัวเลือกแรกๆ ของคนส่วนใหญ่',
     descEn: 'Not the top obvious choice of the crowd',
+    descZh: '并非大多数人第一反应会脱口而出的常规答案',
   },
   {
     tier: 'schooler',
     multTh: 'ย่อ 4×',
     multEn: '4× shrink',
+    multZh: '缩小 4×',
     tagTh: 'ปานกลาง',
     tagEn: 'Moderate',
+    tagZh: '中等常见',
     descTh: 'คำตอบระดับความรู้รอบตัวมาตรฐานทั่วไป',
     descEn: 'Standard general knowledge answer',
+    descZh: '大众百科知识范畴内的标准正确回答',
   },
   {
     tier: 'too_clever',
     multTh: 'ย่อ 2×',
     multEn: '2× shrink',
+    multZh: '缩小 2×',
     tagTh: 'กับดักคำตอบฮิต',
     tagEn: 'Clever Trap',
+    tagZh: '热门陷阱',
     descTh: 'คำตอบที่คิดว่าลึกแต่คนเลือกซ้ำกันเยอะ',
     descEn: 'Seems clever, but many players think of it too',
+    descZh: '看似冷门巧妙，但其实大量玩家也会撞车的答案',
   },
   {
     tier: 'plankton',
     multTh: 'ย่อ 1.6×',
     multEn: '1.6× shrink',
+    multZh: '缩小 1.6×',
     tagTh: 'คำตอบทั่วไป',
     tagEn: 'Obvious',
+    tagZh: '大众首选',
     descTh: 'คำตอบพื้นฐานอันดับ 1 ที่ทุกคนนึกถึง',
     descEn: 'The #1 obvious answer, gives minimum points',
+    descZh: '所有人最先想到的第一反应常见答案，得分最低',
   },
 ];
 
@@ -1108,19 +1229,21 @@ const SCALE_LANDMARKS: Array<{
   unit: string;
   labelTh: string;
   labelEn: string;
+  labelZh: string;
   dotColor: string;
 }> = [
-  { unit: '1 km', labelTh: 'เมือง', labelEn: 'City', dotColor: '#38BDF8' },
-  { unit: '1 m', labelTh: 'มนุษย์', labelEn: 'Human', dotColor: '#2DD4BF' },
-  { unit: '1 cm', labelTh: 'เล็บ', labelEn: 'Nail', dotColor: '#34D399' },
-  { unit: '1 mm', labelTh: 'เหรียญ', labelEn: 'Coin', dotColor: '#818CF8' },
-  { unit: '1 µm', labelTh: 'เซลล์', labelEn: 'Cell', dotColor: '#A78BFA' },
-  { unit: '1 nm', labelTh: 'อะตอม', labelEn: 'Atom', dotColor: '#F472B6' },
-  { unit: '< 0.1 nm', labelTh: 'พลังค์', labelEn: 'Planck', dotColor: '#FACC15' },
+  { unit: '1 km', labelTh: 'เมือง', labelEn: 'City', labelZh: '城市', dotColor: '#38BDF8' },
+  { unit: '1 m', labelTh: 'มนุษย์', labelEn: 'Human', labelZh: '人体', dotColor: '#2DD4BF' },
+  { unit: '1 cm', labelTh: 'เล็บ', labelEn: 'Nail', labelZh: '指甲', dotColor: '#34D399' },
+  { unit: '1 mm', labelTh: 'เหรียญ', labelEn: 'Coin', labelZh: '硬币', dotColor: '#818CF8' },
+  { unit: '1 µm', labelTh: 'เซลล์', labelEn: 'Cell', labelZh: '细胞', dotColor: '#A78BFA' },
+  { unit: '1 nm', labelTh: 'อะตอม', labelEn: 'Atom', labelZh: '原子', dotColor: '#F472B6' },
+  { unit: '< 0.1 nm', labelTh: 'พลังค์', labelEn: 'Planck', labelZh: '普朗克', dotColor: '#FACC15' },
 ];
 
 export const GuideModal: React.FC<GuideModalProps> = ({ language, onClose }) => {
   const th = language === 'th';
+  const zh = language === 'zh';
 
   return (
     <div className="fixed inset-0 z-40 flex items-center justify-center bg-slate-950/85 backdrop-blur-xs px-4 py-6">
@@ -1131,11 +1254,17 @@ export const GuideModal: React.FC<GuideModalProps> = ({ language, onClose }) => 
             <BookOpen className="w-5 h-5 text-[#38BDF8]" />
             <div>
               <h3 className="font-pixel text-base sm:text-lg font-bold text-white tracking-wide">
-                {th ? 'คู่มือการเล่น & ตารางคะแนน' : 'GAME GUIDE & SCORE TIERS'}
+                {th
+                  ? 'คู่มือการเล่น & ตารางคะแนน'
+                  : zh
+                  ? '观测指南与稀有度评分表'
+                  : 'GAME GUIDE & SCORE TIERS'}
               </h3>
               <p className="text-[11px] text-slate-400 mt-0.5">
                 {th
                   ? 'กติกาการดำดิ่งสู่ระดับควอนตัม และตารางคะแนนตามความหายาก'
+                  : zh
+                  ? '潜入亚原子量子尺度的玩法规则与答案稀有度评分等级'
                   : 'Rules for shrinking to quantum scale & rarity score tiers'}
               </p>
             </div>
@@ -1143,7 +1272,7 @@ export const GuideModal: React.FC<GuideModalProps> = ({ language, onClose }) => 
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close"
+            aria-label={zh ? '关闭' : 'Close'}
             className="p-1.5 text-slate-400 hover:text-white transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
@@ -1157,18 +1286,23 @@ export const GuideModal: React.FC<GuideModalProps> = ({ language, onClose }) => 
             <div className="flex items-center gap-2">
               <span className="w-1.5 h-3.5 bg-[#38BDF8]" />
               <h4 className="font-pixel text-xs sm:text-sm font-bold text-cyan-200">
-                {th ? 'กติกาเกมสั้นๆ (HOW TO PLAY)' : 'HOW TO PLAY'}
+                {th ? 'กติกาเกมสั้นๆ (HOW TO PLAY)' : zh ? '核心玩法说明' : 'HOW TO PLAY'}
               </h4>
             </div>
 
             {/* Core Idea */}
             <div className="bg-[#0B172B]/90 border border-[#38BDF8]/35 p-3.5 text-xs sm:text-sm text-slate-200 leading-relaxed">
               <p className="font-medium">
-                🎯 {th ? (
+                🎯{' '}
+                {th ? (
                   <>
                     พิมพ์คำตอบที่ <span className="text-[#38BDF8] font-bold">ถูกต้อง</span> และ{' '}
                     <span className="text-[#FACC15] font-bold">คนนึกไม่ถึง</span>{' '}
                     ยิ่งคำตอบหายากมากเท่าไร คุณจะยิ่งย่อส่วนเล็กลงจากระดับเมือง (1 km) ดำดิ่งสู่อะตอมและระดับพลังค์ (&lt; 0.1 nm) ได้เร็วขึ้น!
+                  </>
+                ) : zh ? (
+                  <>
+                    输入既<span className="text-[#38BDF8] font-bold">准确无误</span>又<span className="text-[#FACC15] font-bold">冷门罕见</span>的答案。答案越冷门，你的观测尺度便越快从城市级别 (1 km) 坍缩深入至原子乃至普朗克尺度 (&lt; 0.1 nm)！
                   </>
                 ) : (
                   <>
@@ -1185,23 +1319,39 @@ export const GuideModal: React.FC<GuideModalProps> = ({ language, onClose }) => 
               <div className="bg-[#0B172B]/75 border border-slate-800 p-3">
                 <div className="font-pixel text-xs font-bold text-[#38BDF8] flex items-center gap-1.5">
                   <span>🧪</span>
-                  <span>{th ? 'CLASSIC (10 ข้อ)' : 'CLASSIC MODE (10 Prompts)'}</span>
+                  <span>
+                    {th
+                      ? 'CLASSIC (7 ข้อ)'
+                      : zh
+                      ? '经典模式 (7 题)'
+                      : 'CLASSIC MODE (7 Prompts)'}
+                  </span>
                 </div>
                 <p className="text-slate-300 mt-1 leading-normal">
                   {th
-                    ? 'ตอบให้เฉพาะทางที่สุดเพื่อย่อตัวลงสู่ระดับพลังค์ก่อนครบ 10 ข้อ ยิ่งตัวเล็กยิ่งได้ระดับนักวิจัยสูง'
-                    : '10 prompts total. Pick the rarest answers to achieve maximum shrinkage before the run ends.'}
+                    ? 'ตอบให้เฉพาะทางที่สุดเพื่อย่อตัวลงสู่ระดับพลังค์ก่อนครบ 7 ข้อ ยิ่งตัวเล็กยิ่งได้ระดับนักวิจัยสูง'
+                    : zh
+                    ? '共 7 道题。尽量选择最冷门的正确答案以达成最大尺度坍缩，在结束后获得更高量子头衔。'
+                    : '7 prompts total. Pick the rarest answers to achieve maximum shrinkage before the run ends.'}
                 </p>
               </div>
 
               <div className="bg-[#0B172B]/75 border border-slate-800 p-3">
                 <div className="font-pixel text-xs font-bold text-[#F472B6] flex items-center gap-1.5">
                   <span>⚛️</span>
-                  <span>{th ? 'QUANTUM FOAM (เอาชีวิตรอด)' : 'QUANTUM FOAM (Endless)'}</span>
+                  <span>
+                    {th
+                      ? 'QUANTUM FOAM (เอาชีวิตรอด)'
+                      : zh
+                      ? '量子泡沫 (无尽生存)'
+                      : 'QUANTUM FOAM (Endless)'}
+                  </span>
                 </div>
                 <p className="text-slate-300 mt-1 leading-normal">
                   {th
                     ? 'ตอบผิดหรือตอบไม่ทันเวลา เสียชีวิต 1 ครั้ง (ไม่มีการได้ชีวิตคืนทุกกรณี) เกมจบเมื่อตอบผิด ตอบไม่ทัน หรือยอมแพ้รวมกัน 3 ครั้ง'
+                    : zh
+                    ? '答错、超时或跳过将扣除 1 次稳定度（任何情况下均不可恢复）。累计失误 3 次即结束挑战。'
                     : 'Incorrect answers or timeouts cost 1 life (lives are never restored). Game ends after 3 mistakes, timeouts, or surrenders total.'}
                 </p>
               </div>
@@ -1213,7 +1363,11 @@ export const GuideModal: React.FC<GuideModalProps> = ({ language, onClose }) => 
             <div className="flex items-center gap-2">
               <span className="w-1.5 h-3.5 bg-[#FACC15]" />
               <h4 className="font-pixel text-xs sm:text-sm font-bold text-amber-300">
-                {th ? 'EVENT HORIZON (โหมดจัดอันดับพิเศษ 15 วินาที)' : 'EVENT HORIZON (Special Ranked Mode - 15s)'}
+                {th
+                  ? 'EVENT HORIZON (โหมดจัดอันดับพิเศษ 15 วินาที)'
+                  : zh
+                  ? '事件视界 · EVENT HORIZON（15 秒特别排位）'
+                  : 'EVENT HORIZON (Special Ranked Mode - 15s)'}
               </h4>
             </div>
 
@@ -1223,6 +1377,10 @@ export const GuideModal: React.FC<GuideModalProps> = ({ language, onClose }) => 
                 {th ? (
                   <>
                     <strong className="text-amber-200 font-semibold">ภาพรวมและกติกา:</strong> โหมดแข่งขันจัดอันดับความเร็วสูง (15 วินาทีต่อข้อ) สุ่มคำถามสดใหม่จาก AI 100% ทุกครั้งที่เริ่มรอบ (ไม่ซ้ำกับโหมด Classic และ Quantum Foam) บังคับสุ่มจากทุกหมวดหมู่ (ไม่สามารถเลือกหมวดเฉพาะได้) และใช้กติกา <span className="text-rose-400 font-bold">3 ชีวิต</span> (ตอบผิด / หมดเวลา / ยอมแพ้ เสีย 1 ชีวิต ครบ 3 ครั้งจบเกมทันที ไม่มีคืนชีวิต) พร้อมจำกัดสิทธิ์เข้าเล่น 1 รอบ ทุกๆ 12 ชั่วโมง (มีเวลานับถอยหลัง Cooldown บนปุ่มเข้าโหมด)
+                  </>
+                ) : zh ? (
+                  <>
+                    <strong className="text-amber-200 font-semibold">模式总览与规则:</strong> 高速排位模式（每题限时 15 秒），每局 100% 由 AI 实时生成不与普通题库重复的新题。锁定全领域跨尺度随机抽题，采用 <span className="text-rose-400 font-bold">3 次生命值</span>机制（答错、超时或跳过扣 1 点生命，耗尽立即结束且无法恢复）。每 12 小时可挑战 1 轮（入口按钮实时显示冷却倒计时）。
                   </>
                 ) : (
                   <>
@@ -1236,24 +1394,81 @@ export const GuideModal: React.FC<GuideModalProps> = ({ language, onClose }) => 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs pt-1">
               <div className="bg-[#071122]/90 border border-slate-700/80 p-3 space-y-1.5">
                 <div className="font-pixel text-[11px] font-bold text-[#38BDF8]">
-                  {th ? '⚡ โบนัสความเร็ว RP (Speed Bonus)' : '⚡ Speed Multiplier & RP'}
+                  {th
+                    ? '⚡ โบนัสความเร็ว RP (Speed Bonus)'
+                    : zh
+                    ? '⚡ 极速作答加成与 RP 规则'
+                    : '⚡ Speed Multiplier & RP'}
                 </div>
                 <ul className="text-slate-300 space-y-1 text-[11px] leading-relaxed">
-                  <li>• {th ? 'ภายใน 3 วินาทีแรก: Speed x2.0 (RP & คะแนนสูงสุด)' : 'Within 3s: Speed x2.0 (Max RP & Score)'}</li>
-                  <li>• {th ? '3.01 - 7.00 วินาที: Speed x1.5' : '3.01 - 7.00s: Speed x1.5'}</li>
-                  <li>• {th ? '7.01 - 15.00 วินาที: ตัวคูณปกติ x1.0' : '7.01 - 15.00s: Normal x1.0'}</li>
-                  <li>• {th ? 'ตอบผิด/หมดเวลา/ยอมแพ้: หัก RP ทันที (-40 RP ปกติ / -55 RP ใน SINGULARITY ★) อาจลดเฟส แรงค์ หรือดาวได้' : 'Wrong/Timeout/Surrender: Immediate RP penalty (-40 RP normal / -55 RP Singularity ★), can demote phase/rank/star.'}</li>
+                  <li>
+                    •{' '}
+                    {th
+                      ? 'ภายใน 3 วินาทีแรก: Speed x2.0 (RP & คะแนนสูงสุด)'
+                      : zh
+                      ? '3 秒内作答: 速度倍率 x2.0（最高 RP 与积分）'
+                      : 'Within 3s: Speed x2.0 (Max RP & Score)'}
+                  </li>
+                  <li>
+                    •{' '}
+                    {th
+                      ? '3.01 - 7.00 วินาที: Speed x1.5'
+                      : zh
+                      ? '3.01 - 7.00 秒: 速度倍率 x1.5'
+                      : '3.01 - 7.00s: Speed x1.5'}
+                  </li>
+                  <li>
+                    •{' '}
+                    {th
+                      ? '7.01 - 15.00 วินาที: ตัวคูณปกติ x1.0'
+                      : zh
+                      ? '7.01 - 15.00 秒: 标准倍率 x1.0'
+                      : '7.01 - 15.00s: Normal x1.0'}
+                  </li>
+                  <li>
+                    •{' '}
+                    {th
+                      ? 'ตอบผิด/หมดเวลา/ยอมแพ้: หัก RP ทันที (-40 RP ปกติ / -55 RP ใน SINGULARITY ★) อาจลดเฟส แรงค์ หรือดาวได้'
+                      : zh
+                      ? '答错/超时/跳过: 立即扣除 RP（常规 -40 RP / SINGULARITY ★ -55 RP），可能触发阶段、段位或星级降级。'
+                      : 'Wrong/Timeout/Surrender: Immediate RP penalty (-40 RP normal / -55 RP Singularity ★), can demote phase/rank/star.'}
+                  </li>
                 </ul>
               </div>
 
               <div className="bg-[#071122]/90 border border-slate-700/80 p-3 space-y-1.5">
                 <div className="font-pixel text-[11px] font-bold text-[#FACC15]">
-                  {th ? '✨ โบนัส EXP & ข้อจำกัดรอบ' : '✨ EXP Bonus & Restrictions'}
+                  {th
+                    ? '✨ โบนัส EXP & ข้อจำกัดรอบ'
+                    : zh
+                    ? '✨ 经验加成与排位机制'
+                    : '✨ EXP Bonus & Restrictions'}
                 </div>
                 <ul className="text-slate-300 space-y-1 text-[11px] leading-relaxed">
-                  <li>• {th ? 'โบนัส EXP: ได้รับ EXP มากกว่าโหมดปกติ 2.5 เท่า' : 'EXP Bonus: Earn 2.5x more EXP than normal mode.'}</li>
-                  <li>• {th ? 'คำถามสดใหม่จาก AI: อัลกอริทึมสร้างคำถามใหม่แบบไดนามิก ป้องกันการจำคำตอบ' : 'Fresh AI Questions: Dynamically synthesized questions, preventing repetition.'}</li>
-                  <li>• {th ? 'ระบบจัดอันดับสากล: บันทึกแต้ม RP และแรงค์ลงลีดเดอร์บอร์ดเรียลไทม์' : 'Global Ranking: Syncs RP and rank to global leaderboard in real-time.'}</li>
+                  <li>
+                    •{' '}
+                    {th
+                      ? 'โบนัส EXP: ได้รับ EXP มากกว่าโหมดปกติ 2.5 เท่า'
+                      : zh
+                      ? 'EXP 加成: 获得普通模式 2.5 倍的研究员经验值。'
+                      : 'EXP Bonus: Earn 2.5x more EXP than normal mode.'}
+                  </li>
+                  <li>
+                    •{' '}
+                    {th
+                      ? 'คำถามสดใหม่จาก AI: อัลกอริทึมสร้างคำถามใหม่แบบไดนามิก ป้องกันการจำคำตอบ'
+                      : zh
+                      ? '实时 AI 出题: 动态生成不重复题目，杜绝背题。'
+                      : 'Fresh AI Questions: Dynamically synthesized questions, preventing repetition.'}
+                  </li>
+                  <li>
+                    •{' '}
+                    {th
+                      ? 'ระบบจัดอันดับสากล: บันทึกแต้ม RP และแรงค์ลงลีดเดอร์บอร์ดเรียลไทม์'
+                      : zh
+                      ? '全球排位同步: RP 与段位实时同步至全球排行榜。'
+                      : 'Global Ranking: Syncs RP and rank to global leaderboard in real-time.'}
+                  </li>
                 </ul>
               </div>
             </div>
@@ -1261,9 +1476,13 @@ export const GuideModal: React.FC<GuideModalProps> = ({ language, onClose }) => 
             {/* Rank Tiers & Prestige Star System */}
             <div className="space-y-2 pt-2 border-t border-[#FACC15]/20">
               <div className="font-pixel text-[11px] font-bold text-amber-200">
-                {th ? '🏆 ตารางแรงค์ 6 ระดับ (3 Phases ต่อแรงค์) และระบบ Prestige Star' : '🏆 6 Rank Tiers (3 Phases Each) & Prestige Star System'}
+                {th
+                  ? '🏆 ตารางแรงค์ 6 ระดับ (3 Phases ต่อแรงค์) และระบบ Prestige Star'
+                  : zh
+                  ? '🏆 6 大量子段位（每段 3 阶）与无尽星耀系统'
+                  : '🏆 6 Rank Tiers (3 Phases Each) & Prestige Star System'}
               </div>
-              
+
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5 text-[11px]">
                 <div className="bg-[#071122]/80 border border-sky-400/40 p-2">
                   <div className="font-pixel font-bold text-sky-400">1. QUARK</div>
@@ -1293,7 +1512,19 @@ export const GuideModal: React.FC<GuideModalProps> = ({ language, onClose }) => 
 
               <div className="bg-[#071122]/90 border border-amber-500/30 p-2.5 text-[11px] text-slate-300 leading-relaxed">
                 <p>
-                  ⭐ <strong className="text-amber-200">{th ? 'ระบบ SINGULARITY ★ (Prestige Star):' : 'SINGULARITY ★ (Prestige Star System):'}</strong> {th ? 'เมื่อเก็บ RP เต็ม 400/400 ของ SINGULARITY III จะเลื่อนขั้นเป็น SINGULARITY ★ 1, ★ 2, ★ 3 ... ได้ไม่จำกัด โดยเพดาน RP ของแต่ละดาวจะเพิ่มขึ้นทีละ +150 RP ต่อดาว และมีความเข้มงวดในการคิดคะแนนสูงขึ้น' : 'When RP reaches max 400/400 of SINGULARITY III, advances to SINGULARITY ★ 1, ★ 2, ★ 3 ... indefinitely. Each star increases RP ceiling by +150 RP and has stricter scoring rigor.'}
+                  ⭐{' '}
+                  <strong className="text-amber-200">
+                    {th
+                      ? 'ระบบ SINGULARITY ★ (Prestige Star):'
+                      : zh
+                      ? 'SINGULARITY ★ 无尽星耀机制:'
+                      : 'SINGULARITY ★ (Prestige Star System):'}
+                  </strong>{' '}
+                  {th
+                    ? 'เมื่อเก็บ RP เต็ม 400/400 ของ SINGULARITY III จะเลื่อนขั้นเป็น SINGULARITY ★ 1, ★ 2, ★ 3 ... ได้ไม่จำกัด โดยเพดาน RP ของแต่ละดาวจะเพิ่มขึ้นทีละ +150 RP ต่อดาว และมีความเข้มงวดในการคิดคะแนนสูงขึ้น'
+                    : zh
+                    ? '在 SINGULARITY III 集满 400/400 RP 后，将无限晋升至 SINGULARITY ★ 1, ★ 2, ★ 3 ... 每颗星上限递增 +150 RP，且对作答评分更加严苛。'
+                    : 'When RP reaches max 400/400 of SINGULARITY III, advances to SINGULARITY ★ 1, ★ 2, ★ 3 ... indefinitely. Each star increases RP ceiling by +150 RP and has stricter scoring rigor.'}
                 </p>
               </div>
             </div>
@@ -1304,7 +1535,11 @@ export const GuideModal: React.FC<GuideModalProps> = ({ language, onClose }) => 
             <div className="flex items-center gap-2">
               <span className="w-1.5 h-3.5 bg-[#FACC15]" />
               <h4 className="font-pixel text-xs sm:text-sm font-bold text-amber-200">
-                {th ? 'ตารางคะแนน & อัตราการย่อขนาด (SCORE TIERS)' : 'SCORE TIERS & SHRINKAGE'}
+                {th
+                  ? 'ตารางคะแนน & อัตราการย่อขนาด (SCORE TIERS)'
+                  : zh
+                  ? '答案稀有度与尺度坍缩表'
+                  : 'SCORE TIERS & SHRINKAGE'}
               </h4>
             </div>
 
@@ -1321,21 +1556,21 @@ export const GuideModal: React.FC<GuideModalProps> = ({ language, onClose }) => 
                       <div>
                         <div className="flex items-center gap-2">
                           <span className={`font-pixel font-bold ${meta.textClass}`}>
-                            {meta.labelEn}
+                            {zh ? meta.labelZh : meta.labelEn}
                           </span>
                           <span className="text-[10px] font-mono-num px-1.5 py-0.2 bg-slate-900 border border-slate-700 text-slate-300">
-                            {th ? row.tagTh : row.tagEn}
+                            {th ? row.tagTh : zh ? row.tagZh : row.tagEn}
                           </span>
                         </div>
                         <div className="text-[11px] text-slate-400 mt-0.5">
-                          {th ? row.descTh : row.descEn}
+                          {th ? row.descTh : zh ? row.descZh : row.descEn}
                         </div>
                       </div>
                     </div>
 
                     <div className="flex items-center gap-2 sm:gap-3 shrink-0 self-end sm:self-center font-mono-num text-xs">
                       <span className="px-2 py-0.5 sm:py-1 bg-[#071122] border border-slate-700/80 text-slate-200">
-                        {th ? row.multTh : row.multEn}
+                        {th ? row.multTh : zh ? row.multZh : row.multEn}
                       </span>
                       <span className="font-bold text-[#FACC15] px-2 py-0.5 sm:py-1 bg-amber-950/40 border border-amber-500/30">
                         +{meta.points} pts
@@ -1350,7 +1585,11 @@ export const GuideModal: React.FC<GuideModalProps> = ({ language, onClose }) => 
           {/* Section 3: Visual Scale Progress Bar */}
           <div className="space-y-2 pt-1 pb-1">
             <div className="text-[11px] font-semibold text-slate-400 text-center">
-              {th ? 'หมุดหมายขนาดจากใหญ่สู่เล็ก (1 km ➔ < 0.1 nm)' : 'Scale Landmarks (1 km ➔ < 0.1 nm)'}
+              {th
+                ? 'หมุดหมายขนาดจากใหญ่สู่เล็ก (1 km ➔ < 0.1 nm)'
+                : zh
+                ? '宏观至亚原子尺度地标 (1 km ➔ < 0.1 nm)'
+                : 'Scale Landmarks (1 km ➔ < 0.1 nm)'}
             </div>
             <div className="relative px-2 sm:px-4 pt-1">
               <div
@@ -1368,7 +1607,7 @@ export const GuideModal: React.FC<GuideModalProps> = ({ language, onClose }) => 
                       {stop.unit}
                     </span>
                     <span className="text-[10px] text-slate-400 leading-none">
-                      {th ? stop.labelTh : stop.labelEn}
+                      {th ? stop.labelTh : zh ? stop.labelZh : stop.labelEn}
                     </span>
                   </div>
                 ))}
@@ -1384,7 +1623,7 @@ export const GuideModal: React.FC<GuideModalProps> = ({ language, onClose }) => 
             onClick={onClose}
             className="w-full sm:w-auto px-5 py-2.5 bg-[#38BDF8] hover:bg-[#0284C7] text-slate-950 font-pixel text-xs font-bold transition-colors cursor-pointer shadow-[2px_2px_0_rgba(2,6,23,0.9)]"
           >
-            {th ? 'เข้าใจแล้ว เริ่มเล่นเลย' : 'GOT IT, LET’S PLAY'}
+            {th ? 'เข้าใจแล้ว เริ่มเล่นเลย' : zh ? '明白了，开始探索！' : 'GOT IT, LET’S PLAY'}
           </button>
         </div>
       </div>

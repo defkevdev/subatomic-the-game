@@ -18,6 +18,7 @@ export interface ScaleLandmarkBand {
   rangeLabel: string;
   labelTh: string;
   labelEn: string;
+  labelZh: string;
   accentHex: string;
 }
 
@@ -41,6 +42,7 @@ export const SCALE_LANDMARK_BANDS: ScaleLandmarkBand[] = [
     rangeLabel: '1 km – 10 m',
     labelTh: 'เทียบเท่า: ตึกระฟ้า & หอส่งสัญญาณ (~100 m)',
     labelEn: 'EQUIV: SKYSCRAPER & ANTENNA (~100 m)',
+    labelZh: '参照尺度：摩天大楼与信号塔 (~100 m)',
     accentHex: '#38BDF8',
   },
   {
@@ -50,6 +52,7 @@ export const SCALE_LANDMARK_BANDS: ScaleLandmarkBand[] = [
     rangeLabel: '10 m – 10 cm',
     labelTh: 'เทียบเท่า: ร่างมนุษย์ & ลูกบาศก์มาตรฐาน (~1.7 m)',
     labelEn: 'EQUIV: HUMAN SILHOUETTE & 1m CUBE (~1.7 m)',
+    labelZh: '参照尺度：人体身高与标准立方体 (~1.7 m)',
     accentHex: '#22D3EE',
   },
   {
@@ -59,6 +62,7 @@ export const SCALE_LANDMARK_BANDS: ScaleLandmarkBand[] = [
     rangeLabel: '10 cm – 1 mm',
     labelTh: 'เทียบเท่า: เมล็ดทราย & ปลายเข็ม (~1.5 mm)',
     labelEn: 'EQUIV: GRAIN OF SAND & NEEDLE TIP (~1.5 mm)',
+    labelZh: '参照尺度：细沙粒与缝衣针尖 (~1.5 mm)',
     accentHex: '#34D399',
   },
   {
@@ -68,6 +72,7 @@ export const SCALE_LANDMARK_BANDS: ScaleLandmarkBand[] = [
     rangeLabel: '1 mm – 10 µm',
     labelTh: 'เทียบเท่า: เส้นผมมนุษย์ & ละอองเกสร (~70 µm)',
     labelEn: 'EQUIV: HUMAN HAIR & POLLEN (~70 µm)',
+    labelZh: '参照尺度：人类发丝与花粉微粒 (~70 µm)',
     accentHex: '#818CF8',
   },
   {
@@ -77,6 +82,7 @@ export const SCALE_LANDMARK_BANDS: ScaleLandmarkBand[] = [
     rangeLabel: '10 µm – 1 µm',
     labelTh: 'เทียบเท่า: เซลล์เม็ดเลือดแดง & แบคทีเรีย (~7 µm)',
     labelEn: 'EQUIV: RED BLOOD CELL & BACTERIA (~7 µm)',
+    labelZh: '参照尺度：红细胞与杆状细菌 (~7 µm)',
     accentHex: '#F472B6',
   },
   {
@@ -86,6 +92,7 @@ export const SCALE_LANDMARK_BANDS: ScaleLandmarkBand[] = [
     rangeLabel: '1 µm – 10 nm',
     labelTh: 'เทียบเท่า: เกลียว DNA & ไวรัสทรงเหลี่ยม (~2.5 nm)',
     labelEn: 'EQUIV: DNA HELIX & VIRAL CAPSID (~2.5 nm)',
+    labelZh: '参照尺度：DNA 双螺旋与病毒衣壳 (~2.5 nm)',
     accentHex: '#C084FC',
   },
   {
@@ -95,6 +102,7 @@ export const SCALE_LANDMARK_BANDS: ScaleLandmarkBand[] = [
     rangeLabel: '10 nm – 0.1 nm',
     labelTh: 'เทียบเท่า: อะตอมไฮโดรเจน & วงโคจร (~0.1 nm)',
     labelEn: 'EQUIV: HYDROGEN ATOM & ORBITALS (~0.1 nm)',
+    labelZh: '参照尺度：氢原子与电子轨道 (~0.1 nm)',
     accentHex: '#38BDF8',
   },
   {
@@ -104,6 +112,7 @@ export const SCALE_LANDMARK_BANDS: ScaleLandmarkBand[] = [
     rangeLabel: '< 0.1 nm',
     labelTh: 'เทียบเท่า: กลุ่มก้อนควาร์ก & โครงข่ายควอนตัม (< 0.1 nm)',
     labelEn: 'EQUIV: QUARKS & QUANTUM GRID (< 0.1 nm)',
+    labelZh: '参照尺度：夸克粒子与量子网格 (< 0.1 nm)',
     accentHex: '#FACC15',
   },
 ];
@@ -711,6 +720,7 @@ export const ScaleLandmarks: React.FC<ScaleLandmarksProps> = React.memo(
     const band = getScaleLandmarkBand(displayedExp);
     const sprites = LANDMARK_SPRITES[band.id];
     const th = language === 'th';
+    const zh = language === 'zh';
 
     const panClass =
       diveDirection === 'down'
@@ -820,11 +830,15 @@ export const ScaleLandmarks: React.FC<ScaleLandmarksProps> = React.memo(
                 style={{ backgroundColor: band.accentHex }}
               />
               <span className="font-pixel text-[9px] sm:text-[10px] tracking-wide text-cyan-200/85 truncate">
-                {th ? band.labelTh : band.labelEn}
+                {th ? band.labelTh : zh ? band.labelZh : band.labelEn}
               </span>
             </div>
             <div className="font-mono-num text-[9px] text-slate-400/80 pl-4">
-              {th ? `ช่วงความลึก: ${band.rangeLabel}` : `DEPTH BAND: ${band.rangeLabel}`}
+              {th
+                ? `ช่วงความลึก: ${band.rangeLabel}`
+                : zh
+                ? `深度区间: ${band.rangeLabel}`
+                : `DEPTH BAND: ${band.rangeLabel}`}
             </div>
           </div>
         </div>

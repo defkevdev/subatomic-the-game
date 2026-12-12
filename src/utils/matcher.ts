@@ -11,7 +11,7 @@ export function normalizeText(input: string): string {
     .replace(/[’'`"“”«»]/g, '')
     .replace(/[()[\]{}<>,;:!?~*^%$#@+=_\\/|]/g, ' ')
     .replace(/(?<=[a-z0-9])-(?=[a-z0-9])/g, ' ')
-    .replace(/[^a-z0-9\u0E00-\u0E7F+\-#\s]/g, ' ')
+    .replace(/[^a-z0-9\u0E00-\u0E7F\u4E00-\u9FFF\u3400-\u4DBF+\-#\s]/g, ' ')
     .replace(/\b(the|a|an)\b/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
@@ -140,15 +140,17 @@ export function matchAnswerWithCorrection(
     }
   }
 
-  // 2. Phonetic / Thai-tone-mark exact match (>= 3 chars for Thai, >= 5 for Latin)
+  // 2. Phonetic / Thai-tone-mark exact match (>= 3 chars for Thai, >= 5 for Latin; skip for CJK so characters like CO/CO2 aren't conflated)
+  const hasCjk = /[\u4E00-\u9FFF\u3400-\u4DBF]/.test(normalizedInput);
   const hasThai = /[\u0E00-\u0E7F]/.test(normalizedInput);
   const minPhoneticLen = hasThai ? 3 : 5;
-  if (normalizedInput.length >= minPhoneticLen) {
+  if (!hasCjk && normalizedInput.length >= minPhoneticLen) {
     const inputPhonetic = phoneticSkeleton(normalizedInput);
     const compactPhonetic = phoneticSkeleton(compactInput);
     for (const { entry, fromCache } of allEntries) {
       const candidates = getCandidateStrings(entry);
       for (const candidate of candidates) {
+        if (/[\u4E00-\u9FFF\u3400-\u4DBF]/.test(candidate)) continue;
         if (candidate.length >= minPhoneticLen) {
           const candPhon = phoneticSkeleton(candidate);
           if (candPhon === inputPhonetic || candPhon === compactPhonetic) {
@@ -159,8 +161,8 @@ export function matchAnswerWithCorrection(
     }
   }
 
-  // 3. Tight Damerau-Levenshtein auto-correct (4-7 chars -> 1 edit, 8+ chars -> 2 edits)
-  if (normalizedInput.length >= 4) {
+  // 3. Tight Damerau-Levenshtein auto-correct (4-7 chars -> 1 edit, 8+ chars -> 2 edits; skip CJK to avoid false matches)
+  if (!hasCjk && normalizedInput.length >= 4) {
     let bestEntry: AnswerEntry | null = null;
     let bestFromCache = false;
     let bestScore = Infinity;
@@ -168,6 +170,7 @@ export function matchAnswerWithCorrection(
     for (const { entry, fromCache } of allEntries) {
       const candidates = getCandidateStrings(entry);
       for (const candidate of candidates) {
+        if (/[\u4E00-\u9FFF\u3400-\u4DBF]/.test(candidate)) continue;
         if (candidate.length < 4) continue;
         const maxAuto = candidate.length >= 8 ? 2 : 1;
         if (Math.abs(candidate.length - normalizedInput.length) > maxAuto) continue;

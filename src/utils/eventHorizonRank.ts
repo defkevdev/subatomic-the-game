@@ -10,6 +10,7 @@ export interface EventHorizonTierMeta {
   tierIndex: number;
   nameEn: string;
   nameTh: string;
+  nameZh: string;
   rpPerPhase: number;
   color: string;
   secondaryColor: string;
@@ -23,6 +24,7 @@ export const EVENT_HORIZON_TIERS: EventHorizonTierMeta[] = [
     tierIndex: 0,
     nameEn: 'QUARK',
     nameTh: 'ควาร์ก (QUARK)',
+    nameZh: '夸克 (QUARK)',
     rpPerPhase: 100,
     color: '#38BDF8',
     secondaryColor: '#0284C7',
@@ -34,6 +36,7 @@ export const EVENT_HORIZON_TIERS: EventHorizonTierMeta[] = [
     tierIndex: 1,
     nameEn: 'LEPTON',
     nameTh: 'เลปตอน (LEPTON)',
+    nameZh: '轻子 (LEPTON)',
     rpPerPhase: 150,
     color: '#34D399',
     secondaryColor: '#059669',
@@ -45,6 +48,7 @@ export const EVENT_HORIZON_TIERS: EventHorizonTierMeta[] = [
     tierIndex: 2,
     nameEn: 'HADRON',
     nameTh: 'แฮดรอน (HADRON)',
+    nameZh: '强子 (HADRON)',
     rpPerPhase: 200,
     color: '#A78BFA',
     secondaryColor: '#7C3AED',
@@ -56,6 +60,7 @@ export const EVENT_HORIZON_TIERS: EventHorizonTierMeta[] = [
     tierIndex: 3,
     nameEn: 'BOSON',
     nameTh: 'โบซอน (BOSON)',
+    nameZh: '玻色子 (BOSON)',
     rpPerPhase: 250,
     color: '#F472B6',
     secondaryColor: '#DB2777',
@@ -67,6 +72,7 @@ export const EVENT_HORIZON_TIERS: EventHorizonTierMeta[] = [
     tierIndex: 4,
     nameEn: 'NEUTRON STAR',
     nameTh: 'ดาวนิวตรอน (NEUTRON STAR)',
+    nameZh: '中子星 (NEUTRON STAR)',
     rpPerPhase: 300,
     color: '#FB923C',
     secondaryColor: '#EA580C',
@@ -78,6 +84,7 @@ export const EVENT_HORIZON_TIERS: EventHorizonTierMeta[] = [
     tierIndex: 5,
     nameEn: 'SINGULARITY',
     nameTh: 'ซิงกูลาริตี (SINGULARITY)',
+    nameZh: '奇点 (SINGULARITY)',
     rpPerPhase: 400,
     color: '#FACC15',
     secondaryColor: '#C084FC',

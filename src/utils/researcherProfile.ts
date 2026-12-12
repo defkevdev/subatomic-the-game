@@ -127,8 +127,10 @@ export interface ResearcherTitleMeta {
   id: ResearcherTitleId;
   titleEn: string;
   titleTh: string;
+  titleZh: string;
   unlockHintTh: string;
   unlockHintEn: string;
+  unlockHintZh: string;
   accentColor: string;
 }
 
@@ -137,48 +139,60 @@ export const RESEARCHER_TITLES: ResearcherTitleMeta[] = [
     id: 'lab_intern',
     titleEn: 'Lab Intern',
     titleTh: 'นักศึกษาฝึกงานห้องแล็บ',
+    titleZh: '实验室见习生',
     unlockHintTh: 'ตำแหน่งเริ่มต้น',
     unlockHintEn: 'Starting Role',
+    unlockHintZh: '初始头衔',
     accentColor: '#94A3B8',
   },
   {
     id: 'particle_analyst',
     titleEn: 'Field Particle Analyst',
     titleTh: 'นักวิเคราะห์อนุภาคภาคสนาม',
+    titleZh: '外勤粒子分析员',
     unlockHintTh: 'ตอบระดับ Molecular ขึ้นไป',
     unlockHintEn: 'Reach Molecular tier',
+    unlockHintZh: '达成“分子层级”及以上评级',
     accentColor: '#10B981',
   },
   {
     id: 'subatomic_specialist',
     titleEn: 'Subatomic Specialist',
     titleTh: 'ผู้เชี่ยวชาญด้านอนุภาคย่อย',
+    titleZh: '亚原子专员',
     unlockHintTh: 'ตอบระดับ Subatomic ขึ้นไป',
     unlockHintEn: 'Reach Subatomic tier',
+    unlockHintZh: '达成“亚原子级”及以上评级',
     accentColor: '#A78BFA',
   },
   {
     id: 'quark_architect_role',
     titleEn: 'Senior Quark Architect',
     titleTh: 'สถาปนิกควาร์กอาวุโส',
+    titleZh: '高级夸克构筑师',
     unlockHintTh: 'ตอบระดับ Quark-Gluon ขึ้นไป',
     unlockHintEn: 'Reach Quark-Gluon tier',
+    unlockHintZh: '达成“夸克胶子级”及以上评级',
     accentColor: '#F472B6',
   },
   {
     id: 'singularity_director',
     titleEn: 'Director of Quantum Singularity',
     titleTh: 'ผู้อำนวยการเอกฐานควอนตัม',
+    titleZh: '量子奇点主管',
     unlockHintTh: 'ตอบระดับ Planck Singularity',
     unlockHintEn: 'Reach Planck Singularity tier',
+    unlockHintZh: '达成“普朗克奇点”评级',
     accentColor: '#FACC15',
   },
   {
     id: 'grand_overseer',
     titleEn: 'Grand Overseer of the Matrix',
     titleTh: 'ผู้ควบคุมเมทริกซ์ระดับสูงสุด',
+    titleZh: '矩阵最高监督者',
     unlockHintTh: 'ถึง Level 333',
     unlockHintEn: 'Reach Level 333',
+    unlockHintZh: '达到 LV. 333',
     accentColor: '#C084FC',
   },
 ];
@@ -223,10 +237,13 @@ export interface PixelAvatarMeta {
   code: string;
   nameEn: string;
   nameTh: string;
+  nameZh: string;
   descTh: string;
   descEn: string;
+  descZh: string;
   unlockHintTh?: string;
   unlockHintEn?: string;
+  unlockHintZh?: string;
 }
 
 export const PIXEL_AVATARS: PixelAvatarMeta[] = [
@@ -235,82 +252,103 @@ export const PIXEL_AVATARS: PixelAvatarMeta[] = [
     code: '#01',
     nameEn: 'Dr. Amara',
     nameTh: 'ดร. อมรา (แว่นฟ้าเรืองแสง)',
+    nameZh: '阿玛拉博士 (青蓝护目镜)',
     descTh: 'นักฟิสิกส์อนุภาคหญิง ผมแอฟโฟร แว่นสแกนสีฟ้า',
     descEn: 'Afro-hair researcher with cyan AR visor',
+    descZh: '佩戴青蓝 AR 扫描护目镜的粒子物理学家',
   },
   {
     id: 'scientist_02',
     code: '#02',
     nameEn: 'Kenji Sato',
     nameTh: 'เคนจิ ซาโตะ (โค้ทแล็บเข้ม)',
+    nameZh: '佐藤健司 (深色实验服)',
     descTh: 'นักวิจัยผมยาวมัดรวบ เสื้อโค้ทสีเข้มและหูฟัง',
     descEn: 'Tied-back dark hair, lab coat & headset',
+    descZh: '束发深色实验服配通信耳机研究员',
   },
   {
     id: 'scientist_03',
     code: '#03',
     nameEn: 'Priya Nair',
     nameTh: 'ปรียา แนร์ (หน้ากากสแกน)',
+    nameZh: '普里娅·奈尔 (扫描面罩)',
     descTh: 'นักวิจัยผมเปียยาว สวมหน้ากากสแกนอนุภาค',
     descEn: 'Long braid with particle scanner respirator',
+    descZh: '长辫配粒子探测呼吸面罩研究员',
   },
   {
     id: 'scientist_04',
     code: '#04',
     nameEn: 'Prof. Henrik',
     nameTh: 'ศ. เฮนริก (แว่นกันลมไซไฟ)',
+    nameZh: '亨里克教授 (科幻风镜)',
     descTh: 'นักวิจัยมีหนวดเครา สวมแว่น Goggles ไซไฟ',
     descEn: 'Bearded researcher with amber sci-fi goggles',
+    descZh: '蓄须并佩戴琥珀色科幻护目镜的学者',
   },
   {
     id: 'scientist_05',
     code: '#05',
     nameEn: 'Valeria Cruz',
     nameTh: 'วาเลเรีย (ผมม่วงนีออน)',
+    nameZh: '瓦莱丽亚 (霓虹紫发)',
     descTh: 'นักวิจัยผมสั้นประบ่าสีม่วงนีออน ชุดปฏิบัติการควอนตัม',
     descEn: 'Neon-violet hair in quantum ops suit',
+    descZh: '霓虹紫齐肩短发配量子行动服研究员',
   },
   {
     id: 'scientist_06',
     code: '#06',
     nameEn: 'Marcus Vance',
     nameTh: 'มาร์คัส (เกราะพลังงาน)',
+    nameZh: '马库斯·万斯 (能量护甲)',
     descTh: 'นักวิจัยผมเดรดล็อกส์ สวมชุดเกราะพลังงาน',
     descEn: 'Dreadlocks researcher in energy armor',
+    descZh: '脏辫造型并身着能量装甲的研究员',
   },
   {
     id: 'scientist_07',
     code: '#07',
     nameEn: 'Min-ji Park',
     nameTh: 'มินจี (แว่นอัจฉริยะ)',
+    nameZh: '朴敏智 (智能眼镜)',
     descTh: 'นักวิจัยผมบ๊อบสั้น สวมแว่นตาอัจฉริยะ',
     descEn: 'Short bob hair with emerald smart glasses',
+    descZh: '波波头配翡翠智能分析眼镜的研究员',
   },
   {
     id: 'scientist_08',
     code: '#08',
     nameEn: 'Nova Reyes',
     nameTh: 'โนวา (ฮู้ดไซเบอร์ผมเงิน)',
+    nameZh: '诺瓦·雷耶斯 (银发赛博兜帽)',
     descTh: 'นักวิจัย Non-binary ผมสีเงินอันเดอร์คัต ฮู้ดไซเบอร์',
     descEn: 'Silver undercut in neon-trimmed cyber hood',
+    descZh: '银发铲青搭配霓虹赛博兜帽的研究员',
   },
   {
     id: 'scientist_09',
     code: '#09',
     nameEn: 'Prof. Albert V.',
     nameTh: 'ศ. อัลเบิร์ต (นักฟิสิกส์ทฤษฎี)',
+    nameZh: '阿尔伯特教授 (理论物理泰斗)',
     descTh: 'ศาสตราจารย์สูงวัยผมขาวฟู สไตล์นักฟิสิกส์ทฤษฎี',
     descEn: 'Elder theoretical physicist with wild white hair',
+    descZh: '一头蓬松白发的资深理论物理学教授',
   },
   {
     id: 'quantum_entity_10',
     code: '#10',
     nameEn: 'Quantum Entity',
     nameTh: 'ร่างพลังงานควอนตัม #10',
+    nameZh: '量子能量体 #10',
     descTh: 'ร่างพลังงานมนุษย์โปร่งแสงเรืองแสงสีฟ้า-ม่วง',
     descEn: 'Translucent cyan-violet quantum energy being',
+    descZh: '散发青紫色光芒的半透明高维量子生命体',
     unlockHintTh: 'ปลดล็อก: ถึง LV. 50 หรือตอบระดับ Planck ได้',
     unlockHintEn: 'Unlock: Reach LV. 50 or score a Planck Hit',
+    unlockHintZh: '解锁条件：达到 LV. 50 或获得一次普朗克奇点命中',
   },
 ];
 
@@ -330,9 +368,11 @@ export interface PixelFrameMeta {
   id: PixelFrameId;
   nameEn: string;
   nameTh: string;
+  nameZh: string;
   accentColor: string;
   unlockHintTh: string;
   unlockHintEn: string;
+  unlockHintZh: string;
 }
 
 export const PIXEL_FRAMES: PixelFrameMeta[] = [
@@ -340,81 +380,101 @@ export const PIXEL_FRAMES: PixelFrameMeta[] = [
     id: 'standard_steel',
     nameEn: 'Standard Steel',
     nameTh: 'เหล็กห้องแล็บ',
+    nameZh: '标准实验钢框',
     accentColor: '#94A3B8',
     unlockHintTh: 'ปลดล็อกเริ่มต้น',
     unlockHintEn: 'Default unlocked',
+    unlockHintZh: '初始解锁',
   },
   {
     id: 'cyan_grid',
     nameEn: 'Cyan Grid',
     nameTh: 'กริดไซอันเรืองแสง',
+    nameZh: '青蓝脉冲网格',
     accentColor: '#38BDF8',
     unlockHintTh: 'เล่นครบ 1 รอบ หรือ LV. 2',
     unlockHintEn: 'Complete 1 run or LV. 2',
+    unlockHintZh: '完成 1 局实验或达到 LV. 2',
   },
   {
     id: 'emerald_lab',
     nameEn: 'Emerald Lab',
     nameTh: 'ผลึกมรกต',
+    nameZh: '翡翠晶体框',
     accentColor: '#10B981',
     unlockHintTh: 'LV. 3 หรือระดับ Molecular',
     unlockHintEn: 'LV. 3 or Molecular tier',
+    unlockHintZh: '达到 LV. 3 或“分子层级”评级',
   },
   {
     id: 'amber_warning',
     nameEn: 'Amber Warning',
     nameTh: 'แถบเตือนกัมมันตรังสี',
+    nameZh: '琥珀辐射警戒',
     accentColor: '#F59E0B',
     unlockHintTh: 'ถึง LV. 5',
     unlockHintEn: 'Reach LV. 5',
+    unlockHintZh: '达到 LV. 5',
   },
   {
     id: 'amethyst_orbit',
     nameEn: 'Amethyst Orbit',
     nameTh: 'อเมทิสต์โคจร',
+    nameZh: '紫晶轨道环',
     accentColor: '#A855F7',
     unlockHintTh: 'LV. 8 หรือระดับ Subatomic',
     unlockHintEn: 'LV. 8 or Subatomic tier',
+    unlockHintZh: '达到 LV. 8 或“亚原子级”评级',
   },
   {
     id: 'neon_glitch',
     nameEn: 'Neon Glitch',
     nameTh: 'นีออนกลิตช์',
+    nameZh: '霓虹故障相位',
     accentColor: '#F472B6',
     unlockHintTh: 'ถึง LV. 12',
     unlockHintEn: 'Reach LV. 12',
+    unlockHintZh: '达到 LV. 12',
   },
   {
     id: 'plasma_fire',
     nameEn: 'Plasma Fire',
     nameTh: 'เปลวไฟพลาสม่า',
+    nameZh: '等离子焰流',
     accentColor: '#F97316',
     unlockHintTh: 'ถึง LV. 18',
     unlockHintEn: 'Reach LV. 18',
+    unlockHintZh: '达到 LV. 18',
   },
   {
     id: 'void_horizon',
     nameEn: 'Void Horizon',
     nameTh: 'ขอบฟ้าหลุมดำ',
+    nameZh: '虚空视界框',
     accentColor: '#C084FC',
     unlockHintTh: 'LV. 25 หรือระดับ Quark-Gluon',
     unlockHintEn: 'LV. 25 or Quark-Gluon tier',
+    unlockHintZh: '达到 LV. 25 或“夸克胶子级”评级',
   },
   {
     id: 'golden_planck',
     nameEn: 'Golden Planck',
     nameTh: 'มงกุฎทองคำพลังค์',
+    nameZh: '黄金普朗克桂冠',
     accentColor: '#FACC15',
     unlockHintTh: 'ตอบระดับ Planck หรือ LV. 35',
     unlockHintEn: 'Score Planck Hit or LV. 35',
+    unlockHintZh: '达成普朗克奇点或达到 LV. 35',
   },
   {
     id: 'transcendent_333',
     nameEn: 'Transcendent 333',
     nameTh: 'ออร่าควอนตัม 333',
+    nameZh: '超验光环 333',
     accentColor: '#FEF08A',
     unlockHintTh: 'ถึง LV. 333 หรือแรงก์ The Singularity',
     unlockHintEn: 'LV. 333 or The Singularity rank',
+    unlockHintZh: '达到 LV. 333 或“奇点洞察者”段位',
   },
 ];
 

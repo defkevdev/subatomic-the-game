@@ -2,10 +2,10 @@
 
 @layer base {
   :root {
-    --font-pixel: 'Silkscreen', 'Noto Sans Thai', monospace;
-    --font-display: 'Silkscreen', 'Noto Sans Thai', monospace;
-    --font-sans: 'Plus Jakarta Sans', 'Noto Sans Thai', system-ui, -apple-system, sans-serif;
-    --font-mono: 'JetBrains Mono', 'Noto Sans Thai', ui-monospace, SFMono-Regular, monospace;
+    --font-pixel: 'Silkscreen', 'Noto Sans Thai', 'Noto Sans SC', monospace;
+    --font-display: 'Silkscreen', 'Noto Sans Thai', 'Noto Sans SC', monospace;
+    --font-sans: 'Plus Jakarta Sans', 'Noto Sans Thai', 'Noto Sans SC', system-ui, -apple-system, sans-serif;
+    --font-mono: 'JetBrains Mono', 'Noto Sans Thai', 'Noto Sans SC', ui-monospace, SFMono-Regular, monospace;
   }
 
   html,

@@ -8,10 +8,12 @@ import {
   RarityTier,
   TriviaPrompt,
 } from '../types/game';
+import { translatePromptToZh } from '../services/answerJudgeService';
 import { getEventHorizonRankSnapshot } from '../utils/eventHorizonRank';
 import { getLiveSpellingHints } from '../utils/matcher';
 import { formatQuantumScale } from '../utils/quantumScale';
 import { getPromptScale, SCALE_TAG_META } from '../utils/promptScale';
+import { getCachedZhPromptTranslation } from '../utils/storage';
 import { EventHorizonBadge } from './EventHorizonBadge';
 import { ScaleReferenceIcon } from './ScaleReferenceIcon';
 
@@ -76,9 +78,17 @@ export const PlayView: React.FC<PlayViewProps> = ({
   onToggleTranslation,
 }) => {
   const [inputValue, setInputValue] = useState('');
+  const [zhTranslationState, setZhTranslationState] = useState<{
+    promptId: string;
+    text: string | null;
+  }>(() => ({
+    promptId: currentPrompt.id,
+    text: currentPrompt.promptZh || getCachedZhPromptTranslation(currentPrompt.id),
+  }));
   const inputRef = useRef<HTMLInputElement | null>(null);
 
   const th = language === 'th';
+  const zh = language === 'zh';
   const isEh = mode === 'event_horizon';
   const formattedScale = formatQuantumScale(scaleExponent);
   const categoryMeta = CATEGORIES.find((c) => c.id === currentPrompt.category);
@@ -93,6 +103,35 @@ export const PlayView: React.FC<PlayViewProps> = ({
     const id = window.setTimeout(() => inputRef.current?.focus(), 40);
     return () => window.clearTimeout(id);
   }, [currentPrompt.id, promptIndex]);
+
+  useEffect(() => {
+    if (!zh) return;
+    if (currentPrompt.promptZh?.trim()) {
+      setZhTranslationState({ promptId: currentPrompt.id, text: currentPrompt.promptZh.trim() });
+      return;
+    }
+    const cached = getCachedZhPromptTranslation(currentPrompt.id);
+    if (cached) {
+      setZhTranslationState({ promptId: currentPrompt.id, text: cached });
+      return;
+    }
+
+    let cancelled = false;
+    setZhTranslationState({ promptId: currentPrompt.id, text: null });
+    void translatePromptToZh(currentPrompt).then((translated) => {
+      if (!cancelled && translated) {
+        setZhTranslationState({ promptId: currentPrompt.id, text: translated });
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [zh, currentPrompt]);
+
+  const resolvedPromptZh =
+    currentPrompt.promptZh?.trim() ||
+    (zhTranslationState.promptId === currentPrompt.id ? zhTranslationState.text : null) ||
+    getCachedZhPromptTranslation(currentPrompt.id);
 
   const liveHints = useMemo(() => {
     return getLiveSpellingHints(currentPrompt, inputValue);
@@ -162,11 +201,11 @@ export const PlayView: React.FC<PlayViewProps> = ({
         >
           <div>
             <div className="font-pixel text-[10px] text-slate-400">
-              {th ? 'ขนาดปัจจุบัน' : 'SIZE'}
+              {th ? 'ขนาดปัจจุบัน' : zh ? '当前尺度' : 'SIZE'}
             </div>
             <div className="flex items-baseline gap-2">
               <span className="font-mono-num text-base sm:text-lg font-bold text-[#38BDF8] leading-tight">
-                {formattedScale.fullText}
+                {zh ? formattedScale.fullTextZh : formattedScale.fullText}
               </span>
             </div>
           </div>
@@ -177,10 +216,14 @@ export const PlayView: React.FC<PlayViewProps> = ({
             <ScaleReferenceIcon unit={formattedScale.unit} className="w-6 h-6 shrink-0" />
             <div>
               <div className="font-pixel text-[10px] text-slate-400">
-                {th ? 'เทียบขนาด' : 'COMPARISON'}
+                {th ? 'เทียบขนาด' : zh ? '尺度参照' : 'COMPARISON'}
               </div>
               <div className="text-xs sm:text-sm font-semibold text-slate-100">
-                {th ? formattedScale.comparisonTh : formattedScale.comparisonEn}
+                {th
+                  ? formattedScale.comparisonTh
+                  : zh
+                  ? formattedScale.comparisonZh
+                  : formattedScale.comparisonEn}
               </div>
             </div>
           </div>
@@ -189,7 +232,7 @@ export const PlayView: React.FC<PlayViewProps> = ({
 
           <div>
             <div className="font-pixel text-[10px] text-slate-400">
-              {th ? 'ข้อที่' : 'PROMPT'}
+              {th ? 'ข้อที่' : zh ? '题号' : 'PROMPT'}
             </div>
             <div className="font-pixel text-sm font-bold text-slate-100">
               {totalPrompts !== null ? `${promptIndex + 1}/${totalPrompts}` : `#${promptIndex + 1}`}
@@ -201,7 +244,17 @@ export const PlayView: React.FC<PlayViewProps> = ({
               <div className="h-8 w-0.5 bg-slate-700" />
               <div>
                 <div className="font-pixel text-[10px] text-slate-400">
-                  {isEh ? (th ? 'ชีวิต' : 'LIVES') : th ? 'เสถียรภาพ' : 'COHERENCE'}
+                  {isEh
+                    ? th
+                      ? 'ชีวิต'
+                      : zh
+                      ? '生命值'
+                      : 'LIVES'
+                    : th
+                    ? 'เสถียรภาพ'
+                    : zh
+                    ? '稳定度'
+                    : 'COHERENCE'}
                 </div>
                 <div
                   className="flex items-center gap-1 mt-0.5"
@@ -249,7 +302,13 @@ export const PlayView: React.FC<PlayViewProps> = ({
           <button
             type="button"
             onClick={onToggleTranslation}
-            title={th ? 'สลับคำแปลภาษาไทย' : 'Toggle Thai Prompt Subtitle'}
+            title={
+              th
+                ? 'สลับคำแปลภาษาไทย'
+                : zh
+                ? '切换中英双语对照'
+                : 'Toggle Thai Prompt Subtitle'
+            }
             className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-pixel border-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
               showTranslation
                 ? 'bg-cyan-500/15 border-[#38BDF8] text-cyan-200'
@@ -257,13 +316,15 @@ export const PlayView: React.FC<PlayViewProps> = ({
             }`}
           >
             <Languages className="w-4 h-4" />
-            <span className="hidden sm:inline">{th ? 'คำแปล' : 'TH HINT'}</span>
+            <span className="hidden sm:inline">
+              {th ? 'คำแปล' : zh ? '译文对照' : 'TH HINT'}
+            </span>
           </button>
 
           <button
             type="button"
             onClick={onToggleMute}
-            aria-label={muted ? 'Unmute' : 'Mute'}
+            aria-label={muted ? (zh ? '开启音效' : 'Unmute') : zh ? '静音' : 'Mute'}
             className="p-2 bg-[#071122]/92 border-2 border-slate-600 text-slate-200 hover:border-[#38BDF8] transition-colors cursor-pointer"
           >
             {muted ? (
@@ -276,11 +337,11 @@ export const PlayView: React.FC<PlayViewProps> = ({
           <button
             type="button"
             onClick={onTogglePause}
-            aria-label="Pause"
+            aria-label={zh ? '暂停' : 'Pause'}
             className="inline-flex items-center gap-1.5 px-3 py-2 bg-[#071122]/92 border-2 border-slate-600 text-slate-200 hover:border-[#38BDF8] text-xs font-pixel transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Pause className="w-4 h-4" />
-            <span className="hidden sm:inline">{th ? 'พัก' : 'PAUSE'}</span>
+            <span className="hidden sm:inline">{th ? 'พัก' : zh ? '暂停' : 'PAUSE'}</span>
           </button>
         </div>
       </header>
@@ -305,7 +366,7 @@ export const PlayView: React.FC<PlayViewProps> = ({
             <div className="flex flex-wrap items-center gap-2">
               {isEh && (
                 <span className="font-pixel text-[10px] px-1.5 py-0.5 border border-[#FACC15]/70 bg-amber-950/60 text-[#FACC15]">
-                  EVENT HORIZON
+                  {zh ? '事件视界' : 'EVENT HORIZON'}
                 </span>
               )}
               <span
@@ -317,7 +378,13 @@ export const PlayView: React.FC<PlayViewProps> = ({
                     : 'text-[#38BDF8]'
                 }`}
               >
-                {categoryMeta ? (th ? categoryMeta.labelTh : categoryMeta.labelEn) : currentPrompt.category.toUpperCase()}
+                {categoryMeta
+                  ? th
+                    ? categoryMeta.labelTh
+                    : zh
+                    ? categoryMeta.labelZh
+                    : categoryMeta.labelEn
+                  : currentPrompt.category.toUpperCase()}
               </span>
               {(() => {
                 const scaleTag = getPromptScale(currentPrompt);
@@ -325,13 +392,13 @@ export const PlayView: React.FC<PlayViewProps> = ({
                 return (
                   <span
                     className={`inline-flex items-center gap-1 font-pixel text-[10px] px-2 py-0.5 border ${meta.borderClass} ${meta.bgClass} ${meta.textClass}`}
-                    title={th ? meta.comparisonTh : meta.comparisonEn}
+                    title={th ? meta.comparisonTh : zh ? meta.comparisonZh : meta.comparisonEn}
                   >
                     <span
                       className="inline-block w-1.5 h-1.5 rounded-full"
                       style={{ backgroundColor: meta.color }}
                     />
-                    <span>{th ? meta.labelTh : meta.labelEn}</span>
+                    <span>{th ? meta.labelTh : zh ? meta.labelZh : meta.labelEn}</span>
                   </span>
                 );
               })()}
@@ -346,7 +413,11 @@ export const PlayView: React.FC<PlayViewProps> = ({
               <div className="flex items-center gap-2">
                 {isVerifying && (
                   <span className="font-pixel text-[10px] px-2 py-0.5 border border-cyan-400/75 bg-cyan-950/75 text-cyan-200 animate-pulse">
-                    {th ? '⏸ หยุดเวลา · AI กำลังตรวจ...' : '⏸ TIMER FROZEN · VALIDATING'}
+                    {th
+                      ? '⏸ หยุดเวลา · AI กำลังตรวจ...'
+                      : zh
+                      ? '⏸ 计时已冻结 · AI 判定中...'
+                      : '⏸ TIMER FROZEN · VALIDATING'}
                   </span>
                 )}
                 <span
@@ -369,7 +440,7 @@ export const PlayView: React.FC<PlayViewProps> = ({
               </div>
             ) : (
               <span className="font-pixel text-slate-400">
-                {th ? 'ไม่จับเวลา' : 'RELAXED'}
+                {th ? 'ไม่จับเวลา' : zh ? '不限时' : 'RELAXED'}
               </span>
             )}
           </div>
@@ -394,13 +465,45 @@ export const PlayView: React.FC<PlayViewProps> = ({
 
           {/* Prompt Question */}
           <div className="space-y-2">
-            <h2 className="font-sans text-2xl sm:text-3xl font-bold text-white leading-snug text-balance">
-              {currentPrompt.prompt}
-            </h2>
-            {showTranslation && (
-              <p className="text-sm text-cyan-200/85 leading-relaxed">
-                {currentPrompt.promptTh}
-              </p>
+            {zh ? (
+              resolvedPromptZh ? (
+                <>
+                  <h2 className="font-sans text-2xl sm:text-3xl font-bold text-white leading-snug text-balance">
+                    {!currentPrompt.promptZh && (
+                      <span className="inline-block align-middle mr-2 px-1.5 py-0.5 text-[10px] font-pixel bg-cyan-950/80 border border-cyan-400/60 text-cyan-200 tracking-wide">
+                        AI 译
+                      </span>
+                    )}
+                    <span>{resolvedPromptZh}</span>
+                  </h2>
+                  {showTranslation && currentPrompt.prompt && (
+                    <p className="text-sm text-cyan-200/85 leading-relaxed flex flex-wrap items-center gap-1.5">
+                      <span className="inline-block px-1.5 py-0.5 text-[10px] font-pixel bg-slate-900 border border-slate-600 text-slate-300">
+                        EN
+                      </span>
+                      <span>{currentPrompt.prompt}</span>
+                    </p>
+                  )}
+                </>
+              ) : (
+                <h2 className="font-sans text-2xl sm:text-3xl font-bold text-white leading-snug text-balance">
+                  <span className="inline-block align-middle mr-2.5 px-1.5 py-0.5 text-[11px] font-pixel bg-slate-900 border border-[#38BDF8]/70 text-[#38BDF8] tracking-wider">
+                    [EN]
+                  </span>
+                  <span>{currentPrompt.prompt}</span>
+                </h2>
+              )
+            ) : (
+              <>
+                <h2 className="font-sans text-2xl sm:text-3xl font-bold text-white leading-snug text-balance">
+                  {currentPrompt.prompt}
+                </h2>
+                {showTranslation && (
+                  <p className="text-sm text-cyan-200/85 leading-relaxed">
+                    {currentPrompt.promptTh}
+                  </p>
+                )}
+              </>
             )}
           </div>
 
@@ -422,9 +525,13 @@ export const PlayView: React.FC<PlayViewProps> = ({
                   isEh
                     ? th
                       ? 'ตอบให้ตรงเงื่อนไขภายใน 15 วินาที (ตอบผิดเสีย 1 ชีวิต & -RP)...'
+                      : zh
+                      ? '请在 15 秒内精准作答（答错扣 1 生命值并扣减 RP）...'
                       : 'Answer accurately within 15s (mistake = -1 life & -RP)...'
                     : th
                     ? 'พิมพ์คำตอบ (ภาษาไทย หรือ English)...'
+                    : zh
+                    ? '输入答案（支持 简体中文 或 English）...'
                     : 'Type your answer (English or ไทย)...'
                 }
                 autoComplete="off"
@@ -446,9 +553,11 @@ export const PlayView: React.FC<PlayViewProps> = ({
                 }`}
               >
                 {isVerifying ? (
-                  <span className="animate-pulse">{th ? 'AI กำลังตรวจ...' : 'VALIDATING...'}</span>
+                  <span className="animate-pulse">
+                    {th ? 'AI กำลังตรวจ...' : zh ? 'AI 判定中...' : 'VALIDATING...'}
+                  </span>
                 ) : (
-                  <span>{th ? 'ส่งคำตอบ' : 'SUBMIT'}</span>
+                  <span>{th ? 'ส่งคำตอบ' : zh ? '提交答案' : 'SUBMIT'}</span>
                 )}
               </button>
             </div>
@@ -458,7 +567,11 @@ export const PlayView: React.FC<PlayViewProps> = ({
               <div className="text-rose-300/90 font-mono-num">
                 {wrongAttempts.length > 0 && (
                   <span>
-                    {th ? 'ยังไม่พบในคลังคำตอบ: ' : 'Not recognized: '}
+                    {th
+                      ? 'ยังไม่พบในคลังคำตอบ: '
+                      : zh
+                      ? '尚未收录于答案库: '
+                      : 'Not recognized: '}
                     <span className="text-slate-300">
                       {wrongAttempts.slice(-3).join(' · ')}
                     </span>
@@ -472,7 +585,7 @@ export const PlayView: React.FC<PlayViewProps> = ({
                 className="inline-flex items-center gap-1 text-slate-400 hover:text-slate-100 disabled:opacity-40 font-pixel text-[11px] transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:cursor-not-allowed"
               >
                 <SkipForward className="w-3.5 h-3.5" />
-                <span>{th ? 'ยอมแพ้ข้อนี้' : 'PASS'}</span>
+                <span>{th ? 'ยอมแพ้ข้อนี้' : zh ? '跳过本题' : 'PASS'}</span>
               </button>
             </div>
 
@@ -482,6 +595,8 @@ export const PlayView: React.FC<PlayViewProps> = ({
                 <span className="text-xs text-amber-300 font-medium">
                   {th
                     ? 'ตัวช่วยแก้คำผิด (คลิกเพื่อส่ง):'
+                    : zh
+                    ? '拼写纠错建议（点击即可提交）:'
                     : 'Spelling helper (click to submit):'}
                 </span>
                 {activeSuggestions.map((sug) => (
@@ -508,9 +623,13 @@ export const PlayView: React.FC<PlayViewProps> = ({
         {isEh
           ? th
             ? 'ตอบไว ≤3s รับ x2.0 RP · หยุดนาฬิการะหว่างรอ AI ตรวจ'
+            : zh
+            ? '≤3 秒极速作答享 x2.0 RP · AI 判定期间计时自动冻结'
             : 'SPEED ≤3s = x2.0 RP · CLOCK FREEZES DURING AI VALIDATION'
           : th
           ? 'พิมพ์คำตอบที่หายากที่สุด · กด ENTER เพื่อส่ง'
+          : zh
+          ? '输入越冷门稀有的答案，坍缩尺度越小 · 按 ENTER 提交'
           : 'AIM FOR THE RAREST ANSWER · ENTER TO SUBMIT'}
       </footer>
     </div>

@@ -38,6 +38,7 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
   onClose,
 }) => {
   const th = language === 'th';
+  const zh = language === 'zh';
   const modalRef = useRef<HTMLDivElement | null>(null);
 
   const defaultSenderName = (
@@ -74,6 +75,7 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
   const categories: Array<{
     id: FeedbackIssueCategory;
     labelTh: string;
+    labelZh: string;
     labelEn: string;
     icon: React.ReactNode;
     accent: 'gold' | 'cyan' | 'rose' | 'slate';
@@ -81,6 +83,7 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
     {
       id: 'ai_judge',
       labelTh: 'AI ตรวจคำตอบผิดพลาด',
+      labelZh: 'AI 语义判分误判',
       labelEn: 'AI Judge Misjudgment',
       icon: <Cpu className="w-3.5 h-3.5 shrink-0" />,
       accent: 'gold',
@@ -88,6 +91,7 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
     {
       id: 'question_data',
       labelTh: 'ข้อมูลคำถามคลาดเคลื่อน',
+      labelZh: '题目或尺度数据有误',
       labelEn: 'Question / Scale Error',
       icon: <FileWarning className="w-3.5 h-3.5 shrink-0" />,
       accent: 'cyan',
@@ -95,6 +99,7 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
     {
       id: 'system_bug',
       labelTh: 'บั๊กหน้าจอ / ระบบ',
+      labelZh: '界面显示或系统 Bug',
       labelEn: 'UI / System Bug',
       icon: <Terminal className="w-3.5 h-3.5 shrink-0" />,
       accent: 'rose',
@@ -102,6 +107,7 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
     {
       id: 'suggestion',
       labelTh: 'ข้อเสนอแนะทั่วไป',
+      labelZh: '一般优化建议',
       labelEn: 'General Suggestion',
       icon: <MessageSquare className="w-3.5 h-3.5 shrink-0" />,
       accent: 'slate',
@@ -152,6 +158,8 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
       setErrorMsg(
         th
           ? 'กรุณาระบุรายละเอียดอย่างน้อย 2 ตัวอักษร'
+          : zh
+          ? '请至少输入 2 个字符的问题描述。'
           : 'Please enter at least 2 characters describing the issue.'
       );
       return;
@@ -163,7 +171,9 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
       const reportId = await submitFeedbackReport({
         kind: category === 'suggestion' ? 'suggestion' : 'bug',
         issueCategory: category,
-        senderName: senderName.trim() || (th ? 'ผู้เล่นทั่วไป' : 'Guest Researcher'),
+        senderName:
+          senderName.trim() ||
+          (th ? 'ผู้เล่นทั่วไป' : zh ? '访客研究员' : 'Guest Researcher'),
         message: trimmed,
         contextSummary: buildContextSummary(),
       });
@@ -172,6 +182,8 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
       setErrorMsg(
         th
           ? 'ไม่สามารถส่งรายงานได้ในขณะนี้ กรุณาลองใหม่อีกครั้ง'
+          : zh
+          ? '暂时无法提交反馈，请稍后重试。'
           : 'Unable to submit your report right now. Please try again.'
       );
     } finally {
@@ -207,14 +219,18 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
                 id="report-issue-title"
                 className="font-pixel text-base sm:text-lg font-bold text-white tracking-wide mt-0.5"
               >
-                {th ? 'แจ้งข้อผิดพลาด / AI ตรวจผิด' : 'REPORT ISSUE / AI FEEDBACK'}
+                {th
+                  ? 'แจ้งข้อผิดพลาด / AI ตรวจผิด'
+                  : zh
+                  ? '问题反馈 / AI 判分纠错'
+                  : 'REPORT ISSUE / AI FEEDBACK'}
               </h3>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label={th ? 'ปิดหน้าต่าง' : 'Close modal'}
+            aria-label={th ? 'ปิดหน้าต่าง' : zh ? '关闭窗口' : 'Close modal'}
             className="p-1.5 text-slate-400 hover:text-white hover:bg-slate-800/70 border border-transparent hover:border-slate-700 rounded-none transition-colors cursor-pointer shrink-0"
           >
             <X className="w-5 h-5" />
@@ -228,11 +244,17 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
             </div>
             <div className="space-y-1.5">
               <div className="font-pixel text-sm font-bold text-emerald-300 tracking-wide">
-                {th ? 'บันทึกข้อมูลรายงานเรียบร้อยแล้ว' : 'REPORT LOGGED SUCCESSFULLY'}
+                {th
+                  ? 'บันทึกข้อมูลรายงานเรียบร้อยแล้ว'
+                  : zh
+                  ? '反馈报告已成功记录'
+                  : 'REPORT LOGGED SUCCESSFULLY'}
               </div>
               <p className="text-xs sm:text-[13px] text-slate-300 leading-relaxed max-w-md mx-auto">
                 {th
                   ? 'ขอขอบคุณที่สละเวลาแจ้งข้อผิดพลาด ทีมพัฒนาจะนำข้อมูลดังกล่าวไปตรวจสอบความถูกต้องของระบบ AI และปรับปรุงตัวเกมให้ดียิ่งขึ้น'
+                  : zh
+                  ? '感谢您协助完善 SUBATOMIC！开发团队将认真核查本次记录，持续优化 AI 判分准确度与题库数据。'
                   : 'Thank you for helping improve SUBATOMIC. Our development team will review this report and refine the AI evaluator and game data.'}
               </p>
             </div>
@@ -244,7 +266,7 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
               onClick={onClose}
               className="inline-flex items-center justify-center px-6 py-2.5 bg-[#38BDF8] hover:bg-cyan-300 text-slate-950 font-pixel text-xs font-bold tracking-wider transition-colors cursor-pointer rounded-none"
             >
-              {th ? 'ปิดหน้าต่าง' : 'CLOSE'}
+              {th ? 'ปิดหน้าต่าง' : zh ? '关闭窗口' : 'CLOSE'}
             </button>
           </div>
         ) : (
@@ -252,7 +274,7 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
             {/* Issue Category Selector */}
             <div className="space-y-1.5">
               <label className="block font-pixel text-[11px] text-[#38BDF8] tracking-wide">
-                {th ? '1. เลือกประเภทปัญหา' : '1. ISSUE CATEGORY'}
+                {th ? '1. เลือกประเภทปัญหา' : zh ? '1. 问题类别' : '1. ISSUE CATEGORY'}
               </label>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 {categories.map((item) => {
@@ -277,7 +299,9 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
                       }`}
                     >
                       {item.icon}
-                      <span className="truncate">{th ? item.labelTh : item.labelEn}</span>
+                      <span className="truncate">
+                        {th ? item.labelTh : zh ? item.labelZh : item.labelEn}
+                      </span>
                     </button>
                   );
                 })}
@@ -291,11 +315,19 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
                   htmlFor="report-sender-input"
                   className="font-pixel text-[11px] text-[#38BDF8] tracking-wide"
                 >
-                  {th ? '2. ชื่อผู้แจ้ง / บัญชีผู้เล่น' : '2. REPORTER NAME / ACCOUNT'}
+                  {th
+                    ? '2. ชื่อผู้แจ้ง / บัญชีผู้เล่น'
+                    : zh
+                    ? '2. 反馈人名称 / 账号'
+                    : '2. REPORTER NAME / ACCOUNT'}
                 </label>
                 {hasAccountContext && (
                   <span className="font-mono-num text-[10px] text-emerald-300">
-                    {th ? 'ดึงข้อมูลบัญชีอัตโนมัติ' : 'Account linked'}
+                    {th
+                      ? 'ดึงข้อมูลบัญชีอัตโนมัติ'
+                      : zh
+                      ? '已自动关联当前账号'
+                      : 'Account linked'}
                   </span>
                 )}
               </div>
@@ -305,7 +337,13 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
                 maxLength={60}
                 value={senderName}
                 onChange={(e) => setSenderName(e.target.value)}
-                placeholder={th ? 'ชื่อแสดงผล หรือช่องทางติดต่อ (ไม่บังคับ)' : 'Display name or contact (optional)'}
+                placeholder={
+                  th
+                    ? 'ชื่อแสดงผล หรือช่องทางติดต่อ (ไม่บังคับ)'
+                    : zh
+                    ? '玩家代号或联系方式（选填）'
+                    : 'Display name or contact (optional)'
+                }
                 className="w-full px-3 py-2 bg-[#091224] border border-slate-700 focus:border-[#38BDF8] focus:outline-none text-xs font-mono-num text-white placeholder:text-slate-500 rounded-none"
               />
             </div>
@@ -315,7 +353,11 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
               <div className="bg-[#091224]/95 border border-slate-700/90 p-3 space-y-2 rounded-none">
                 <label className="flex items-center justify-between gap-2 cursor-pointer select-none">
                   <span className="font-pixel text-[10px] text-[#FACC15] tracking-wider">
-                    {th ? 'ข้อมูลคำถามและคำตอบล่าสุด (อัตโนมัติ)' : 'LATEST PROMPT & AI CONTEXT (AUTO)'}
+                    {th
+                      ? 'ข้อมูลคำถามและคำตอบล่าสุด (อัตโนมัติ)'
+                      : zh
+                      ? '附带最近题目与 AI 判定上下文（自动）'
+                      : 'LATEST PROMPT & AI CONTEXT (AUTO)'}
                   </span>
                   <span className="inline-flex items-center gap-1.5 text-[11px] text-slate-300">
                     <input
@@ -324,7 +366,7 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
                       onChange={(e) => setAttachContext(e.target.checked)}
                       className="accent-[#38BDF8] w-3.5 h-3.5 cursor-pointer rounded-none"
                     />
-                    <span>{th ? 'แนบไปกับรายงาน' : 'Attach'}</span>
+                    <span>{th ? 'แนบไปกับรายงาน' : zh ? '随报告附带' : 'Attach'}</span>
                   </span>
                 </label>
                 {attachContext && (
@@ -354,7 +396,7 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
                   htmlFor="report-details-input"
                   className="font-pixel text-[11px] text-[#38BDF8] tracking-wide"
                 >
-                  {th ? '3. รายละเอียดเพิ่มเติม' : '3. ISSUE DETAILS'}
+                  {th ? '3. รายละเอียดเพิ่มเติม' : zh ? '3. 问题详情说明' : '3. ISSUE DETAILS'}
                 </label>
                 <span className="font-mono-num text-[10px] text-slate-500">
                   {details.length}/600
@@ -371,13 +413,19 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
                   category === 'ai_judge'
                     ? th
                       ? 'ระบุคำถาม คำตอบที่คุณพิมพ์ และเหตุผลที่คิดว่า AI ประเมินคลาดเคลื่อน...'
+                      : zh
+                      ? '请说明题目内容、您输入的答案，以及您认为 AI 判分不准确的原因...'
                       : 'Describe the prompt, your answer, and why the AI judgment seemed inaccurate...'
                     : category === 'question_data'
                     ? th
                       ? 'ระบุข้อคำถามหรือค่าสเกลที่คลาดเคลื่อน พร้อมข้อมูลที่ถูกต้อง...'
+                      : zh
+                      ? '请指出存在误差的题目或尺度数值，并提供更正参考...'
                       : 'Specify which prompt or scale reference is inaccurate and what the correction should be...'
                     : th
                     ? 'อธิบายปัญหาหรือข้อเสนอแนะที่ต้องการแจ้งทีมพัฒนา...'
+                    : zh
+                    ? '请详细描述您遇到的问题或改进建议...'
                     : 'Describe the issue or suggestion for the development team...'
                 }
                 className="w-full px-3 py-2.5 bg-[#091224] border border-slate-700 focus:border-[#38BDF8] focus:outline-none text-xs sm:text-[13px] text-white placeholder:text-slate-500 resize-none rounded-none"
@@ -397,7 +445,7 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
                 onClick={onClose}
                 className="px-4 py-2 bg-transparent hover:bg-slate-800/70 border border-slate-700 font-pixel text-[11px] text-slate-300 transition-colors cursor-pointer rounded-none whitespace-nowrap"
               >
-                {th ? 'ยกเลิก' : 'CANCEL'}
+                {th ? 'ยกเลิก' : zh ? '取消' : 'CANCEL'}
               </button>
               <button
                 type="submit"
@@ -409,9 +457,13 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
                   {submitting
                     ? th
                       ? 'กำลังส่งข้อมูล...'
+                      : zh
+                      ? '正在提交...'
                       : 'TRANSMITTING...'
                     : th
                     ? 'ส่งรายงานให้ทีมพัฒนา'
+                    : zh
+                    ? '提交报告'
                     : 'SUBMIT REPORT'}
                 </span>
               </button>

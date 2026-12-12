@@ -36,6 +36,7 @@ export const QuantumShrinkOverlay: React.FC<QuantumShrinkOverlayProps> = ({
   const didCompleteRef = useRef(false);
   const nextBtnRef = useRef<HTMLButtonElement | null>(null);
   const th = language === 'th';
+  const zh = language === 'zh';
   const meta = TIER_META[result.tier];
   const isMiss = result.tier === 'miss';
   const deepestSample = isMiss ? getDeepestSampleAnswer(result.prompt) : null;
@@ -134,9 +135,13 @@ export const QuantumShrinkOverlay: React.FC<QuantumShrinkOverlayProps> = ({
               {result.matchedAnswer
                 ? th
                   ? 'สถานะที่ยืนยัน'
+                  : zh
+                  ? '已锁定量子态'
                   : 'STATE OBSERVED'
                 : th
                 ? 'สูญเสียสถานะควอนตัม'
+                : zh
+                ? '量子退相干'
                 : 'DECOHERENCE'}
             </div>
             <div className="font-display text-2xl sm:text-3xl font-bold text-white mt-0.5 break-words">
@@ -144,12 +149,16 @@ export const QuantumShrinkOverlay: React.FC<QuantumShrinkOverlayProps> = ({
                 ? result.matchedAnswer.label
                 : th
                 ? 'ไม่พบคำตอบ'
+                : zh
+                ? '波函数坍缩失败'
                 : 'COLLAPSED'}
             </div>
             {result.autoCorrectedFrom && result.matchedAnswer && (
               <div className="text-xs text-cyan-300/90 mt-0.5 font-mono-num">
                 {th
                   ? `แก้คำผิดอัตโนมัติ: "${result.autoCorrectedFrom}" → "${result.matchedAnswer.label}"`
+                  : zh
+                  ? `自动纠偏: "${result.autoCorrectedFrom}" → "${result.matchedAnswer.label}"`
                   : `Auto-corrected: "${result.autoCorrectedFrom}" → "${result.matchedAnswer.label}"`}
               </div>
             )}
@@ -183,7 +192,7 @@ export const QuantumShrinkOverlay: React.FC<QuantumShrinkOverlayProps> = ({
         </div>
 
         {/* AI Semantic Judge Explanation (Event Horizon / Deep Judge) */}
-        {(result.aiReasonTh || result.aiReasonEn) && (
+        {(result.aiReasonZh || result.aiReasonTh || result.aiReasonEn) && (
           <div
             className={`px-3.5 py-2.5 border text-xs sm:text-sm font-sans ${
               isMiss
@@ -192,9 +201,15 @@ export const QuantumShrinkOverlay: React.FC<QuantumShrinkOverlayProps> = ({
             }`}
           >
             <span className="font-pixel text-[10px] uppercase tracking-wider text-amber-300 mr-2">
-              {th ? 'ผลวิเคราะห์ AI:' : 'AI JUDGE:'}
+              {th ? 'ผลวิเคราะห์ AI:' : zh ? 'AI 语义判定:' : 'AI JUDGE:'}
             </span>
-            <span>{th ? result.aiReasonTh || result.aiReasonEn : result.aiReasonEn || result.aiReasonTh}</span>
+            <span>
+              {th
+                ? result.aiReasonTh || result.aiReasonEn || result.aiReasonZh
+                : zh
+                ? result.aiReasonZh || result.aiReasonEn || result.aiReasonTh
+                : result.aiReasonEn || result.aiReasonTh || result.aiReasonZh}
+            </span>
           </div>
         )}
 
@@ -203,12 +218,12 @@ export const QuantumShrinkOverlay: React.FC<QuantumShrinkOverlayProps> = ({
           <div className="bg-[#0B172B] border border-amber-400/45 px-3.5 py-2.5 flex items-center justify-between gap-3">
             <div className="text-xs sm:text-sm text-slate-200">
               <span className="text-amber-300 font-semibold">
-                {th ? 'คำตอบระดับลึก: ' : 'Top-tier answer: '}
+                {th ? 'คำตอบระดับลึก: ' : zh ? '深度参考答案: ' : 'Top-tier answer: '}
               </span>
               <span className="font-bold text-white">{deepestSample.label}</span>
             </div>
             <span className="font-pixel text-[10px] text-amber-300/90 whitespace-nowrap shrink-0">
-              {TIER_META[deepestSample.tier].labelEn}
+              {zh ? TIER_META[deepestSample.tier].labelZh : TIER_META[deepestSample.tier].labelEn}
             </span>
           </div>
         )}
@@ -218,11 +233,17 @@ export const QuantumShrinkOverlay: React.FC<QuantumShrinkOverlayProps> = ({
           <div className="space-y-3">
             <div>
               <div className="font-mono-num text-2xl sm:text-4xl font-bold text-white tracking-tight">
-                {formatted.fullText}
+                {zh ? formatted.fullTextZh : formatted.fullText}
               </div>
               <div className="flex items-center gap-2 text-sm sm:text-base text-[#38BDF8] font-medium mt-1.5">
                 <ScaleReferenceIcon unit={formatted.unit} className="w-6 h-6 shrink-0" />
-                <span>{th ? formatted.comparisonTh : formatted.comparisonEn}</span>
+                <span>
+                  {th
+                    ? formatted.comparisonTh
+                    : zh
+                    ? formatted.comparisonZh
+                    : formatted.comparisonEn}
+                </span>
               </div>
             </div>
 
@@ -246,6 +267,8 @@ export const QuantumShrinkOverlay: React.FC<QuantumShrinkOverlayProps> = ({
                 {isRecoil
                   ? th
                     ? 'ดีดกลับขึ้น 1 ขั้น (Quantum Foam)'
+                    : zh
+                    ? '回弹退回 1 阶 (量子泡沫)'
                     : 'RECOILED UP 1 STEP (QUANTUM FOAM)'
                   : formatOrdersDelta(result.ordersShrunk * progress, language)}
               </span>
@@ -255,6 +278,8 @@ export const QuantumShrinkOverlay: React.FC<QuantumShrinkOverlayProps> = ({
               <div className="inline-block px-3 py-1 bg-cyan-500/15 border-2 border-[#38BDF8] font-pixel text-[11px] text-cyan-200">
                 {th
                   ? `เข้าสู่ระดับใหม่: ${endZone.nameTh}`
+                  : zh
+                  ? `进入新尺度区间: ${endZone.nameZh}`
                   : `NEW SCALE: ${endZone.nameEn}`}
               </div>
             )}
@@ -314,9 +339,13 @@ export const QuantumShrinkOverlay: React.FC<QuantumShrinkOverlayProps> = ({
             {result.matchedAnswer
               ? th
                 ? `ความนิยมคำตอบ: ${result.matchedAnswer.sharePct}% · กด SPACE / ENTER ได้`
+                : zh
+                ? `观测共识率: ${result.matchedAnswer.sharePct}% · 按 SPACE / ENTER 继续`
                 : `Observer rate: ${result.matchedAnswer.sharePct}% · Press SPACE / ENTER`
               : th
               ? 'กดปุ่ม หรือ SPACE / ENTER เพื่อไปต่อ'
+              : zh
+              ? '点击按钮或按 SPACE / ENTER 继续'
               : 'Click button or press SPACE / ENTER'}
           </div>
           <button
@@ -329,9 +358,13 @@ export const QuantumShrinkOverlay: React.FC<QuantumShrinkOverlayProps> = ({
               {isLastPrompt
                 ? th
                   ? 'สรุปผลการย่อส่วน'
+                  : zh
+                  ? '查看实验总结'
                   : 'VIEW SUMMARY'
                 : th
                 ? 'คำถามต่อไป'
+                : zh
+                ? '下一题'
                 : 'NEXT QUESTION'}
             </span>
             <ArrowRight className="w-4 h-4" />
