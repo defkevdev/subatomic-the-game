@@ -9,6 +9,7 @@ import {
   Lock,
   LogOut,
   Palette,
+  Pin,
   Sparkles,
   Trophy,
   UserCheck,
@@ -16,7 +17,12 @@ import {
   X,
 } from 'lucide-react';
 import { ALL_PROMPTS, CATEGORIES } from '../data/prompts';
-import { saveResearcherCustomization } from '../services/researcherService';
+import {
+  saveResearcherCustomization,
+  saveResearcherShowcase,
+} from '../services/researcherService';
+import { ResearcherShowcase } from './ResearcherShowcase';
+import { ShowcasePickerModal } from './ShowcasePickerModal';
 import {
   AchievementBranch,
   Language,
@@ -88,6 +94,10 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
   const [customizerTab, setCustomizerTab] = useState<CustomizerTab>('avatars');
   const [draftAvatar, setDraftAvatar] = useState<PixelAvatarId>(profile.selectedAvatar);
   const [draftFrame, setDraftFrame] = useState<PixelFrameId>(profile.selectedFrame);
+
+  // Dedicated Pinned Showcase Dialog State
+  const [showcasePickerOpen, setShowcasePickerOpen] = useState(false);
+  const [pickerTargetSlot, setPickerTargetSlot] = useState(0);
 
   // Editable Profile State
   const [editingName, setEditingName] = useState(false);
@@ -177,6 +187,71 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
           ? '保存失败，请重试。'
           : 'Save failed, please retry.'
       );
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleQuickPinToggle = async (itemId: string) => {
+    const current = (profile.pinnedShowcase ?? []).slice(0, 3);
+    const exists = current.includes(itemId);
+    let next: string[];
+
+    if (exists) {
+      next = current.filter((id) => id !== itemId);
+      soundEngine.playTierSound('plankton');
+    } else {
+      if (current.length < 3) {
+        next = [...current, itemId];
+        soundEngine.playTierSound('rare');
+      } else {
+        setPickerTargetSlot(2);
+        setShowcasePickerOpen(true);
+        return;
+      }
+    }
+
+    setSaving(true);
+    try {
+      await saveResearcherShowcase(profile.uid, next);
+      onProfileUpdated({
+        ...profile,
+        pinnedShowcase: next,
+      });
+      setSaveMessage(
+        exists
+          ? th
+            ? 'ปลดหมุดออกจากตู้โชว์แล้ว'
+            : zh
+            ? '已从展柜移除'
+            : 'Unpinned from showcase'
+          : th
+          ? 'ปักหมุดในตู้โชว์สำเร็จ'
+          : zh
+          ? '已固定至专属展柜'
+          : 'Pinned to showcase'
+      );
+      window.setTimeout(() => setSaveMessage(null), 2500);
+    } catch {
+      setSaveMessage(th ? 'บันทึกไม่สำเร็จ' : zh ? '保存失败' : 'Failed to save');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleSaveShowcase = async (nextShowcase: string[]) => {
+    setSaving(true);
+    try {
+      await saveResearcherShowcase(profile.uid, nextShowcase);
+      onProfileUpdated({
+        ...profile,
+        pinnedShowcase: nextShowcase,
+      });
+      soundEngine.playTierSound('rare');
+      setSaveMessage(th ? 'บันทึกตู้โชว์เกียรติยศแล้ว' : zh ? '展柜已更新' : 'Showcase updated');
+      window.setTimeout(() => setSaveMessage(null), 2500);
+    } catch {
+      setSaveMessage(th ? 'บันทึกไม่สำเร็จ' : zh ? '保存失败' : 'Failed to save');
     } finally {
       setSaving(false);
     }
@@ -438,6 +513,16 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
             </div>
           </div>
         </div>
+
+        {/* Pinned Showcase 3-Slot Strip */}
+        <ResearcherShowcase
+          language={language}
+          profile={profile}
+          onOpenPicker={(slotIdx) => {
+            setPickerTargetSlot(slotIdx ?? 0);
+            setShowcasePickerOpen(true);
+          }}
+        />
 
         {/* Main Card Tabs */}
         <div className="flex flex-wrap items-center justify-between gap-2 shrink-0">
@@ -774,11 +859,15 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
                       ? '未解锁'
                       : 'Locked';
 
+                    const isPinned = (profile.pinnedShowcase ?? []).includes(rId);
+
                     return (
                       <div
                         key={rId}
                         className={`relative flex flex-col items-center text-center p-2.5 border transition-colors ${
-                          unlocked
+                          isPinned
+                            ? 'bg-[#0D162E] border-amber-400 shadow-[0_0_12px_rgba(250,204,21,0.25)]'
+                            : unlocked
                             ? apex
                               ? 'bg-[#0D162E] border-amber-400/55 shadow-[0_0_12px_rgba(250,204,21,0.12)]'
                               : 'bg-[#0B172B] border-slate-700'
@@ -789,7 +878,36 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
                           <span className={apex ? 'text-amber-300/80' : 'text-cyan-400/75'}>
                             {apex ? 'APEX' : 'RANK'}
                           </span>
-                          {!unlocked && <Lock className="w-3 h-3 text-slate-500" />}
+                          <div className="flex items-center gap-1">
+                            {unlocked ? (
+                              <button
+                                type="button"
+                                title={
+                                  isPinned
+                                    ? th
+                                      ? 'ปลดการปักหมุดออกจากตู้โชว์'
+                                      : zh
+                                      ? '取消固定至展柜'
+                                      : 'Unpin from showcase'
+                                    : th
+                                    ? 'ปักหมุดโชว์เกียรติยศ'
+                                    : zh
+                                    ? '固定至荣誉展柜'
+                                    : 'Pin to showcase'
+                                }
+                                onClick={() => void handleQuickPinToggle(rId)}
+                                className={`p-1 border transition-colors cursor-pointer ${
+                                  isPinned
+                                    ? 'bg-amber-400/25 border-amber-400 text-amber-300 shadow-[0_0_8px_rgba(250,204,21,0.35)]'
+                                    : 'bg-[#040814] border-slate-700 text-slate-400 hover:text-amber-300 hover:border-amber-400/70'
+                                }`}
+                              >
+                                <Pin className="w-2.5 h-2.5" />
+                              </button>
+                            ) : (
+                              <Lock className="w-3 h-3 text-slate-500" />
+                            )}
+                          </div>
                         </div>
                         <div className={unlocked ? '' : 'brightness-0 opacity-25'}>
                           <QuantumTrophy rankId={rId} className="w-12 h-12" />
@@ -876,16 +994,20 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
                       ? 0
                       : Math.min(100, Math.round((currentVal / ach.target) * 100));
 
+                    const isPinned = (profile.pinnedShowcase ?? []).includes(ach.id);
+
                     return (
                       <div
                         key={ach.id}
                         className={`flex items-start gap-3 p-3 border transition-colors ${
-                          unlocked
+                          isPinned
+                            ? 'bg-[#0D162E] border-amber-400 shadow-[0_0_12px_rgba(250,204,21,0.22)]'
+                            : unlocked
                             ? 'bg-[#0B172B] border-slate-600'
                             : 'bg-[#050814]/85 border-slate-800/90'
                         }`}
                         style={
-                          unlocked
+                          !isPinned && unlocked
                             ? { borderColor: `${ach.accentColor}88` }
                             : undefined
                         }
@@ -913,15 +1035,43 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
                                 ? ach.titleZh
                                 : ach.titleEn}
                             </div>
-                            <span
-                              className={`font-mono-num text-[10px] font-bold px-1.5 py-0.5 border shrink-0 ${
-                                unlocked
-                                  ? 'bg-amber-500/15 border-[#FACC15]/70 text-[#FACC15]'
-                                  : 'bg-[#091224] border-slate-700 text-slate-400'
-                              }`}
-                            >
-                              +{ach.expReward} EXP
-                            </span>
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              {unlocked && (
+                                <button
+                                  type="button"
+                                  title={
+                                    isPinned
+                                      ? th
+                                        ? 'ปลดการปักหมุดออกจากตู้โชว์'
+                                        : zh
+                                        ? '取消固定至展柜'
+                                        : 'Unpin from showcase'
+                                      : th
+                                      ? 'ปักหมุดโชว์เกียรติยศ'
+                                      : zh
+                                      ? '固定至荣誉展柜'
+                                      : 'Pin to showcase'
+                                  }
+                                  onClick={() => void handleQuickPinToggle(ach.id)}
+                                  className={`p-1 border transition-colors cursor-pointer ${
+                                    isPinned
+                                      ? 'bg-amber-400/25 border-amber-400 text-amber-300 shadow-[0_0_8px_rgba(250,204,21,0.35)]'
+                                      : 'bg-[#040814] border-slate-700 text-slate-400 hover:text-amber-300 hover:border-amber-400/70'
+                                  }`}
+                                >
+                                  <Pin className="w-2.5 h-2.5" />
+                                </button>
+                              )}
+                              <span
+                                className={`font-mono-num text-[10px] font-bold px-1.5 py-0.5 border shrink-0 ${
+                                  unlocked
+                                    ? 'bg-amber-500/15 border-[#FACC15]/70 text-[#FACC15]'
+                                    : 'bg-[#091224] border-slate-700 text-slate-400'
+                                }`}
+                              >
+                                +{ach.expReward} EXP
+                              </span>
+                            </div>
                           </div>
                           <div className="text-[11px] text-slate-400 leading-snug line-clamp-2">
                             {masked
@@ -1339,6 +1489,16 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
           </div>
         </div>
       )}
+
+      {/* Dedicated Showcase Picker Modal */}
+      <ShowcasePickerModal
+        language={language}
+        profile={profile}
+        initialTargetSlot={pickerTargetSlot}
+        isOpen={showcasePickerOpen}
+        onClose={() => setShowcasePickerOpen(false)}
+        onSaveShowcase={handleSaveShowcase}
+      />
     </div>
   );
 };

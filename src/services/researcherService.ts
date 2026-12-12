@@ -30,8 +30,10 @@ import {
 import {
   appendSeenIdsOrdered,
   loadLocalProgression,
+  loadLocalShowcase,
   saveLocalProgression,
   saveLocalResearcherLook,
+  saveLocalShowcase,
 } from '../utils/storage';
 
 const USERS_COLLECTION = 'users';
@@ -173,6 +175,9 @@ function hydrateProfileFromDoc(
     ehTotalAnswers: Math.max(0, Math.floor(Number(data.ehTotalAnswers ?? 0))),
     ehTotalCorrect: Math.max(0, Math.floor(Number(data.ehTotalCorrect ?? 0))),
     ehTotalDurationSec: Math.max(0, Number(data.ehTotalDurationSec ?? 0)),
+    pinnedShowcase: Array.isArray(data.pinnedShowcase)
+      ? data.pinnedShowcase.map(String).slice(0, 3)
+      : [],
   };
 }
 
@@ -188,6 +193,7 @@ function buildCreatePayload(profile: ResearcherProfile) {
     highestTier: profile.highestTier,
     unlockedRanks: profile.unlockedRanks.slice(0, 14),
     unlockedAchievements: (profile.unlockedAchievements ?? []).slice(0, 20),
+    pinnedShowcase: (profile.pinnedShowcase ?? []).slice(0, 3),
     progressionStats: sanitizeProgressionStats(profile.progressionStats),
     seenPromptIds: profile.seenPromptIds.slice(-500),
     stats: {
@@ -259,11 +265,21 @@ export async function loadOrCreateResearcherProfile(
       localUserProg?.progressionStats
     );
 
+    const localShowcase = loadLocalShowcase(user.uid);
+    const guestShowcase = loadLocalShowcase('guest');
+    const existingShowcase = existing.pinnedShowcase ?? [];
+    const mergedShowcase = existingShowcase.length > 0
+      ? existingShowcase
+      : localShowcase.length > 0
+      ? localShowcase
+      : guestShowcase;
+
     const hydrated: ResearcherProfile = {
       ...existing,
       unlockedRanks: mergedRanks,
       unlockedAchievements: mergedAchievements,
       progressionStats: mergedProg,
+      pinnedShowcase: mergedShowcase.slice(0, 3),
     };
 
     saveLocalProgression(user.uid, {
@@ -271,6 +287,7 @@ export async function loadOrCreateResearcherProfile(
       unlockedAchievements: mergedAchievements,
       progressionStats: mergedProg,
     });
+    saveLocalShowcase(user.uid, mergedShowcase.slice(0, 3));
     return hydrated;
   }
 
@@ -288,6 +305,10 @@ export async function loadOrCreateResearcherProfile(
   const seedRanks = (localGuestProg?.unlockedRanks ?? []).slice(0, 14);
   const seedAchievements = (localGuestProg?.unlockedAchievements ?? []).slice(0, 20);
   const seedProgStats = sanitizeProgressionStats(localGuestProg?.progressionStats);
+  const seedShowcase = (loadLocalShowcase(user.uid).length > 0
+    ? loadLocalShowcase(user.uid)
+    : loadLocalShowcase('guest')
+  ).slice(0, 3);
 
   const initialProfile: ResearcherProfile = {
     ...base,
@@ -300,6 +321,7 @@ export async function loadOrCreateResearcherProfile(
     }),
     unlockedRanks: seedRanks,
     unlockedAchievements: seedAchievements,
+    pinnedShowcase: seedShowcase,
     progressionStats: seedProgStats,
     seenPromptIds: localGuestStats.seenPromptIds.slice(-500),
     stats: {
@@ -320,6 +342,7 @@ export async function loadOrCreateResearcherProfile(
       unlockedAchievements: seedAchievements,
       progressionStats: seedProgStats,
     });
+    saveLocalShowcase(user.uid, seedShowcase);
     return initialProfile;
   } catch (error) {
     handleFirestoreError(error, OperationType.CREATE, path);
@@ -333,16 +356,41 @@ export async function saveResearcherCustomization(
     selectedAvatar: PixelAvatarId;
     selectedFrame: PixelFrameId;
     equippedTitle: ResearcherTitleId;
+    pinnedShowcase?: string[];
   }
 ): Promise<void> {
   const path = `${USERS_COLLECTION}/${uid}`;
   saveLocalResearcherLook(uid, updates.selectedAvatar, updates.selectedFrame);
+  if (updates.pinnedShowcase) {
+    saveLocalShowcase(uid, updates.pinnedShowcase.slice(0, 3));
+  }
   try {
-    await updateDoc(doc(db, USERS_COLLECTION, uid), {
+    const payload: Record<string, unknown> = {
       displayName: (updates.displayName.trim() || 'Quantum Researcher').slice(0, 40),
       selectedAvatar: updates.selectedAvatar,
       selectedFrame: updates.selectedFrame,
       equippedTitle: updates.equippedTitle,
+      updatedAt: serverTimestamp(),
+    };
+    if (updates.pinnedShowcase) {
+      payload.pinnedShowcase = updates.pinnedShowcase.slice(0, 3);
+    }
+    await updateDoc(doc(db, USERS_COLLECTION, uid), payload);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+export async function saveResearcherShowcase(
+  uid: string,
+  pinnedShowcase: string[]
+): Promise<void> {
+  const clean = pinnedShowcase.slice(0, 3);
+  saveLocalShowcase(uid, clean);
+  const path = `${USERS_COLLECTION}/${uid}`;
+  try {
+    await updateDoc(doc(db, USERS_COLLECTION, uid), {
+      pinnedShowcase: clean,
       updatedAt: serverTimestamp(),
     });
   } catch (error) {
@@ -393,6 +441,7 @@ export async function syncResearcherRunProgress(
       highestTier: profile.highestTier,
       unlockedRanks: profile.unlockedRanks.slice(0, 14),
       unlockedAchievements: (profile.unlockedAchievements ?? []).slice(0, 20),
+      pinnedShowcase: (profile.pinnedShowcase ?? []).slice(0, 3),
       progressionStats: cleanProg,
       seenPromptIds: appendSeenIdsOrdered([], profile.seenPromptIds).slice(-500),
       stats: {

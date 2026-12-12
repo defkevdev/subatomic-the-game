@@ -208,6 +208,30 @@ export function loadLocalResearcherLook(uid: string): StoredResearcherLook | nul
   }
 }
 
+const SHOWCASE_KEY_PREFIX = 'subatomic_showcase_v1_';
+
+export function saveLocalShowcase(uid: string, pinnedShowcase: string[]): void {
+  try {
+    localStorage.setItem(
+      `${SHOWCASE_KEY_PREFIX}${uid}`,
+      JSON.stringify(pinnedShowcase.slice(0, 3))
+    );
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+export function loadLocalShowcase(uid: string): string[] {
+  try {
+    const raw = localStorage.getItem(`${SHOWCASE_KEY_PREFIX}${uid}`);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.map(String).slice(0, 3) : [];
+  } catch {
+    return [];
+  }
+}
+
 const EH_STATE_KEY = 'subatomic_event_horizon_state_v1';
 const EH_HISTORY_KEY = 'subatomic_event_horizon_history_v1';
 

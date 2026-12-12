@@ -799,6 +799,7 @@ export function createDefaultResearcherProfile(
     ehTotalAnswers: 0,
     ehTotalCorrect: 0,
     ehTotalDurationSec: 0,
+    pinnedShowcase: [],
   };
 }
 
@@ -960,6 +961,7 @@ export function applyRunToResearcherProfile(
     ehTotalAnswers: nextEhTotalAnswers,
     ehTotalCorrect: nextEhTotalCorrect,
     ehTotalDurationSec: Number(nextEhTotalDurationSec.toFixed(2)),
+    pinnedShowcase: prev.pinnedShowcase ?? [],
   };
 
   return {

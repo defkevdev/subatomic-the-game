@@ -180,6 +180,10 @@
           "type": "array",
           "description": "List of AchievementId medals unlocked (max 20)."
         },
+        "pinnedShowcase": {
+          "type": "array",
+          "description": "List of up to 3 pinned trophy or achievement IDs displayed on the Researcher ID showcase."
+        },
         "progressionStats": {
           "type": "object",
           "description": "Cumulative milestone tracking metrics for trophies, achievements, avatars, and frames."

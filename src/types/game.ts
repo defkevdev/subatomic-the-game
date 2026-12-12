@@ -286,6 +286,8 @@ export interface ResearcherProfile {
   ehTotalAnswers?: number;
   ehTotalCorrect?: number;
   ehTotalDurationSec?: number;
+  /** Pinned Showcase (3 slots for trophies or achievements) */
+  pinnedShowcase?: string[];
 }
 
 

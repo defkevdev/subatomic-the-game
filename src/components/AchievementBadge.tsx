@@ -64,6 +64,22 @@ const SECRET_LOCKED_RECTS: PixelRect[] = [
   { x: 4, y: 16, w: 12, h: 2, fill: '#334155' },
 ];
 
+/**
+ * Generates standalone crisp-pixel SVG markup for Achievement badges on Canvas PNG.
+ */
+export function getAchievementBadgeSvgMarkup(
+  branch: AchievementBranch,
+  pixelSize = 68,
+  isSecret = false,
+  unlocked = true
+): string {
+  const rects = isSecret && !unlocked ? SECRET_LOCKED_RECTS : BRANCH_BADGE_RECTS[branch];
+  const rectSvg = rects
+    .map((r) => `<rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" fill="${r.fill}"/>`)
+    .join('');
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${pixelSize}" height="${pixelSize}" viewBox="0 0 20 20" shape-rendering="crispEdges">${rectSvg}</svg>`;
+}
+
 interface AchievementBadgeProps {
   branch: AchievementBranch;
   unlocked: boolean;

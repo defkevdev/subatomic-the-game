@@ -1,3 +1,4 @@
+import { getAchievementBadgeSvgMarkup } from '../components/AchievementBadge';
 import { getPixelAvatarSvgMarkup } from '../components/PixelAvatar';
 import { getPixelFrameSvgMarkup } from '../components/PixelFrame';
 import { getQuantumTrophySvgMarkup } from '../components/QuantumTrophy';
@@ -18,6 +19,7 @@ import {
   getTitleMeta,
   MAX_RESEARCHER_LEVEL,
 } from './researcherProfile';
+import { getLocalizedShowcaseLabels, getShowcaseItemMeta } from './showcase';
 
 const CARD_W = 1080;
 const CARD_H = 1480;
@@ -94,13 +96,30 @@ export async function renderResearcherIdCardPng(
   );
   const bestFmt = formatQuantumScale(bestExponent);
 
-  const [avatarImg, frameImg, trophyImgs] = await Promise.all([
+  const showcaseIds = (profile.pinnedShowcase ?? []).slice(0, 3);
+  const showcaseMetas = showcaseIds.map(getShowcaseItemMeta);
+
+  const [avatarImg, frameImg, trophyImgs, showcaseImgs] = await Promise.all([
     loadSvgImage(getPixelAvatarSvgMarkup(profile.selectedAvatar, 192)),
     loadSvgImage(getPixelFrameSvgMarkup(profile.selectedFrame, 256)),
     Promise.all(
       ALL_TROPHY_ORDER.map((rId) =>
         loadSvgImage(getQuantumTrophySvgMarkup(rId, 68))
       )
+    ),
+    Promise.all(
+      showcaseMetas.map(async (meta) => {
+        if (!meta) return null;
+        if (meta.kind === 'trophy' && meta.trophyId) {
+          return loadSvgImage(getQuantumTrophySvgMarkup(meta.trophyId, 68));
+        }
+        if (meta.kind === 'achievement' && meta.branch) {
+          return loadSvgImage(
+            getAchievementBadgeSvgMarkup(meta.branch, 68, meta.branch === 'secret')
+          );
+        }
+        return null;
+      })
     ),
     ensureFontsLoaded(),
   ]);
@@ -267,17 +286,113 @@ export async function renderResearcherIdCardPng(
   ctx.fillStyle = '#94A3B8';
   ctx.fillText(`TOTAL XP: ${profile.xp.toLocaleString()}`, infoX, 418);
 
-  // 4. Core Stats 2x2 Grid
-  const statsY = 502;
-  const tileW = 442;
-  const tileH = 114;
-  const gap = 24;
-  const startX = 86;
+  // 4. Pinned Showcase (3 slots)
+  const showcaseY = 464;
+  ctx.textAlign = 'left';
+  ctx.font = '700 20px "Silkscreen", "Noto Sans SC", monospace';
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillText(
+    th
+      ? `HONOR SHOWCASE · ตู้โชว์เกียรติยศ (${showcaseIds.length}/3)`
+      : zh
+      ? `HONOR SHOWCASE · 专属荣誉展柜 (${showcaseIds.length}/3)`
+      : `HONOR SHOWCASE (${showcaseIds.length}/3)`,
+    86,
+    showcaseY
+  );
+
+  ctx.textAlign = 'right';
+  ctx.font = '700 15px "JetBrains Mono", monospace';
+  ctx.fillStyle = '#FACC15';
+  ctx.fillText(
+    th ? 'PINNED TROPHIES & MEDALS' : zh ? '置顶荣誉奖杯与成就' : 'PINNED TROPHIES & MEDALS',
+    CARD_W - 86,
+    showcaseY
+  );
+
+  const showcaseBoxY = showcaseY + 22;
+  const showcaseBoxW = CARD_W - 172; // 908
+  const showcaseSlotGap = 16;
+  const showcaseSlotW = Math.floor((showcaseBoxW - 2 * showcaseSlotGap) / 3); // 292
+  const showcaseSlotH = 106;
+
+  for (let sIdx = 0; sIdx < 3; sIdx++) {
+    const sX = 86 + sIdx * (showcaseSlotW + showcaseSlotGap);
+    const sY = showcaseBoxY;
+    const meta = showcaseMetas[sIdx];
+    const sImg = showcaseImgs[sIdx];
+    const sLabels = meta ? getLocalizedShowcaseLabels(meta, language) : null;
+
+    if (meta && sImg && sLabels) {
+      ctx.fillStyle = '#071226';
+      ctx.fillRect(sX, sY, showcaseSlotW, showcaseSlotH);
+      ctx.strokeStyle = meta.accentColor;
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(sX, sY, showcaseSlotW, showcaseSlotH);
+
+      // Subtle glow behind icon
+      const rGlow = ctx.createRadialGradient(sX + 44, sY + 53, 4, sX + 44, sY + 53, 42);
+      rGlow.addColorStop(0, hexToRgba(meta.accentColor, 0.35));
+      rGlow.addColorStop(1, 'rgba(7, 18, 38, 0)');
+      ctx.fillStyle = rGlow;
+      ctx.beginPath();
+      ctx.arc(sX + 44, sY + 53, 42, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Draw SVG Icon
+      ctx.save();
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(sImg, sX + 12, sY + 21, 64, 64);
+      ctx.restore();
+
+      // Texts
+      ctx.textAlign = 'left';
+      ctx.font = '700 11px "Silkscreen", monospace';
+      ctx.fillStyle = meta.accentColor;
+      drawTruncatedText(ctx, sLabels.rarity, sX + 88, sY + 34, showcaseSlotW - 98);
+
+      ctx.font = '700 18px "Plus Jakarta Sans", "Noto Sans Thai", "Noto Sans SC", sans-serif';
+      ctx.fillStyle = '#FFFFFF';
+      drawTruncatedText(ctx, sLabels.shortTitle, sX + 88, sY + 62, showcaseSlotW - 98);
+
+      ctx.font = '500 13px "Noto Sans Thai", "Noto Sans SC", "Plus Jakarta Sans", sans-serif';
+      ctx.fillStyle = '#94A3B8';
+      drawTruncatedText(ctx, sLabels.desc, sX + 88, sY + 86, showcaseSlotW - 98);
+    } else {
+      ctx.fillStyle = '#060D1A';
+      ctx.fillRect(sX, sY, showcaseSlotW, showcaseSlotH);
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([6, 6]);
+      ctx.strokeRect(sX, sY, showcaseSlotW, showcaseSlotH);
+      ctx.setLineDash([]);
+
+      ctx.textAlign = 'center';
+      ctx.font = '700 11px "Silkscreen", monospace';
+      ctx.fillStyle = '#64748B';
+      ctx.fillText(`SLOT ${sIdx + 1}`, sX + showcaseSlotW / 2, sY + 44);
+
+      ctx.font = '700 15px "Plus Jakarta Sans", "Noto Sans Thai", "Noto Sans SC", sans-serif';
+      ctx.fillStyle = '#94A3B8';
+      ctx.fillText(
+        th ? '+ เลือกโชว์' : zh ? '+ 选择展示' : '+ EMPTY SLOT',
+        sX + showcaseSlotW / 2,
+        sY + 74
+      );
+    }
+  }
+
+  // 5. Core Stats Strip (4 columns row)
+  const statsY = 616;
+  const statBoxW = CARD_W - 172; // 908
+  const statColGap = 16;
+  const statColW = Math.floor((statBoxW - 3 * statColGap) / 4); // 215
+  const statColH = 112;
 
   const statTiles = [
     {
       label: th
-        ? 'สเกลเล็กที่สุดที่เคยทำได้'
+        ? 'สเกลเล็กที่สุดที่ทำได้'
         : zh
         ? '历史最小到达尺度'
         : 'SMALLEST SCALE REACHED',
@@ -286,7 +401,7 @@ export async function renderResearcherIdCardPng(
     },
     {
       label: th
-        ? 'คำตอบระดับ Planck สะสม'
+        ? 'คำตอบ Planck สะสม'
         : zh
         ? '累计普朗克命中数'
         : 'TOTAL PLANCK HITS',
@@ -306,28 +421,26 @@ export async function renderResearcherIdCardPng(
   ];
 
   statTiles.forEach((tile, idx) => {
-    const col = idx % 2;
-    const row = Math.floor(idx / 2);
-    const tx = startX + col * (tileW + gap);
-    const ty = statsY + row * (tileH + gap);
+    const tx = 86 + idx * (statColW + statColGap);
+    const ty = statsY;
 
     ctx.fillStyle = '#0A152B';
-    ctx.fillRect(tx, ty, tileW, tileH);
+    ctx.fillRect(tx, ty, statColW, statColH);
     ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
     ctx.lineWidth = 2;
-    ctx.strokeRect(tx, ty, tileW, tileH);
+    ctx.strokeRect(tx, ty, statColW, statColH);
 
     ctx.textAlign = 'left';
-    ctx.font = '600 17px "Noto Sans Thai", "Noto Sans SC", "Plus Jakarta Sans", sans-serif';
+    ctx.font = '600 15px "Noto Sans Thai", "Noto Sans SC", "Plus Jakarta Sans", sans-serif';
     ctx.fillStyle = '#94A3B8';
-    ctx.fillText(tile.label, tx + 22, ty + 34);
+    drawTruncatedText(ctx, tile.label, tx + 16, ty + 32, statColW - 32);
 
-    ctx.font = '700 34px "JetBrains Mono", monospace';
+    ctx.font = '700 30px "JetBrains Mono", monospace';
     ctx.fillStyle = tile.color;
-    drawTruncatedText(ctx, tile.value, tx + 22, ty + 78, tileW - 44);
+    drawTruncatedText(ctx, tile.value, tx + 16, ty + 76, statColW - 32);
   });
 
-  // 5. Trophy Vault (All 14 Trophies: 7 Quantum Ranks + 7 Apex Trophies)
+  // 6. Trophy Vault (All 14 Trophies: 7 Quantum Ranks + 7 Apex Trophies)
   const unlockedTrophyCount = ALL_TROPHY_ORDER.filter((tId) =>
     isApexTrophyId(tId)
       ? isApexTrophyUnlocked(tId, profile)
@@ -338,7 +451,7 @@ export async function renderResearcherIdCardPng(
     if (ach.isConditionMet(profile)) achUnlockedSet.add(ach.id);
   }
 
-  const vaultY = 786;
+  const vaultY = 756;
   ctx.textAlign = 'left';
   ctx.font = '700 20px "Silkscreen", "Noto Sans SC", monospace';
   ctx.fillStyle = '#FFFFFF';
