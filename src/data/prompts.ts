@@ -12,6 +12,8 @@ import { EXPANSION_WORLD_KNOWLEDGE } from './promptsExpansionWorldKnowledge';
 import { EXPANSION_SOCIETY_MIND_GAMBLING } from './promptsExpansionSocietyMindGambling';
 import { CHINA_PROMPTS } from './promptsChina';
 import { THAILAND_PROMPTS } from './promptsThailand';
+import { TECH_PROMPTS } from './promptsTech';
+import { FASHION_PROMPTS } from './promptsFashion';
 import { THAI_ALIASES } from './thaiAliases';
 import { AnswerEntry, PromptCategory, RarityTier, TriviaPrompt } from '../types/game';
 import {
@@ -36,6 +38,8 @@ const RAW_PROMPTS: TriviaPrompt[] = [
   ...EXPANSION_SOCIETY_MIND_GAMBLING,
   ...CHINA_PROMPTS,
   ...THAILAND_PROMPTS,
+  ...TECH_PROMPTS,
+  ...FASHION_PROMPTS,
 ];
 
 export const ALL_PROMPTS: TriviaPrompt[] = RAW_PROMPTS.map((prompt) => ({
@@ -207,6 +211,18 @@ export const CATEGORIES: CategoryMeta[] = [
   { id: 'gambling', labelEn: 'Gambling & Casino', labelTh: 'การพนันและคาสิโน', labelZh: '博彩与赌场' },
   { id: 'china', labelEn: 'China', labelTh: 'ประเทศจีน (CHINA)', labelZh: '中国 (CHINA)' },
   { id: 'thailand', labelEn: 'Thailand', labelTh: 'ประเทศไทย (THAILAND)', labelZh: '泰国 (THAILAND)' },
+  {
+    id: 'tech',
+    labelEn: 'Tech / IT',
+    labelTh: 'เทคโนโลยีและไอที (TECH / IT)',
+    labelZh: '科技与信息技术 (TECH / IT)',
+  },
+  {
+    id: 'fashion',
+    labelEn: 'Fashion',
+    labelTh: 'แฟชั่น (FASHION)',
+    labelZh: '时尚与服饰 (FASHION)',
+  },
 ];
 
 export function getOverallQuantumTier(totalPoints: number, promptsPlayed: number): RarityTier {

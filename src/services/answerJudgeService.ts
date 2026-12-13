@@ -133,6 +133,7 @@ export async function verifyAnswerTwoLevels(
         prompt: prompt.prompt,
         promptTh: prompt.promptTh,
         promptZh: prompt.promptZh || getCachedZhPromptTranslation(prompt.id) || '',
+        category: prompt.category,
         scaleRange,
         playerAnswer: trimmed,
         mode,

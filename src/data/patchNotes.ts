@@ -28,6 +28,57 @@ export interface PatchNoteEntry {
  */
 export const patchNotes: PatchNoteEntry[] = [
   {
+    version: 'v1.4.0',
+    date: {
+      th: '13 ธ.ค. 2026',
+      en: '13 Dec 2026',
+      zh: '2026-12-13',
+    },
+    title: {
+      th: 'หมวดหมู่แฟชั่น (FASHION) & ระบบนิเวศ 18 หมวดหมู่',
+      en: 'Fashion Category Expansion & 18-Category Integration',
+      zh: '时尚与服饰 (FASHION) 题库及 18 领域全链路集成',
+    },
+    changes: [
+      {
+        type: 'NEW',
+        th: 'เพิ่มหมวดหมู่คำถามใหม่ "แฟชั่น (FASHION)" จำนวน 20 ข้อ ครบทั้ง 7 สเกลเมตริก (km → m → cm → mm → µm → nm → subatomic) ครอบคลุมเมืองหลวงแฟชั่น ศูนย์กลางสิ่งทอ แฟชั่นเฮาส์ ดีไซเนอร์ เครื่องแต่งกาย เครื่องประดับ โครงสร้างทอผ้า เส้นใยธรรมชาติ/สังเคราะห์ และมาตรฐานสิ่งทอ พร้อมคำถามและ Aliases ครบทั้ง 3 ภาษา (TH / EN / ZH)',
+        en: 'Added the new "FASHION" category with 20 prompts across all 7 metric scales (km to subatomic), covering fashion capitals, textile hubs, couture houses, designers, garments, watches & jewelry, weaves, natural & synthetic fibers, and industry standards with full TH / EN / ZH prompts and aliases',
+        zh: '新增「时尚与服饰 (FASHION)」专属分类共 20 道题目，完整覆盖从 km 至 subatomic 的 7 阶物理尺度，涵盖时装之都、纺织枢纽、高定时装屋、设计师、服饰鞋履、腕表珠宝、织物工艺、天然/合成纤维与行业标准，并配备完整三语题面与别名',
+      },
+      {
+        type: 'NEW',
+        th: 'เชื่อมต่อหมวดหมู่แฟชั่น (FASHION) เข้ากับระบบสร้างคำถามสด EVENT HORIZON (15 วินาที) และระบบตรวจคำตอบ AI Semantic Judge ระดับ 2 เพื่อรองรับการสุ่มโจทย์แฟชั่นตามสเกลจริง การตรวจคำตอบหายาก และการแคชคำตอบใหม่ข้ามภาษา',
+        en: 'Integrated the FASHION category into the EVENT HORIZON 15s Live AI Question Generator and Level 2 AI Semantic Judge for scale-matched live fashion prompt synthesis, rare-answer evaluation, and automatic cross-language answer caching',
+        zh: '将 FASHION 分类全面接入「事件视界 (EVENT HORIZON)」15 秒实时 AI 出题引擎与二级 AI 语义判定系统，支持按目标尺度实时生成时尚题目、冷门答案精准核验与跨语言稀有词条自动缓存',
+      },
+      {
+        type: 'IMPROVED',
+        th: 'อัปเดตตัวนับหมวดหมู่บนหน้าหลัก หน้าความถนัดในบัตรประจำตัวนักวิจัย (Researcher ID Card) หน้าส่องโปรไฟล์สาธารณะ (Public Profile Inspection) และกระดานอันดับโลก Top 50 ให้แสดงผลและบันทึกสถิติครบทั้ง 18 หมวดหมู่ (579 โจทย์ในคลัง)',
+        en: 'Updated category counters and mastery grids across the Title Screen, Researcher ID Card, Public Profile Inspection, and Global Top 50 Leaderboard to track and display all 18 categories (579 total prompts)',
+        zh: '同步更新主界面分类计数器、研究员档案卡专精条、公开档案查看弹窗与全球 Top 50 排行榜，全面支持全部 18 个分类与 579 道题库的战绩追踪与展示',
+      },
+      {
+        type: 'IMPROVED',
+        th: 'เพิ่มคำอธิบายความรู้ในช่อง AI NOTE ครบทั้ง 3 ภาษา (TH / EN / ZH) สำหรับคำตอบทั้งหมดในหมวดแฟชั่น 20 ข้อ เพื่อให้แสดงผลได้ทันทีแบบออฟไลน์โดยไม่เปลืองโควตา AI พร้อมคุมรูปแบบข้อความให้กระชับและปราศจากอีโมจิ',
+        en: 'Added built-in trilingual (TH / EN / ZH) AI NOTE trivia explanations across all 20 Fashion prompts for instant zero-token offline resolution, keeping post-answer notes concise and emoji-free',
+        zh: '为全部 20 道时尚题目内置三语（TH / EN / ZH）AI NOTE 知识解析，静态与缓存答案可实现零 Token 即时本地展示，并严格维持简练无表情符号的排版规范',
+      },
+      {
+        type: 'FIX',
+        th: 'ซิงค์รหัสหมวดหมู่ fashion และแผนผังสเกลทั้ง 20 ข้อเข้ากับระบบจัดอันดับ Top 50 Leaderboard, Prompt Scale Map และตัวกรอง Event Horizon เพื่อป้องกันสเกลคลาดเคลื่อนหรือรีเซ็ตหมวดหมู่เมื่อบันทึกคะแนน',
+        en: 'Synchronized the fashion category key and all 20 prompt IDs across the Top 50 Leaderboard sanitizer, Metric Scale Map, and Event Horizon category validator to prevent scale fallbacks or category resets on score submission',
+        zh: '同步校准 fashion 分类标识与全部 20 道题目的尺度映射表，修复排行榜写入校验、公制尺度表及事件视界分类白名单中可能出现的尺度回退或分类重置问题',
+      },
+      {
+        type: 'FIX',
+        th: 'เสริมระบบกรองวงเล็บยกตัวอย่างและคำชี้นำออกจากโจทย์ที่สร้างสดหรือแปลอัตโนมัติ พร้อมระบบกู้คืน JSON ที่ถูกตัดกลางคันในการตรวจคำตอบและสร้างโจทย์ Event Horizon ให้เสถียรยิ่งขึ้น',
+        en: 'Hardened server-side stripping of parenthetical hints and examples in generated or translated prompts alongside resilient JSON recovery for truncated Event Horizon and AI Judge responses',
+        zh: '加固服务端对实时生成与翻译题面中括号示例及提示词的自动过滤，并优化事件视界出题与 AI 语义判定的 JSON 截断容错恢复机制',
+      },
+    ],
+  },
+  {
     version: 'v1.2.0',
     date: {
       th: '13 ธ.ค. 2026',

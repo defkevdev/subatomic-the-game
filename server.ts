@@ -42,6 +42,8 @@ const VALID_EH_CATEGORIES = new Set([
   'psychology',
   'china',
   'thailand',
+  'tech',
+  'fashion',
 ]);
 
 const VALID_EH_SCALES = new Set([
@@ -225,7 +227,7 @@ app.post('/api/event-horizon/generate', async (req: Request, res: Response) => {
 Rules:
 - Never duplicate or paraphrase anything in the Exclusion List.
 - Cover all 7 physical scales (~2-3 each): "km" (1km+ cosmic/geographical), "m" (1-100m structures/vehicles/life), "cm" (1-99cm objects/organs/dishes), "mm" (1-9mm insects/seeds/micro-parts), "µm" (1-999µm cells/microbes/fibers), "nm" (0.1-999nm molecules/viruses/proteins), "subatomic" (<0.1nm particles/forces/constants).
-- Categories: geography, nature, science, food, movies, music, games, history, anime, art, creators, psychology, china, thailand (include 1-2 china questions and 1-2 thailand questions covering geography, landmarks, history, culture, cuisine, herbs, or science matching the target scale).
+- Categories: geography, nature, science, food, movies, music, games, history, anime, art, creators, psychology, china, thailand, tech, fashion (include 1-2 china, 1-2 thailand, 1-2 tech, and 1-2 fashion questions covering capitals, houses, garments, jewelry, weaves, or textile fibers matching the target scale).
 - Keep prompts concise: prompt (English <= 12 words for deduplication) and promptZh (natural, crisp Simplified Chinese <= 18 chars).
 - STRICT NEGATIVE CONSTRAINT (NO FAME/SIZE/IMPORTANCE BIAS): NEVER use adjectives restricting answers to famous, important, popular, or large things (STRICT BAN on: "major", "important", "famous", "popular", "well-known", "key", "main", "prominent", "notable", "iconic", "large", "legendary", "重要", "著名", "知名", "主要", "大型", "经典", "代表性", "标志性"). Every question MUST be an open-ended neutral category or component prompt allowing both common macro answers and obscure rare answers for scale multipliers.
 - STRICT NEGATIVE CONSTRAINT (NO EXAMPLES): NEVER include examples, hints, or parenthetical examples/clarifications in prompt or promptZh (NO "(e.g. ...)", "(eg. ...)", "(for example ...)", "(such as ...)", "(like ...)", "(例如...)", "(如...)", "(比如...)", "（例如...）", "（如...）", "（比如...）"). Every question must stand alone with zero hints or sample answers.
@@ -234,7 +236,7 @@ Rules:
 Rules:
 - Never duplicate or paraphrase anything in the Exclusion List.
 - Cover all 7 physical scales (~2-3 each): "km" (1km+ cosmic/geographical), "m" (1-100m structures/vehicles/life), "cm" (1-99cm objects/organs/dishes), "mm" (1-9mm insects/seeds/micro-parts), "µm" (1-999µm cells/microbes/fibers), "nm" (0.1-999nm molecules/viruses/proteins), "subatomic" (<0.1nm particles/forces/constants).
-- Categories: geography, nature, science, food, movies, music, games, history, anime, art, creators, psychology, china, thailand (include 1-2 china questions and 1-2 thailand questions covering geography, landmarks, history, culture, cuisine, herbs, or science matching the target scale).
+- Categories: geography, nature, science, food, movies, music, games, history, anime, art, creators, psychology, china, thailand, tech, fashion (include 1-2 china, 1-2 thailand, 1-2 tech, and 1-2 fashion questions covering capitals, houses, garments, jewelry, weaves, or textile fibers matching the target scale).
 - Keep prompts concise (English <= 12 words, natural Thai promptTh <= 15 words) to fit token limits.
 - STRICT NEGATIVE CONSTRAINT (NO FAME/SIZE/IMPORTANCE BIAS): NEVER use adjectives restricting answers to famous, important, popular, or large things (STRICT BAN on: "major", "important", "famous", "popular", "well-known", "key", "main", "prominent", "notable", "iconic", "large", "legendary", "สำคัญ", "สายสำคัญ", "ขนาดใหญ่", "ชื่อดัง", "ยอดนิยม", "หลัก", "ที่รู้จักกันดี", "โดดเด่น", "ยิ่งใหญ่", "重要", "著名", "知名", "主要", "大型"). Every question MUST be an open-ended neutral category or component prompt allowing both common macro answers and obscure rare answers for scale multipliers.
 - STRICT NEGATIVE CONSTRAINT (NO EXAMPLES): NEVER include examples, hints, or parenthetical examples/clarifications in prompt or promptTh (NO "(e.g. ...)", "(eg. ...)", "(for example ...)", "(such as ...)", "(like ...)", "(เช่น ...)", "(อาทิ ...)", "(ตัวอย่างเช่น ...)", "(例如...)", "(如...)"). Every question must stand alone with zero hints or sample answers.
@@ -262,7 +264,7 @@ Exclude: ${compactExclusionList || 'None'}`;
                 category: {
                   type: Type.STRING,
                   description:
-                    'geography, nature, science, food, movies, music, games, history, anime, art, creators, psychology, china, or thailand',
+                    'geography, nature, science, food, movies, music, games, history, anime, art, creators, psychology, china, thailand, tech, or fashion',
                 },
                 scaleTag: {
                   type: Type.STRING,
@@ -498,7 +500,7 @@ app.post('/api/translate-prompt', async (req: Request, res: Response) => {
  * and matches the physical scale magnitude, returning rarity tier + a concise 1-2 sentence trivia note.
  */
 app.post('/api/verify-answer', async (req: Request, res: Response) => {
-  const { prompt, promptTh, promptZh, scaleRange, playerAnswer, mode, language = 'th' } = req.body ?? {};
+  const { prompt, promptTh, promptZh, category, scaleRange, playerAnswer, mode, language = 'th' } = req.body ?? {};
 
   if (!playerAnswer || typeof playerAnswer !== 'string' || !playerAnswer.trim()) {
     res.status(400).json({
@@ -557,8 +559,9 @@ Output field "note" in ${noteLangLabel} (1-2 crisp, informative sentences, <= 14
 - If isCorrect=false: Briefly state specifically why the answer misses the prompt condition or physical scale.
 - STRICT: NO emojis anywhere.${activeLang === 'zh' ? ' Format matchedEntity naturally in Simplified Chinese.' : ''}`;
 
+  const catText = typeof category === 'string' && category.trim() ? `Category: ${category.trim()} | ` : '';
   const contents = `Prompt: ${promptText}${promptThaiText ? ` | TH: ${promptThaiText}` : ''}${promptZhText ? ` | ZH: ${promptZhText}` : ''}
-Scale: ${scaleText}
+${catText}Scale: ${scaleText}
 Answer: ${answerText}`;
 
   const modelsToTry = [...VERIFY_ANSWER_MODELS];

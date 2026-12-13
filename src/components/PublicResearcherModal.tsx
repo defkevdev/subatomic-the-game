@@ -397,7 +397,7 @@ export const PublicResearcherModal: React.FC<PublicResearcherModalProps> = ({
                     </div>
                   </div>
 
-                  {/* Category Mastery Bars (16 Categories) */}
+                  {/* Category Mastery Bars (18 Categories) */}
                   <div className="space-y-2">
                     <div className="flex items-center justify-between text-xs font-semibold text-slate-300">
                       <span>

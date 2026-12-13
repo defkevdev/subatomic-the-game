@@ -25,7 +25,9 @@ export type PromptCategory =
   | 'poker'
   | 'gambling'
   | 'china'
-  | 'thailand';
+  | 'thailand'
+  | 'tech'
+  | 'fashion';
 
 export type GameMode = 'classic' | 'endless' | 'event_horizon';
 export type TimerSetting = 30 | 45 | 0; // 0 = relaxed (untimed)

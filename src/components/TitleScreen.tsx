@@ -215,7 +215,8 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             </span>
             {hasUnreadPatchNotes && (
               <span className="inline-flex items-center gap-1 px-1.5 py-0.5 bg-[#FACC15] text-slate-950 font-pixel text-[9px] font-bold leading-none tracking-wider shadow-[0_0_8px_rgba(250,204,21,0.65)]">
-                NEW
+                <span className="w-1.5 h-1.5 bg-slate-950 animate-pulse shrink-0" aria-hidden="true" />
+                <span>NEW</span>
               </span>
             )}
           </button>
