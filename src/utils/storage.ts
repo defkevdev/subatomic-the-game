@@ -416,3 +416,23 @@ export function saveLocalProgression(uid: string, data: StoredLocalProgression):
     // ignore storage quota errors
   }
 }
+
+const PATCH_NOTES_READ_VERSION_KEY = 'subatomic_patch_notes_read_version_v1';
+
+export function getLastReadPatchVersion(): string | null {
+  try {
+    const val = localStorage.getItem(PATCH_NOTES_READ_VERSION_KEY);
+    return val && val.trim() ? val.trim() : null;
+  } catch {
+    return null;
+  }
+}
+
+export function setLastReadPatchVersion(version: string): void {
+  try {
+    localStorage.setItem(PATCH_NOTES_READ_VERSION_KEY, version.trim());
+  } catch {
+    // ignore storage quota errors
+  }
+}
+

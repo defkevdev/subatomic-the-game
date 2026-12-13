@@ -53,7 +53,7 @@ export const EXPANSION_SOCIETY_MIND_GAMBLING: TriviaPrompt[] = [
     category: 'history',
     scaleTag: 'm',
     prompt: 'Name an NBA basketball player (past or present)',
-    promptTh: 'ชื่อนักบาสเกตบอล NBA ชื่อดัง (อดีตหรือปัจจุบัน)',
+    promptTh: 'ชื่อนักบาสเกตบอล NBA (อดีตหรือปัจจุบัน)',
     answers: [
       { label: 'Michael Jordan', tier: 'plankton', sharePct: 30, aliases: ['jordan', 'mj'] },
       { label: 'LeBron James', tier: 'plankton', sharePct: 24, aliases: ['lebron'] },
@@ -100,7 +100,7 @@ export const EXPANSION_SOCIETY_MIND_GAMBLING: TriviaPrompt[] = [
     category: 'history',
     scaleTag: 'km',
     prompt: 'Name a historical explorer or navigator',
-    promptTh: 'ชื่อนักสำรวจหรือนักเดินเรือผู้ยิ่งใหญ่ในประวัติศาสตร์',
+    promptTh: 'ชื่อนักสำรวจหรือนักเดินเรือในประวัติศาสตร์',
     answers: [
       { label: 'Christopher Columbus', tier: 'plankton', sharePct: 36, aliases: ['columbus', 'โคลัมบัส'] },
       { label: 'Marco Polo', tier: 'plankton', sharePct: 22, aliases: ['มาร์โค โปโล'] },
@@ -120,8 +120,8 @@ export const EXPANSION_SOCIETY_MIND_GAMBLING: TriviaPrompt[] = [
     id: 'his-ww2-events',
     category: 'history',
     scaleTag: 'km',
-    prompt: 'Name a major battle, operation, or turning point of World War II',
-    promptTh: 'ชื่อยุทธการ สมรภูมิ หรือเหตุการณ์สำคัญในสงครามโลกครั้งที่ 2',
+    prompt: 'Name a battle, operation, or campaign of World War II',
+    promptTh: 'ชื่อยุทธการ สมรภูมิ หรือปฏิบัติการในสงครามโลกครั้งที่ 2',
     answers: [
       { label: 'D-Day', tier: 'plankton', sharePct: 32, aliases: ['normandy', 'operation overlord'] },
       { label: 'Pearl Harbor', tier: 'plankton', sharePct: 26, aliases: ['เพิร์ลฮาร์เบอร์'] },
@@ -163,8 +163,8 @@ export const EXPANSION_SOCIETY_MIND_GAMBLING: TriviaPrompt[] = [
     id: 'his-world-leaders',
     category: 'history',
     scaleTag: 'm',
-    prompt: 'Name a famous king, queen, emperor, or ruler from before 1800',
-    promptTh: 'ชื่อกษัตริย์ ราชินี หรือจักรพรรดิผู้ยิ่งใหญ่ในประวัติศาสตร์ (ก่อนปี ค.ศ. 1800)',
+    prompt: 'Name a king, queen, emperor, or ruler from before 1800',
+    promptTh: 'ชื่อกษัตริย์ ราชินี หรือจักรพรรดิในประวัติศาสตร์ (ก่อนปี ค.ศ. 1800)',
     answers: [
       { label: 'Cleopatra', tier: 'plankton', sharePct: 26, aliases: ['คลีโอพัตรา'] },
       { label: 'Julius Caesar', tier: 'plankton', sharePct: 22, aliases: ['caesar', 'จูเลียส ซีซาร์'] },
@@ -186,8 +186,8 @@ export const EXPANSION_SOCIETY_MIND_GAMBLING: TriviaPrompt[] = [
     id: 'his-boxers-mma',
     category: 'history',
     scaleTag: 'm',
-    prompt: 'Name a world champion Boxer, Muay Thai fighter, or UFC/MMA legend',
-    promptTh: 'ชื่อนักมวยสากล นักมวยไทย หรือนักสู้ UFC ระดับตำนาน',
+    prompt: 'Name a professional Boxer, Muay Thai fighter, or UFC/MMA fighter',
+    promptTh: 'ชื่อนักมวยสากล นักมวยไทย หรือนักสู้ UFC / MMA',
     answers: [
       { label: 'Muhammad Ali', tier: 'plankton', sharePct: 26, aliases: ['ali', 'มูฮัมหมัด อาลี'] },
       { label: 'Mike Tyson', tier: 'plankton', sharePct: 22, aliases: ['tyson', 'ไมค์ ไทสัน'] },
@@ -277,8 +277,8 @@ export const EXPANSION_SOCIETY_MIND_GAMBLING: TriviaPrompt[] = [
     id: 'his-golf-tournaments',
     category: 'history',
     scaleTag: 'km',
-    prompt: 'Name a professional Golf Major tournament or legendary golfer',
-    promptTh: 'ชื่อรายการกอล์ฟระดับเมเจอร์ (Major) หรือนักกอล์ฟระดับตำนาน',
+    prompt: 'Name a professional golf tournament or pro golfer',
+    promptTh: 'ชื่อรายการแข่งขันกอล์ฟอาชีพหรือนักกอล์ฟ',
     answers: [
       { label: 'Tiger Woods', tier: 'plankton', sharePct: 40 },
       { label: 'The Masters', tier: 'plankton', sharePct: 24, aliases: ['masters'] },
@@ -437,8 +437,8 @@ export const EXPANSION_SOCIETY_MIND_GAMBLING: TriviaPrompt[] = [
     id: 'psy-optical-illusions',
     category: 'psychology',
     scaleTag: 'mm',
-    prompt: 'Name a famous optical illusion or Gestalt visual perception principle',
-    promptTh: 'ชื่อภาพลวงตาชื่อดังหรือหลักการรับรู้ภาพของจิตวิทยาเกสตัลท์ (Gestalt)',
+    prompt: 'Name an optical illusion or Gestalt visual perception principle',
+    promptTh: 'ชื่อภาพลวงตาหรือหลักการรับรู้ภาพของจิตวิทยาเกสตัลท์ (Gestalt)',
     answers: [
       { label: 'Rubin’s Vase', tier: 'plankton', sharePct: 24, aliases: ['rubins vase', 'two faces vase'] },
       { label: 'Muller-Lyer Illusion', tier: 'plankton', sharePct: 18, aliases: ['muller lyer'] },
@@ -663,7 +663,7 @@ export const EXPANSION_SOCIETY_MIND_GAMBLING: TriviaPrompt[] = [
     id: 'gam-lotteries',
     category: 'gambling',
     scaleTag: 'km',
-    prompt: 'Name a national or famous lottery game (worldwide or Thailand)',
+    prompt: 'Name a national or regional lottery game (worldwide or Thailand)',
     promptTh: 'ชื่อสลากกินแบ่งหรือหวยระดับประเทศ (ในไทยหรือต่างประเทศ)',
     answers: [
       { label: 'Powerball', tier: 'plankton', sharePct: 32 },
@@ -724,8 +724,8 @@ export const EXPANSION_SOCIETY_MIND_GAMBLING: TriviaPrompt[] = [
     id: 'gam-horse-racing',
     category: 'gambling',
     scaleTag: 'km',
-    prompt: 'Name a famous horse race or horse-racing betting term',
-    promptTh: 'ชื่อรายการแข่งม้าชื่อดังหรือศัพท์การแทงม้าแข่ง',
+    prompt: 'Name a horse race or horse-racing betting term',
+    promptTh: 'ชื่อรายการแข่งม้าหรือศัพท์การแทงม้าแข่ง',
     answers: [
       { label: 'Kentucky Derby', tier: 'plankton', sharePct: 32 },
       { label: 'Royal Ascot', tier: 'plankton', sharePct: 18, aliases: ['ascot'] },
@@ -767,7 +767,7 @@ export const EXPANSION_SOCIETY_MIND_GAMBLING: TriviaPrompt[] = [
     id: 'gam-betting-systems',
     category: 'gambling',
     scaleTag: 'subatomic',
-    prompt: 'Name a classic betting progression system',
+    prompt: 'Name a betting progression system',
     promptTh: 'ชื่อสูตรเดินเงินหรือระบบการวางเดิมพัน (Betting System)',
     answers: [
       { label: 'Martingale', tier: 'plankton', sharePct: 44, aliases: ['มาติงเกล'] },
@@ -805,7 +805,7 @@ export const EXPANSION_SOCIETY_MIND_GAMBLING: TriviaPrompt[] = [
     id: 'gam-roulette-numbers',
     category: 'gambling',
     scaleTag: 'mm',
-    prompt: 'Name a famous casino Roulette wheel feature or sector call',
+    prompt: 'Name a casino Roulette wheel feature or sector call',
     promptTh: 'ชื่อช่องหรือกลุ่มเดิมพันเฉพาะบนวงล้อรูเล็ต',
     answers: [
       { label: 'Zero', tier: 'plankton', sharePct: 34, aliases: ['0', 'green 0'] },
@@ -846,8 +846,8 @@ export const EXPANSION_SOCIETY_MIND_GAMBLING: TriviaPrompt[] = [
     id: 'gam-sportsbooks',
     category: 'gambling',
     scaleTag: 'km',
-    prompt: 'Name a major legal sportsbook, betting exchange, or daily fantasy brand',
-    promptTh: 'ชื่อแพลตฟอร์มรับพนันกีฬาหรือแฟนตาซีสปอร์ตระดับโลก',
+    prompt: 'Name a legal sportsbook, betting exchange, or daily fantasy brand',
+    promptTh: 'ชื่อแพลตฟอร์มรับพนันกีฬาหรือแฟนตาซีสปอร์ต',
     answers: [
       { label: 'DraftKings', tier: 'plankton', sharePct: 30 },
       { label: 'FanDuel', tier: 'plankton', sharePct: 26 },
@@ -885,8 +885,8 @@ export const EXPANSION_SOCIETY_MIND_GAMBLING: TriviaPrompt[] = [
     id: 'gam-casino-security',
     category: 'gambling',
     scaleTag: 'µm',
-    prompt: 'Name a famous casino cheating method or anti-cheat countermeasure',
-    promptTh: 'ชื่อวิธีโกงคาสิโนในตำนานหรือระบบป้องกันการโกงของคาสิโน',
+    prompt: 'Name a casino cheating method or anti-cheat countermeasure',
+    promptTh: 'ชื่อวิธีโกงคาสิโนหรือระบบป้องกันการโกงของคาสิโน',
     answers: [
       { label: 'Card Counting', tier: 'plankton', sharePct: 36, aliases: ['นับไพ่'] },
       { label: 'Marked Cards', tier: 'plankton', sharePct: 22, aliases: ['card marking'] },
@@ -906,8 +906,8 @@ export const EXPANSION_SOCIETY_MIND_GAMBLING: TriviaPrompt[] = [
     id: 'gam-blackjack-teams',
     category: 'gambling',
     scaleTag: 'm',
-    prompt: 'Name a famous advantage gambler or blackjack card counter',
-    promptTh: 'ชื่อนักพนันสายคำนวณความได้เปรียบ (Advantage Gambler) ระดับตำนาน',
+    prompt: 'Name an advantage gambler or blackjack card counter',
+    promptTh: 'ชื่อนักพนันสายคำนวณความได้เปรียบ (Advantage Gambler) หรือสายนับไพ่แบล็กแจ็ก',
     answers: [
       { label: 'MIT Blackjack Team', tier: 'plankton', sharePct: 38, aliases: ['mit team'] },
       { label: 'Edward O. Thorp', tier: 'plankton', sharePct: 24, aliases: ['ed thorp'] },

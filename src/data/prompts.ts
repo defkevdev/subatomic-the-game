@@ -11,6 +11,7 @@ import { EXPANSION_MUSIC_ART_CREATORS } from './promptsExpansionMusicArtCreators
 import { EXPANSION_WORLD_KNOWLEDGE } from './promptsExpansionWorldKnowledge';
 import { EXPANSION_SOCIETY_MIND_GAMBLING } from './promptsExpansionSocietyMindGambling';
 import { CHINA_PROMPTS } from './promptsChina';
+import { THAILAND_PROMPTS } from './promptsThailand';
 import { THAI_ALIASES } from './thaiAliases';
 import { AnswerEntry, PromptCategory, RarityTier, TriviaPrompt } from '../types/game';
 import {
@@ -34,6 +35,7 @@ const RAW_PROMPTS: TriviaPrompt[] = [
   ...EXPANSION_WORLD_KNOWLEDGE,
   ...EXPANSION_SOCIETY_MIND_GAMBLING,
   ...CHINA_PROMPTS,
+  ...THAILAND_PROMPTS,
 ];
 
 export const ALL_PROMPTS: TriviaPrompt[] = RAW_PROMPTS.map((prompt) => ({
@@ -204,6 +206,7 @@ export const CATEGORIES: CategoryMeta[] = [
   { id: 'poker', labelEn: 'Poker', labelTh: 'โป๊กเกอร์ (Poker)', labelZh: '德州扑克' },
   { id: 'gambling', labelEn: 'Gambling & Casino', labelTh: 'การพนันและคาสิโน', labelZh: '博彩与赌场' },
   { id: 'china', labelEn: 'China', labelTh: 'ประเทศจีน (CHINA)', labelZh: '中国 (CHINA)' },
+  { id: 'thailand', labelEn: 'Thailand', labelTh: 'ประเทศไทย (THAILAND)', labelZh: '泰国 (THAILAND)' },
 ];
 
 export function getOverallQuantumTier(totalPoints: number, promptsPlayed: number): RarityTier {

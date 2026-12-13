@@ -165,6 +165,7 @@ const VALID_CATEGORIES = new Set<PromptCategory>([
   'poker',
   'gambling',
   'china',
+  'thailand',
 ]);
 
 export function toLeaderboardMode(mode: GameMode | LeaderboardMode): LeaderboardMode {

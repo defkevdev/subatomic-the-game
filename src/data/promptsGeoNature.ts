@@ -900,7 +900,7 @@ export const GEO_NATURE_PROMPTS: TriviaPrompt[] = [
     id: 'nat-nocturnal-animals',
     category: 'nature',
     prompt: 'Name a primarily nocturnal animal',
-    promptTh: 'ชื่อสัตว์ที่ออกหากินเวลากลางคืนเป็นหลัก',
+    promptTh: 'ชื่อสัตว์ที่ออกหากินในเวลากลางคืน',
     answers: [
       { label: 'Owl', tier: 'plankton', sharePct: 30 },
       { label: 'Bat', tier: 'plankton', sharePct: 26, aliases: ['fruit bat', 'vampire bat'] },

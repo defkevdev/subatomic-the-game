@@ -263,7 +263,7 @@ export const CULTURE_HISTORY_PROMPTS: TriviaPrompt[] = [
     id: 'cul-james-bond-actors',
     category: 'movies',
     prompt: 'Name an actor who played James Bond in an official Eon film',
-    promptTh: 'ชื่อนักแสดงที่รับบท James Bond ในภาพยนตร์หลัก',
+    promptTh: 'ชื่อนักแสดงที่รับบท James Bond ในภาพยนตร์ชุดทางการของ Eon',
     answers: [
       { label: 'Daniel Craig', tier: 'plankton', sharePct: 34 },
       { label: 'Sean Connery', tier: 'plankton', sharePct: 28 },

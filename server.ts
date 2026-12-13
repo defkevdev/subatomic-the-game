@@ -41,6 +41,7 @@ const VALID_EH_CATEGORIES = new Set([
   'creators',
   'psychology',
   'china',
+  'thailand',
 ]);
 
 const VALID_EH_SCALES = new Set([
@@ -223,18 +224,20 @@ app.post('/api/event-horizon/generate', async (req: Request, res: Response) => {
     ? `You generate 20 fresh, non-overlapping trivia questions for SUBATOMIC "EVENT HORIZON" mode in Simplified Chinese (简体中文) as a JSON array.
 Rules:
 - Never duplicate or paraphrase anything in the Exclusion List.
-- Cover all 7 physical scales (~2-3 each): "km" (1km+ cosmic/geographical), "m" (1-100m structures/vehicles/large life), "cm" (1-99cm objects/organs/dishes), "mm" (1-9mm insects/seeds/micro-parts), "µm" (1-999µm cells/microbes/fibers), "nm" (0.1-999nm molecules/viruses/proteins), "subatomic" (<0.1nm particles/forces/constants).
-- Categories: geography, nature, science, food, movies, music, games, history, anime, art, creators, psychology, china (include at least 1-2 china questions covering Chinese geography, dynasties, culture, cuisine, herbs, or science matching the target scale).
+- Cover all 7 physical scales (~2-3 each): "km" (1km+ cosmic/geographical), "m" (1-100m structures/vehicles/life), "cm" (1-99cm objects/organs/dishes), "mm" (1-9mm insects/seeds/micro-parts), "µm" (1-999µm cells/microbes/fibers), "nm" (0.1-999nm molecules/viruses/proteins), "subatomic" (<0.1nm particles/forces/constants).
+- Categories: geography, nature, science, food, movies, music, games, history, anime, art, creators, psychology, china, thailand (include 1-2 china questions and 1-2 thailand questions covering geography, landmarks, history, culture, cuisine, herbs, or science matching the target scale).
 - Keep prompts concise: prompt (English <= 12 words for deduplication) and promptZh (natural, crisp Simplified Chinese <= 18 chars).
-- STRICT NEGATIVE CONSTRAINT: NEVER include examples, hints, or parenthetical examples/clarifications in prompt or promptZh (NO "(e.g. ...)", "(eg. ...)", "(for example ...)", "(such as ...)", "(like ...)", "(例如...)", "(如...)", "(比如...)", "（例如...）", "（如...）", "（比如...）"). Every question must stand alone with zero hints or sample answers.
+- STRICT NEGATIVE CONSTRAINT (NO FAME/SIZE/IMPORTANCE BIAS): NEVER use adjectives restricting answers to famous, important, popular, or large things (STRICT BAN on: "major", "important", "famous", "popular", "well-known", "key", "main", "prominent", "notable", "iconic", "large", "legendary", "重要", "著名", "知名", "主要", "大型", "经典", "代表性", "标志性"). Every question MUST be an open-ended neutral category or component prompt allowing both common macro answers and obscure rare answers for scale multipliers.
+- STRICT NEGATIVE CONSTRAINT (NO EXAMPLES): NEVER include examples, hints, or parenthetical examples/clarifications in prompt or promptZh (NO "(e.g. ...)", "(eg. ...)", "(for example ...)", "(such as ...)", "(like ...)", "(例如...)", "(如...)", "(比如...)", "（例如...）", "（如...）", "（比如...）"). Every question must stand alone with zero hints or sample answers.
 - Provide 2 sample answers per question (1 common, 1 rare) with label in Simplified Chinese, optional aliases array with English/common synonym, tier ("plankton"|"too_clever"|"schooler"|"rare"|"deep_cut"|"krillion"), and sharePct (1-70).`
     : `You generate 20 fresh, non-overlapping trivia questions for SUBATOMIC "EVENT HORIZON" mode as a JSON array.
 Rules:
 - Never duplicate or paraphrase anything in the Exclusion List.
-- Cover all 7 physical scales (~2-3 each): "km" (1km+ cosmic/geographical), "m" (1-100m structures/vehicles/large life), "cm" (1-99cm objects/organs/dishes), "mm" (1-9mm insects/seeds/micro-parts), "µm" (1-999µm cells/microbes/fibers), "nm" (0.1-999nm molecules/viruses/proteins), "subatomic" (<0.1nm particles/forces/constants).
-- Categories: geography, nature, science, food, movies, music, games, history, anime, art, creators, psychology, china (include at least 1-2 china questions covering Chinese geography, dynasties, culture, cuisine, herbs, or science matching the target scale).
+- Cover all 7 physical scales (~2-3 each): "km" (1km+ cosmic/geographical), "m" (1-100m structures/vehicles/life), "cm" (1-99cm objects/organs/dishes), "mm" (1-9mm insects/seeds/micro-parts), "µm" (1-999µm cells/microbes/fibers), "nm" (0.1-999nm molecules/viruses/proteins), "subatomic" (<0.1nm particles/forces/constants).
+- Categories: geography, nature, science, food, movies, music, games, history, anime, art, creators, psychology, china, thailand (include 1-2 china questions and 1-2 thailand questions covering geography, landmarks, history, culture, cuisine, herbs, or science matching the target scale).
 - Keep prompts concise (English <= 12 words, natural Thai promptTh <= 15 words) to fit token limits.
-- STRICT NEGATIVE CONSTRAINT: NEVER include examples, hints, or parenthetical examples/clarifications in prompt or promptTh (NO "(e.g. ...)", "(eg. ...)", "(for example ...)", "(such as ...)", "(like ...)", "(เช่น ...)", "(อาทิ ...)", "(ตัวอย่างเช่น ...)", "(例如...)", "(如...)"). Every question must stand alone with zero hints or sample answers.
+- STRICT NEGATIVE CONSTRAINT (NO FAME/SIZE/IMPORTANCE BIAS): NEVER use adjectives restricting answers to famous, important, popular, or large things (STRICT BAN on: "major", "important", "famous", "popular", "well-known", "key", "main", "prominent", "notable", "iconic", "large", "legendary", "สำคัญ", "สายสำคัญ", "ขนาดใหญ่", "ชื่อดัง", "ยอดนิยม", "หลัก", "ที่รู้จักกันดี", "โดดเด่น", "ยิ่งใหญ่", "重要", "著名", "知名", "主要", "大型"). Every question MUST be an open-ended neutral category or component prompt allowing both common macro answers and obscure rare answers for scale multipliers.
+- STRICT NEGATIVE CONSTRAINT (NO EXAMPLES): NEVER include examples, hints, or parenthetical examples/clarifications in prompt or promptTh (NO "(e.g. ...)", "(eg. ...)", "(for example ...)", "(such as ...)", "(like ...)", "(เช่น ...)", "(อาทิ ...)", "(ตัวอย่างเช่น ...)", "(例如...)", "(如...)"). Every question must stand alone with zero hints or sample answers.
 - Provide 2 sample answers per question (1 common, 1 rare) with label, tier ("plankton"|"too_clever"|"schooler"|"rare"|"deep_cut"|"krillion"), and sharePct (1-70).`;
 
   const userContent = `Generate 20 fresh Event Horizon questions${isZh ? ' (Simplified Chinese mode)' : ''}.
@@ -259,7 +262,7 @@ Exclude: ${compactExclusionList || 'None'}`;
                 category: {
                   type: Type.STRING,
                   description:
-                    'geography, nature, science, food, movies, music, games, history, anime, art, creators, psychology, or china',
+                    'geography, nature, science, food, movies, music, games, history, anime, art, creators, psychology, china, or thailand',
                 },
                 scaleTag: {
                   type: Type.STRING,
@@ -267,19 +270,19 @@ Exclude: ${compactExclusionList || 'None'}`;
                 },
                 prompt: {
                   type: Type.STRING,
-                  description: 'Concise English trivia prompt (<= 12 words). NO examples or hints in parentheses.',
+                  description: 'Concise open-ended neutral English trivia prompt (<= 12 words). NO examples/hints, NO fame/size words (major/famous/important/large).',
                 },
                 ...(isZh
                   ? {
                       promptZh: {
                         type: Type.STRING,
-                        description: 'Natural, crisp Simplified Chinese prompt (<= 20 Chinese chars). NO examples or hints in parentheses.',
+                        description: 'Natural, neutral Simplified Chinese prompt (<= 20 Chinese chars). NO examples/hints, NO fame/size words (重要/著名/知名/主要/大型).',
                       },
                     }
                   : {
                       promptTh: {
                         type: Type.STRING,
-                        description: 'Concise Thai translation (<= 15 words). NO examples or hints in parentheses.',
+                        description: 'Concise neutral Thai translation (<= 15 words). NO examples/hints, NO fame/size words (สำคัญ/ชื่อดัง/ขนาดใหญ่/ยอดนิยม).',
                       },
                     }),
                 answers: {
@@ -457,7 +460,7 @@ app.post('/api/translate-prompt', async (req: Request, res: Response) => {
         contents: `Category: ${category || 'general'}\nScale: ${scaleRange || 'any'}\nPrompt: ${cleanPrompt}`,
         config: {
           systemInstruction:
-            'Translate this quantum trivia prompt into crisp, natural Simplified Chinese (简体中文) suitable for a Dark Sci-Fi trivia UI. Keep proper nouns recognizable and preserve any constraints (letter count, region). STRICT NEGATIVE CONSTRAINT: NEVER add or include examples, hints, or parenthetical examples such as (例如...), (比如...), (如...), or (e.g. ...). Return JSON with promptZh only.',
+            'Translate this quantum trivia prompt into crisp, natural, neutral Simplified Chinese (简体中文) suitable for a Dark Sci-Fi trivia UI. Keep proper nouns recognizable and preserve any constraints (letter count, region). STRICT NEGATIVE CONSTRAINT: NEVER add or include examples, hints, or parenthetical examples such as (例如...), (比如...), (如...), or (e.g. ...), and never insert fame/importance/size bias words like 重要, 著名, 知名, 主要, 大型. Return JSON with promptZh only.',
           maxOutputTokens: 90,
           responseMimeType: 'application/json',
           responseSchema: {

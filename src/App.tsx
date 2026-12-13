@@ -24,14 +24,16 @@ import { AdminModal } from './components/AdminModal';
 import { ResearcherIdModal } from './components/ResearcherIdModal';
 import { LeaderboardModal } from './components/LeaderboardModal';
 import { SupportCreatorButton } from './components/SupportCreatorButton';
-import { LegalTab, TermsOfServiceModal } from './components/TermsOfServiceModal';
+import { TermsOfServiceModal, LegalTab } from './components/TermsOfServiceModal';
 import { ReportIssueContext, ReportIssueModal } from './components/ReportIssueModal';
+import { PatchNotesModal } from './components/PatchNotesModal';
 import {
   AchievementToastStack,
   buildAchievementToast,
   buildTrophyToast,
   ProgressionToastItem,
 } from './components/AchievementBadge';
+import { LATEST_PATCH_VERSION } from './data/patchNotes';
 import {
   getOverallQuantumTier,
   selectQuantumPromptsStrict,
@@ -93,6 +95,7 @@ import {
 import { soundEngine } from './utils/sound';
 import {
   appendSeenIdsOrdered,
+  getLastReadPatchVersion,
   loadLocalEventHorizonState,
   loadLocalProgression,
   loadPrefs,
@@ -105,6 +108,7 @@ import {
   savePrefs,
   saveRunResult,
   setCustomSeenPrompts,
+  setLastReadPatchVersion,
   StoredLocalProgression,
 } from './utils/storage';
 
@@ -131,6 +135,10 @@ export default function App() {
   const [researcherCardOpen, setResearcherCardOpen] = useState(false);
   const [legalModalTab, setLegalModalTab] = useState<LegalTab | null>(null);
   const [reportModalOpen, setReportModalOpen] = useState(false);
+  const [patchNotesOpen, setPatchNotesOpen] = useState(false);
+  const [hasUnreadPatchNotes, setHasUnreadPatchNotes] = useState(
+    () => getLastReadPatchVersion() !== LATEST_PATCH_VERSION
+  );
   const [latestReportContext, setLatestReportContext] = useState<ReportIssueContext | null>(null);
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [researcherProfile, setResearcherProfile] = useState<ResearcherProfile | null>(null);
@@ -1687,6 +1695,7 @@ export default function App() {
           ehRankStep={effectiveEhRankStep}
           ehRp={effectiveEhRp}
           ehLastPlayedAtMs={effectiveEhLastPlayedAtMs}
+          hasUnreadPatchNotes={hasUnreadPatchNotes}
           onToggleLanguage={() =>
             setLanguage((l) => (l === 'th' ? 'en' : l === 'en' ? 'zh' : 'th'))
           }
@@ -1702,6 +1711,11 @@ export default function App() {
           onStartRun={() => startNewRun()}
           onStartEventHorizon={() => void startEventHorizonRun()}
           onOpenGuide={() => setGuideOpen(true)}
+          onOpenPatchNotes={() => {
+            setPatchNotesOpen(true);
+            setLastReadPatchVersion(LATEST_PATCH_VERSION);
+            setHasUnreadPatchNotes(false);
+          }}
           onOpenLeaderboard={() => setLeaderboardOpen(true)}
           onOpenAdmin={() => setAdminOpen(true)}
           onPlayerLogin={() => void handlePlayerLogin()}
@@ -1977,6 +1991,13 @@ export default function App() {
           researcherProfile={researcherProfile}
           latestContext={latestReportContext}
           onClose={() => setReportModalOpen(false)}
+        />
+      )}
+
+      {patchNotesOpen && gameState === 'TITLE_MENU' && (
+        <PatchNotesModal
+          language={language}
+          onClose={() => setPatchNotesOpen(false)}
         />
       )}
 

@@ -382,6 +382,153 @@ export const CURATED_ANSWER_NOTES: Record<string, TrilingualNote> = {
     th: 'สตูดิโอแอนิเมชันระดับตำนานในโตเกียวที่ร่วมก่อตั้งในปี 1985 โดยฮายาโอะ มิยาซากิ และอิซาโอะ ทาคาฮาตะ',
     zh: '1985 年由宫崎骏、高畑勋与铃木敏夫在东京联合创立的动画工作室，以精致手绘美学闻名全球。',
   },
+
+  // === Thailand Pack ===
+  'chiang mai': {
+    en: 'Founded in 1296 as the capital of the Lanna Kingdom, ringed by northern mountains and an ancient brick moat.',
+    th: 'เมืองศูนย์กลางล้านนาที่สถาปนาขึ้นในปี พ.ศ. 1839 โดดเด่นด้วยคูเมืองโบราณและทิวเขาทางภาคเหนือของไทย',
+    zh: '建于 1296 年的兰纳王国故都，至今保留着护城河与古城墙遗址，是泰北重要的文化中心。',
+  },
+  phuket: {
+    en: 'Thailand’s largest island (~543 sq km) in the Andaman Sea, linked to the mainland by the Sarasin Bridge.',
+    th: 'เกาะขนาดใหญ่ที่สุดของประเทศไทย (~543 ตร.กม.) ในทะเลอันดามัน เชื่อมต่อกับแผ่นดินใหญ่ด้วยสะพานสารสิน',
+    zh: '泰国安达曼海面积最大的岛屿（约 543 平方公里），通过跨海大桥与本土相连，历史上海上锡矿贸易兴盛。',
+  },
+  'chao phraya river': {
+    en: 'Thailand’s central ~372 km arterial river formed where the Ping and Nan rivers merge at Nakhon Sawan.',
+    th: 'แม่น้ำสายหลักภาคกลางยาวราว 372 กม. เกิดจากการบรรจบกันของแม่น้ำปิงและแม่น้ำน่านที่ปากน้ำโพ จังหวัดนครสวรรค์',
+    zh: '发源于那空沙旺宾河与难河交汇处的泰国母亲河，全长约 372 公里并穿流曼谷注入泰国湾。',
+  },
+  'bhumibol dam': {
+    en: 'Thailand’s tallest concrete arch-gravity dam (154 m high) spanning the Ping River in Tak Province since 1964.',
+    th: 'เขื่อนคอนกรีตรูปโค้งที่สูงที่สุดของไทย (154 เมตร) กั้นแม่น้ำปิงที่จังหวัดตาก เริ่มใช้งานตั้งแต่ปี พ.ศ. 2507',
+    zh: '位于达府、横跨宾河的泰国最高混凝土拱坝（高 154 米），自 1964 年起承担水电与防洪枢纽职能。',
+  },
+  'doi inthanon': {
+    en: 'Thailand’s highest peak at 2,565 meters in Chiang Mai, forming the southernmost spur of the Himalayan foothills.',
+    th: 'ยอดเขาที่สูงที่สุดในประเทศไทย (2,565 เมตร) ในจังหวัดเชียงใหม่ เป็นส่วนปลายสุดของแนวเทือกเขาหิมาลัย',
+    zh: '泰国最高峰，海拔 2,565 米，坐落于清迈府，属于喜马拉雅山脉余脉南端的高山云雾带。',
+  },
+  'khao yai national park': {
+    en: 'Established in 1962 as Thailand’s first national park, spanning ~2,168 sq km of UNESCO-listed Dong Phayayen forest.',
+    th: 'อุทยานแห่งชาติแห่งแรกของไทยที่ตั้งขึ้นในปี พ.ศ. 2505 ครอบคลุมผืนป่ามรดกโลกกว่า 2,168 ตร.กม.',
+    zh: '1962 年设立的泰国首个国家公园，面积约 2,168 平方公里，现为联合国教科文组织世界自然遗产。',
+  },
+  'koh samui': {
+    en: 'Thailand’s second-largest island (~228.7 sq km) in the Gulf of Thailand, historically renowned for coconut groves.',
+    th: 'เกาะขนาดใหญ่เป็นอันดับ 2 ของไทย (~228.7 ตร.กม.) ในอ่าวไทย โดดเด่นด้วยสวนมะพร้าวและแนวปะการังรอบเกาะ',
+    zh: '泰国湾内面积仅次于普吉岛的第二大岛（约 228.7 平方公里），曾以椰林种植和渔业闻名。',
+  },
+  'wat phra kaew': {
+    en: 'The Temple of the Emerald Buddha inside Bangkok’s Grand Palace, built in 1782 to enshrine Thailand’s most sacred jadeite icon.',
+    th: 'พระอารามหลวงในพระบรมมหาราชวังที่สร้างขึ้นปี พ.ศ. 2325 เพื่อประดิษฐานพระแก้วมรกตคู่บ้านคู่เมือง',
+    zh: '建于 1782 年的曼谷大皇宫内皇家寺院，供奉着用整块翡翠雕琢而成的泰国国宝玉佛像。',
+  },
+  'wat arun': {
+    en: 'Bangkok’s riverside Temple of Dawn, famous for its ~70-meter Khmer-style central prang inlaid with porcelain shards.',
+    th: 'วัดอรุณราชวรารามริมแม่น้ำเจ้าพระยา โดดเด่นด้วยพระปรางค์สูงราว 70 เมตรที่ประดับด้วยกระเบื้องเคลือบและเครื่องถ้วย',
+    zh: '矗立于湄南河西岸的黎明寺，其约 70 米高的高棉式主塔以各色瓷片与贝壳镶嵌装饰闻名。',
+  },
+  'ayutthaya kingdom': {
+    en: 'A Siamese empire flourishing from 1351 to 1767 across an island confluence of three rivers, once among Asia’s largest trading cities.',
+    th: 'อาณาจักรสยามที่รุ่งเรืองยาวนานถึง 417 ปี (พ.ศ. 1893–2310) บนเกาะเมืองที่มีแม่น้ำสามสายล้อมรอบ',
+    zh: '1351 至 1767 年间统治暹罗的强盛王朝，建都于三河交汇的河心岛，曾是亚洲最繁华的国际商港之一。',
+  },
+  'sukhothai kingdom': {
+    en: 'The 13th-century northern Siamese kingdom credited with developing the early Thai script and classic walking Buddha bronzes.',
+    th: 'อาณาจักรไทยยุคต้นในศตวรรษที่ 13–15 แหล่งกำเนิดอักษรไทยสมัยพ่อขุนรามคำแหงและศิลปะพระพุทธรูปปางลีลา',
+    zh: '十三世纪兴起的暹罗早期王朝，兰甘亨大帝在此创制早期泰文字母并奠定了古典素可泰艺术风格。',
+  },
+  'suvarnabhumi airport': {
+    en: 'Bangkok’s primary international hub opened in 2006, featuring a 132-meter air traffic control tower and steel-glass concourse.',
+    th: 'ท่าอากาศยานนานาชาติหลักของไทยที่เปิดให้บริการปี 2549 โดดเด่นด้วยโครงสร้างหลังคาเหล็กและหอบังคับการบินสูง 132 เมตร',
+    zh: '2006 年启用的曼谷国际航空枢纽，拥有独特的悬索玻璃航站楼与高达 132 米的航空管制塔台。',
+  },
+  'tom yum kung': {
+    en: 'Hot-and-sour Thai prawn soup infused with lemongrass, galangal, kaffir lime leaves, and bird’s eye chili.',
+    th: 'ต้มยำกุ้งรสเผ็ดเปรี้ยวหอมสมุนไพรไทย ทั้งตะไคร้ ข่า ใบมะกรูด และพริกขี้หนู จนเป็นมรดกภูมิปัญญาทางวัฒนธรรม',
+    zh: '以香茅、南姜、青柠叶和辣椒炖煮的泰式酸辣虾汤，已列入联合国非物质文化遗产代表作名录。',
+  },
+  'som tam': {
+    en: 'Northeastern Thai green papaya salad pounded in a clay mortar to marry lime, chili, palm sugar, and fish sauce.',
+    th: 'อาหารอีสานยอดนิยมที่ใช้สากตำมะละกอดิบในครกให้เข้ากับน้ำปลา มะนาว พริก และน้ำตาลปี๊บจนกลมกล่อม',
+    zh: '源自泰东北的青木瓜沙拉，在陶臼中将青木瓜丝与青柠、辣椒、鱼露和椰糖捣拌入味。',
+  },
+  'khao soi': {
+    en: 'A northern Thai Lanna noodle dish pairing wheat egg noodles in rich coconut curry broth with crispy fried noodle topping.',
+    th: 'ก๋วยเตี๋ยวแกงกะทิสูตรล้านนาที่ผสานเส้นบะหมี่นุ่มในน้ำแกงเข้มข้นเข้ากับเส้นทอดกรอบด้านบน',
+    zh: '泰北兰纳风味咖喱面，将煮熟的蛋面浸泡在椰奶香料咖喱汤中，再撒上金黄酥脆的炸面条。',
+  },
+  'muay thai': {
+    en: 'Thailand’s traditional martial art of eight limbs, utilizing fists, elbows, knees, and shins alongside ceremonial Wai Kru.',
+    th: 'ศิลปะการต่อสู้ประจำชาติไทยที่ใช้หมัด เท้า เข่า ศอก ทั้ง 8 อาวุธ พร้อมประเพณีไหว้ครูก่อนการชก',
+    zh: '被称为“八肢艺术”的泰国传统搏击术，综合运用拳、肘、膝、胫攻击，并在赛前保留拜师舞传统。',
+  },
+  khon: {
+    en: 'Classical Thai masked dance-drama performing episodes of the Ramakien with ornate gilded crowns and live Piphat ensembles.',
+    th: 'นาฏศิลป์ชั้นสูงของไทยที่แสดงเรื่องรามเกียรติ์ผ่านท่วงท่ารำ สวมหัวโขน และบรรเลงด้วยวงปี่พาทย์',
+    zh: '融合舞蹈、皮帕特传统乐队与精雕金面具的泰国古典宫廷舞剧，常演绎史诗《拉玛坚》篇章。',
+  },
+  'jasmine rice': {
+    en: 'Khao Hom Mali, Thailand’s fragrant long-grain rice (~7 mm kernel) prized for its 2-acetyl-1-pyrroline pandan-like aroma.',
+    th: 'ข้าวหอมมะลิไทยเมล็ดเรียวยาวราว 7 มม. ที่มีกลิ่นหอมเฉพาะตัวคล้ายใบเตยจากสารระเหย 2-acetyl-1-pyrroline',
+    zh: '泰国茉莉香米（长度约 7 毫米），因富含呈香物质 2-乙酰基-1-吡咯啉而散发出天然斑兰叶清香。',
+  },
+  'thai silk': {
+    en: 'Hand-reeled fibroin yarn (~10–14 µm filament) produced by Bombyx mori silkworms in northeastern Thailand, famed for subtle two-tone sheen.',
+    th: 'เส้นใยโปรตีนไฟโบรอินขนาดราว 10–14 ไมโครเมตรจากตัวไหมภาคอีสานที่ขึ้นชื่อเรื่องความเงางามเหลือบสี',
+    zh: '产自泰国东北部的手工缫制天然蚕丝，单根丝纤维直径约 10–14 微米，经纬交织呈独特双色光泽。',
+  },
+  mudmee: {
+    en: 'Traditional Thai ikat weaving where bundled silk weft threads are resist-dyed before weaving to form intricate geometric motifs.',
+    th: 'เทคนิคการมัดและย้อมเส้นไหมทีละส่วนก่อนนำไปทอเป็นลวดลายเรขาคณิตหรือลายสัตว์อันวิจิตรแบบอีสาน',
+    zh: '泰式传统扎染经纬织锦工艺，先将丝线捆扎分色浸染，再按精准对位织出几何与祥瑞纹样。',
+  },
+  'fah talai jone': {
+    en: 'Andrographis paniculata, a bitter Thai medicinal herb rich in labdane diterpenoids used in traditional respiratory formulas.',
+    th: 'ฟ้าทะลายโจร สมุนไพรรสขมจัดที่มีสารสำคัญแอนโดรกราโฟไลด์ ใช้บรรเทาอาการไข้และทางเดินหายใจในตำรับยาไทย',
+    zh: '穿心莲的泰语俗称，富含二萜内酯化合物，在泰国传统草药体系中广泛用于退热与呼吸道调理。',
+  },
+  sangkhalok: {
+    en: 'High-fired celadon and underglaze stoneware produced at Sukhothai and Si Satchanalai kilns from the 13th to 16th centuries.',
+    th: 'เครื่องถ้วยชามสังคโลกเคลือบสีเขียวไข่กาจากเตาเผายุคสุโขทัยและศรีสัชนาลัยที่ส่งออกข้ามทวีปทางเรือ',
+    zh: '13 至 16 世纪素可泰与西萨查那莱窑烧制的著名高温青釉与釉下彩石胎瓷，曾大量远销东南亚与东亚。',
+  },
+  capsaicin: {
+    en: 'The lipophilic vanilloid alkaloid (~305 Da, ~1 nm) in Thai bird’s eye chilies that triggers TRPV1 heat receptors.',
+    th: 'สารอัลคาลอยด์ขนาดระดับนาโนเมตรในพริกขี้หนูที่จับกับตัวรับ TRPV1 จนทำให้เกิดความรู้สึกเผ็ดร้อน',
+    zh: '存在于泰国朝天椒中的脂溶性香草酰胺生物碱（尺度约 1 纳米），能激活人体 TRPV1 热痛觉受体。',
+  },
+  curcumin: {
+    en: 'A bright yellow polyphenolic pigment (~368 Da) extracted from turmeric rhizomes, forming a cornerstone of Thai curries and salves.',
+    th: 'สารโพลีฟีนอลสีเหลืองทองระดับนาโนเมตรในเหง้าขมิ้นชันที่ให้สีสันและฤทธิ์ต้านการอักเสบในเครื่องแกงไทย',
+    zh: '从姜黄根茎提取的金黄色多酚类纳米级分子，既是泰式咖喱的核心色素，也具有抗炎活性。',
+  },
+  andrographolide: {
+    en: 'A ~350 Da labdane diterpene lactone concentrated in Fah Talai Jone leaves, responsible for its intense bitterness and bioactivity.',
+    th: 'สารแลบเดนไดเทอร์พีนแลกโทนขนาดระดับนาโนเมตรที่เป็นสารออกฤทธิ์หลักและให้รสขมในใบฟ้าทะลายโจร',
+    zh: '穿心莲叶中含量最高的二萜内酯分子（分子量约 350 道尔顿），也是其极苦味与生物活性的核心来源。',
+  },
+  theos: {
+    en: 'Thailand’s first Earth observation satellite (Thaichote), launched in 2008 into an 822 km sun-synchronous orbit.',
+    th: 'ดาวเทียมสำรวจทรัพยากรธรรมชาติดวงแรกของไทย (ไทยโชต) โคจรที่ความสูง 822 กิโลเมตรตั้งแต่ปี 2551',
+    zh: '泰国首颗地球观测卫星（又名 Thaichote），于 2008 年发射并运行在 822 公里太阳同步轨道。',
+  },
+  'siam photon': {
+    en: 'Thailand’s 1.2 GeV electron synchrotron in Nakhon Ratchasima generating intense ultraviolet and X-ray beams for nanoscale research.',
+    th: 'เครื่องกำเนิดแสงซินโครตรอนพลังงาน 1.2 GeV ที่จังหวัดนครราชสีมา ใช้สำรวจโครงสร้างสสารระดับอะตอมและนาโน',
+    zh: '位于呵叻府的 1.2 GeV 泰国同步辐射光源装置，可产生高亮度紫外与 X 射线束用于纳米与原子结构解析。',
+  },
+  'king mongkut': {
+    en: 'King Rama IV, hailed as the Father of Thai Science after accurately calculating the 18 August 1868 total solar eclipse.',
+    th: 'พระบาทสมเด็จพระจอมเกล้าเจ้าอยู่หัว พระบิดาแห่งวิทยาศาสตร์ไทย ผู้ทรงคำนวณสุริยุปราคาเต็มดวง ณ หว้ากอ ปี 2411 ได้อย่างแม่นยำ',
+    zh: '暹罗拉玛四世国王，因精准推算出 1868 年 8 月 18 日华哥日全食轨迹与时刻而被尊为“泰国科学之父”。',
+  },
+  'sufficiency economy': {
+    en: 'A Thai philosophy of development grounded in moderation, reasonableness, and resilience against external shocks.',
+    th: 'ปรัชญาเศรษฐกิจพอเพียงที่ยึดหลักความพอประมาณ ความมีเหตุผล และการสร้างภูมิคุ้มกันที่ดีต่อการเปลี่ยนแปลง',
+    zh: '强调适度节制、理性规划与构建抗风险韧性的泰国本土发展哲学理念。',
+  },
 };
 
 export function normalizeNoteLookupKey(text: string): string {

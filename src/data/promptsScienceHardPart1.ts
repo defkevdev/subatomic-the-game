@@ -432,8 +432,8 @@ export const SCIENCE_HARD_PART_1: TriviaPrompt[] = [
     id: 'sci_hard_07',
     category: 'science',
     scaleTag: 'm',
-    prompt: 'Name a specific large ground-based astronomical telescope dish, mirror, or observatory array',
-    promptTh: 'ชื่อจานรับสัญญาณ กระจกปฐมภูมิ หรือกล้องโทรทรรศน์ดาราศาสตร์ภาคพื้นดินขนาดใหญ่เฉพาะตัว',
+    prompt: 'Name a specific ground-based astronomical telescope dish, mirror, or observatory array',
+    promptTh: 'ชื่อจานรับสัญญาณ กระจกปฐมภูมิ หรือกล้องโทรทรรศน์ดาราศาสตร์ภาคพื้นดินเฉพาะตัว',
     answers: [
       {
         label: 'FAST',
@@ -712,8 +712,8 @@ export const SCIENCE_HARD_PART_1: TriviaPrompt[] = [
     id: 'sci_hard_11',
     category: 'science',
     scaleTag: 'cm',
-    prompt: 'Name a specific famous meteorite fall specimen or classified planetary meteorite',
-    promptTh: 'ชื่อชิ้นส่วนอุกกาบาตตกชื่อดังหรือตัวอย่างอุกกาบาตจากดาวเคราะห์ดวงอื่นที่ได้รับการจำแนกทางวิทยาศาสตร์',
+    prompt: 'Name a specific meteorite fall specimen or classified planetary meteorite',
+    promptTh: 'ชื่อชิ้นส่วนอุกกาบาตตกหรือตัวอย่างอุกกาบาตจากดาวเคราะห์ดวงอื่นที่ได้รับการจำแนกทางวิทยาศาสตร์',
     answers: [
       {
         label: 'Allende',
@@ -920,7 +920,7 @@ export const SCIENCE_HARD_PART_1: TriviaPrompt[] = [
     category: 'science',
     scaleTag: 'cm',
     prompt: 'Name a specific naturally occurring radioactive, uranium-bearing, or thorium-bearing mineral species',
-    promptTh: 'ชื่อชนิดแร่กัมมันตรังสีตามธรรมชาติหรือแร่ที่มีธาตุยูเรเนียมและทอเรียมเป็นองค์ประกอบหลัก',
+    promptTh: 'ชื่อชนิดแร่กัมมันตรังสีตามธรรมชาติหรือแร่ที่มีธาตุยูเรเนียมหรือทอเรียมเป็นองค์ประกอบ',
     answers: [
       {
         label: 'Uraninite',

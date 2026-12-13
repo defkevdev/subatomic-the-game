@@ -176,7 +176,7 @@ export const POKER_GAMBLING_PROMPTS: TriviaPrompt[] = [
     category: 'poker',
     scaleTag: 'km',
     prompt: 'Name a host city or international destination on the elite Super High Roller / Triton Poker circuit',
-    promptTh: 'ชื่อเมืองหรือจุดหมายปลายทางยอดนิยมในการจัดแข่ง Super High Roller หรือ Triton Poker',
+    promptTh: 'ชื่อเมืองหรือจุดหมายปลายทางในการจัดแข่ง Super High Roller หรือ Triton Poker',
     answers: [
       { label: 'Monte Carlo', tier: 'plankton', sharePct: 28, aliases: ['monaco', 'monte carlo'] },
       { label: 'London', tier: 'plankton', sharePct: 22, aliases: ['london uk'] },
@@ -236,8 +236,8 @@ export const POKER_GAMBLING_PROMPTS: TriviaPrompt[] = [
     id: 'pok-scale-km-04',
     category: 'poker',
     scaleTag: 'km',
-    prompt: 'Name a record-breaking poker event renowned for colossal field sizes or monumental multi-million buy-ins',
-    promptTh: 'ชื่อทัวร์นาเมนต์โป๊กเกอร์ระดับตำนานที่มีค่าสมัครหลักล้านดอลลาร์หรือมีผู้เข้าแข่งขันหลักหมื่นคน',
+    prompt: 'Name a high-stakes or massive-field poker tournament event',
+    promptTh: 'ชื่อทัวร์นาเมนต์โป๊กเกอร์ที่มีค่าสมัครสูงหรือมีผู้เข้าแข่งขันจำนวนมาก',
     answers: [
       { label: 'The Big One for One Drop', tier: 'plankton', sharePct: 28, aliases: ['one drop', '$1m buy-in', '1 million buyin'] },
       { label: 'WSOP Main Event', tier: 'plankton', sharePct: 24, aliases: ['the main event', '10k main'] },
@@ -318,7 +318,7 @@ export const POKER_GAMBLING_PROMPTS: TriviaPrompt[] = [
     id: 'pok-scale-m-04',
     category: 'poker',
     scaleTag: 'm',
-    prompt: 'Name a classic physical chip trick or hand dexterity flourish performed with poker chips at the table',
+    prompt: 'Name a physical chip trick or hand dexterity flourish performed with poker chips at the table',
     promptTh: 'ชื่อท่าควงชิปหรือกลเม็ดฝึกความคล่องตัวของนิ้วมือด้วยชิปโป๊กเกอร์ (Chip Trick)',
     answers: [
       { label: 'Chip Shuffle', tier: 'plankton', sharePct: 30, aliases: ['two stack shuffle', 'stack shuffle'] },
@@ -400,8 +400,8 @@ export const POKER_GAMBLING_PROMPTS: TriviaPrompt[] = [
     id: 'pok-scale-cm-04',
     category: 'poker',
     scaleTag: 'cm',
-    prompt: 'Name a world-renowned casino playing card brand or heritage playing card manufacturer',
-    promptTh: 'ชื่อแบรนด์หรือบริษัทผู้ผลิตไพ่โป๊กเกอร์ระดับโลก',
+    prompt: 'Name a casino playing card brand or playing card manufacturer',
+    promptTh: 'ชื่อแบรนด์หรือบริษัทผู้ผลิตไพ่โป๊กเกอร์',
     answers: [
       { label: 'Bicycle', tier: 'plankton', sharePct: 28, aliases: ['bicycle cards', 'uspcc bicycle'] },
       { label: 'Copag', tier: 'plankton', sharePct: 24, aliases: ['copag 100% plastic', 'copag cards'] },
@@ -503,7 +503,7 @@ export const POKER_GAMBLING_PROMPTS: TriviaPrompt[] = [
     category: 'poker',
     scaleTag: 'mm',
     prompt: 'Name a covert electronic device, micro-gadget, or wearable used in high-tech poker cheating conspiracies',
-    promptTh: 'ชื่ออุปกรณ์อิเล็กทรอนิกส์จิ๋วหรือแกดเจ็ตลับที่เคยถูกใช้ในคดีโกงโป๊กเกอร์ระดับโลก',
+    promptTh: 'ชื่ออุปกรณ์อิเล็กทรอนิกส์จิ๋วหรือแกดเจ็ตลับที่เคยถูกใช้ในคดีโกงโป๊กเกอร์',
     answers: [
       { label: 'Invisible Magnetic Earpiece', tier: 'plankton', sharePct: 28, aliases: ['spy earpiece', 'micro earpiece', 'earpiece'] },
       { label: 'Concealed Phone Barcode Scanner', tier: 'plankton', sharePct: 22, aliases: ['analyzer phone', 'barcode scanner phone'] },

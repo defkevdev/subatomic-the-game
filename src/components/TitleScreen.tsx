@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Volume2, VolumeX, BookOpen, Atom, Infinity as InfinityIcon, Timer, ShieldCheck, LogIn, Trophy, Sparkles, Lock, Zap } from 'lucide-react';
+import { Volume2, VolumeX, BookOpen, Atom, Infinity as InfinityIcon, Timer, ShieldCheck, LogIn, Trophy, Sparkles, Lock, Zap, Terminal } from 'lucide-react';
+import { LATEST_PATCH_VERSION } from '../data/patchNotes';
 import { ALL_PROMPTS, CATEGORIES } from '../data/prompts';
 import { GameMode, Language, PromptCategory, QuantumStats, ResearcherProfile, TimerSetting } from '../types/game';
 import {
@@ -24,6 +25,7 @@ interface TitleScreenProps {
   ehRankStep: number;
   ehRp: number;
   ehLastPlayedAtMs: number;
+  hasUnreadPatchNotes: boolean;
   onToggleLanguage: () => void;
   onToggleMute: () => void;
   onChangeMode: (m: GameMode) => void;
@@ -32,6 +34,7 @@ interface TitleScreenProps {
   onStartRun: () => void;
   onStartEventHorizon: () => void;
   onOpenGuide: () => void;
+  onOpenPatchNotes: () => void;
   onOpenLeaderboard: () => void;
   onOpenAdmin: () => void;
   onPlayerLogin: () => void;
@@ -53,6 +56,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   ehRankStep,
   ehRp,
   ehLastPlayedAtMs,
+  hasUnreadPatchNotes,
   onToggleLanguage,
   onToggleMute,
   onChangeMode,
@@ -61,6 +65,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   onStartRun,
   onStartEventHorizon,
   onOpenGuide,
+  onOpenPatchNotes,
   onOpenLeaderboard,
   onOpenAdmin,
   onPlayerLogin,
@@ -185,6 +190,34 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
           >
             <ShieldCheck className="w-4 h-4 text-[#38BDF8]" />
             <span>{th ? 'แอดมิน' : zh ? '控制台' : 'ADMIN'}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onOpenPatchNotes}
+            className={`inline-flex items-center gap-2 px-3 py-2 border-2 text-xs font-pixel transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              hasUnreadPatchNotes
+                ? 'bg-[#0B1428]/95 hover:bg-[#132242] border-[#FACC15]/85 hover:border-[#FACC15] text-amber-100 shadow-[0_0_14px_rgba(250,204,21,0.22),2px_2px_0_rgba(2,6,23,0.85)]'
+                : 'bg-[#0B1428]/90 hover:bg-[#132242] border-[#38BDF8]/55 hover:border-[#38BDF8] text-slate-100 shadow-[2px_2px_0_rgba(2,6,23,0.85)]'
+            }`}
+          >
+            <Terminal
+              className={`w-4 h-4 shrink-0 ${
+                hasUnreadPatchNotes ? 'text-[#FACC15]' : 'text-[#38BDF8]'
+              }`}
+            />
+            <span>
+              {th
+                ? `บันทึกอัปเดต ${LATEST_PATCH_VERSION}`
+                : zh
+                ? `更新日志 ${LATEST_PATCH_VERSION}`
+                : `PATCH NOTES ${LATEST_PATCH_VERSION}`}
+            </span>
+            {hasUnreadPatchNotes && (
+              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 bg-[#FACC15] text-slate-950 font-pixel text-[9px] font-bold leading-none tracking-wider shadow-[0_0_8px_rgba(250,204,21,0.65)]">
+                NEW
+              </span>
+            )}
           </button>
         </div>
 
