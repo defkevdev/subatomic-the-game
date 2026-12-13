@@ -3,6 +3,7 @@ import {
   AlertTriangle,
   Atom,
   Crown,
+  Eye,
   Infinity as InfinityIcon,
   LogIn,
   Medal,
@@ -32,6 +33,7 @@ import { getEventHorizonRankSnapshot } from '../utils/eventHorizonRank';
 import { getTitleMeta } from '../utils/researcherProfile';
 import { EventHorizonBadge } from './EventHorizonBadge';
 import { PixelFrame } from './PixelFrame';
+import { PublicResearcherModal } from './PublicResearcherModal';
 
 interface LeaderboardModalProps {
   language: Language;
@@ -137,6 +139,17 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
     kind: LeaderboardQueryErrorKind;
     indexUrl: string | null;
   } | null>(null);
+  const [inspectedTarget, setInspectedTarget] = useState<{
+    entry: LeaderboardEntry;
+    isDev: boolean;
+  } | null>(null);
+
+  const inspectHint = th
+    ? 'คลิกเพื่อส่องโปรไฟล์'
+    : zh
+    ? '点击查看档案'
+    : 'Click to inspect profile';
+  const inspectShortTag = th ? 'ส่องโปรไฟล์' : zh ? '查看档案' : 'INSPECT';
 
   const activeCategoryQuery: PromptCategory =
     selectedMode === 'event_horizon' ? 'all' : selectedCategory;
@@ -211,13 +224,16 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
     const titleMeta = getTitleMeta(entry.equippedTitle);
 
     return (
-      <div
+      <button
         key={entry.id}
+        type="button"
+        title={inspectHint}
+        onClick={() => setInspectedTarget({ entry, isDev: isDevEntry })}
         className={`${style.orderClass} ${style.bgClass} ${
           isSelf
             ? 'border-2 border-[#22D3EE] shadow-[0_0_24px_rgba(34,211,238,0.34)]'
             : style.borderClass
-        } ${style.elevationClass} relative flex flex-col items-center text-center px-3 py-3.5 transition-transform`}
+        } ${style.elevationClass} group relative flex flex-col items-center text-center px-3 py-3.5 transition-all cursor-pointer hover:border-[#38BDF8] hover:shadow-[0_0_26px_rgba(56,189,248,0.42)] hover:-translate-y-0.5 focus:outline-none focus:border-[#38BDF8]`}
       >
         {/* Top Rank Header */}
         <div className="flex items-center justify-center gap-1.5 mb-2">
@@ -248,7 +264,7 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
 
         {/* Display Name + DEV badge + YOU highlight */}
         <div className="w-full mt-0.5 flex items-center justify-center gap-1.5 min-w-0">
-          <span className="text-sm font-bold text-white truncate">
+          <span className="text-sm font-bold text-white group-hover:text-[#38BDF8] transition-colors truncate">
             {entry.displayName}
           </span>
           {isDevEntry && <DevBadge th={th} zh={zh} />}
@@ -291,7 +307,13 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
             </div>
           </div>
         )}
-      </div>
+
+        {/* Inspect Hint */}
+        <div className="mt-2 inline-flex items-center gap-1 text-[9px] font-pixel text-slate-500 group-hover:text-[#38BDF8] transition-colors">
+          <Eye className="w-3 h-3 shrink-0" />
+          <span>{inspectHint}</span>
+        </div>
+      </button>
     );
   };
 
@@ -611,8 +633,14 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
                       ? 'TOP 3 荣耀领奖台'
                       : 'TOP 3 PODIUM'}
                   </span>
-                  <span className="font-mono-num">
-                    {entries.length} / 50 {th ? 'นักวิจัย' : zh ? '位研究员' : 'ranked'}
+                  <span className="font-mono-num flex items-center gap-2">
+                    <span className="hidden sm:inline-flex items-center gap-1 text-[10px] text-[#38BDF8]/85">
+                      <Eye className="w-3 h-3" />
+                      <span>{inspectHint}</span>
+                    </span>
+                    <span>
+                      {entries.length} / 50 {th ? 'นักวิจัย' : zh ? '位研究员' : 'ranked'}
+                    </span>
                   </span>
                 </div>
 
@@ -662,12 +690,15 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
                           : null;
 
                       return (
-                        <div
+                        <button
                           key={entry.id}
-                          className={`flex items-center justify-between gap-3 px-3 py-2 transition-colors ${
+                          type="button"
+                          title={inspectHint}
+                          onClick={() => setInspectedTarget({ entry, isDev: isDevEntry })}
+                          className={`w-full text-left flex items-center justify-between gap-3 px-3 py-2 transition-all cursor-pointer group ${
                             isSelf
-                              ? 'border-2 border-[#22D3EE] bg-cyan-500/12 shadow-[0_0_16px_rgba(34,211,238,0.28)]'
-                              : 'border border-slate-800/90 bg-[#0B172B]/85 hover:border-slate-700'
+                              ? 'border-2 border-[#22D3EE] bg-cyan-500/12 shadow-[0_0_16px_rgba(34,211,238,0.28)] hover:border-[#38BDF8] hover:shadow-[0_0_22px_rgba(56,189,248,0.45)]'
+                              : 'border border-slate-800/90 bg-[#0B172B]/85 hover:border-[#38BDF8] hover:bg-[#10213F] hover:shadow-[0_0_16px_rgba(56,189,248,0.28)]'
                           }`}
                         >
                           <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
@@ -695,7 +726,7 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
                                     showText={false}
                                   />
                                 )}
-                                <span className="text-xs sm:text-sm font-bold text-white truncate">
+                                <span className="text-xs sm:text-sm font-bold text-white group-hover:text-[#38BDF8] transition-colors truncate">
                                   {entry.displayName}
                                 </span>
                                 {isDevEntry && <DevBadge th={th} zh={zh} />}
@@ -726,33 +757,40 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
                             </div>
                           </div>
 
-                          <div className="text-right shrink-0">
-                            {ehSnap ? (
-                              <>
-                                <div className="flex justify-end">
-                                  <EventHorizonBadge
-                                    rankStep={ehSnap.rankStep}
-                                    rp={ehSnap.rp}
-                                    size="xs"
-                                  />
-                                </div>
-                                <div className="font-mono-num text-[11px] text-amber-200 whitespace-nowrap mt-0.5">
-                                  {ehSnap.rp} / {ehSnap.maxRp} RP
-                                </div>
-                              </>
-                            ) : (
-                              <>
-                                <div className="font-mono-num tabular-nums text-xs sm:text-sm font-bold text-white">
-                                  {entry.bestScore.toLocaleString()}{' '}
-                                  <span className="text-[10px] font-normal text-slate-400">pts</span>
-                                </div>
-                                <div className="font-mono-num text-[11px] text-[#38BDF8] whitespace-nowrap">
-                                  {entry.bestScaleLabel}
-                                </div>
-                              </>
-                            )}
+                          <div className="flex items-center gap-3 shrink-0">
+                            <span className="hidden sm:inline-flex items-center gap-1 px-1.5 py-0.5 bg-[#050C1B] border border-slate-700/80 group-hover:border-[#38BDF8]/85 text-[9px] font-pixel text-slate-400 group-hover:text-[#38BDF8] transition-colors shrink-0">
+                              <Eye className="w-2.5 h-2.5" />
+                              <span>{inspectShortTag}</span>
+                            </span>
+
+                            <div className="text-right shrink-0">
+                              {ehSnap ? (
+                                <>
+                                  <div className="flex justify-end">
+                                    <EventHorizonBadge
+                                      rankStep={ehSnap.rankStep}
+                                      rp={ehSnap.rp}
+                                      size="xs"
+                                    />
+                                  </div>
+                                  <div className="font-mono-num text-[11px] text-amber-200 whitespace-nowrap mt-0.5">
+                                    {ehSnap.rp} / {ehSnap.maxRp} RP
+                                  </div>
+                                </>
+                              ) : (
+                                <>
+                                  <div className="font-mono-num tabular-nums text-xs sm:text-sm font-bold text-white">
+                                    {entry.bestScore.toLocaleString()}{' '}
+                                    <span className="text-[10px] font-normal text-slate-400">pts</span>
+                                  </div>
+                                  <div className="font-mono-num text-[11px] text-[#38BDF8] whitespace-nowrap">
+                                    {entry.bestScaleLabel}
+                                  </div>
+                                </>
+                              )}
+                            </div>
                           </div>
-                        </div>
+                        </button>
                       );
                     })}
                   </div>
@@ -938,17 +976,37 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
         </div>
 
         {/* Developer Benchmark Footnote Strip */}
-        <div className="shrink-0 bg-[#030814] border-t border-slate-800/90 px-4 sm:px-6 py-2 flex items-center gap-2 text-[11px] text-slate-400">
-          <Terminal className="w-3.5 h-3.5 text-[#FACC15] shrink-0" />
-          <span>
-            {th
-              ? 'รายชื่อที่มีป้ายกำกับ [DEV] คือบัญชีผู้พัฒนาเกม (Developer Benchmark)'
-              : zh
-              ? '带有 [DEV] 徽章的条目为游戏开发者基准账号 (Developer Benchmark)。'
-              : 'Entries tagged [DEV] belong to the game developer (Developer Benchmark).'}
+        <div className="shrink-0 bg-[#030814] border-t border-slate-800/90 px-4 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
+          <div className="flex items-center gap-2">
+            <Terminal className="w-3.5 h-3.5 text-[#FACC15] shrink-0" />
+            <span>
+              {th
+                ? 'รายชื่อที่มีป้ายกำกับ [DEV] คือบัญชีผู้พัฒนาเกม (Developer Benchmark)'
+                : zh
+                ? '带有 [DEV] 徽章的条目为游戏开发者基准账号 (Developer Benchmark)。'
+                : 'Entries tagged [DEV] belong to the game developer (Developer Benchmark).'}
+            </span>
+          </div>
+          <span className="inline-flex items-center gap-1 text-[#38BDF8] font-pixel text-[10px]">
+            <Eye className="w-3 h-3 shrink-0" />
+            <span>{inspectHint}</span>
           </span>
         </div>
       </div>
+
+      {inspectedTarget && (
+        <PublicResearcherModal
+          language={language}
+          entry={inspectedTarget.entry}
+          isDev={inspectedTarget.isDev}
+          ownProfile={
+            currentUid && inspectedTarget.entry.uid === currentUid
+              ? researcherProfile
+              : null
+          }
+          onClose={() => setInspectedTarget(null)}
+        />
+      )}
     </div>
   );
 };

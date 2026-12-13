@@ -460,7 +460,7 @@
     },
     "/users/{userId}": {
       "schema": { "$ref": "#/entities/UserProfile" },
-      "description": "Private cloud save profile for an authenticated Google player; owner read/write, admin read/list."
+      "description": "Quantum Researcher profile (zero PII); public single-document get by valid UID for leaderboard inspection, admin-only list, strict verified owner write."
     },
     "/leaderboards/{entryId}": {
       "schema": { "$ref": "#/entities/LeaderboardEntry" },

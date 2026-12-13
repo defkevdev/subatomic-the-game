@@ -23,6 +23,15 @@ export function requiredXP(level: number): number {
   return Math.floor(100 * Math.pow(safe, 1.35));
 }
 
+export function getMinTotalXpForLevel(level: number): number {
+  const target = Math.max(1, Math.min(MAX_RESEARCHER_LEVEL, Math.floor(level)));
+  let total = 0;
+  for (let l = 1; l < target; l++) {
+    total += requiredXP(l);
+  }
+  return total;
+}
+
 export interface LevelProgressState {
   level: number;
   totalXp: number;

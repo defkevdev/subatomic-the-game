@@ -28,6 +28,51 @@ export interface PatchNoteEntry {
  */
 export const patchNotes: PatchNoteEntry[] = [
   {
+    version: 'v1.2.0',
+    date: {
+      th: '13 ธ.ค. 2026',
+      en: '13 Dec 2026',
+      zh: '2026-12-13',
+    },
+    title: {
+      th: 'ระบบส่องโปรไฟล์นักวิจัยสาธารณะ (Public Profile Inspection)',
+      en: 'Public Researcher Profile Inspection',
+      zh: '公开研究员档案查看系统 (Profile Inspection)',
+    },
+    changes: [
+      {
+        type: 'NEW',
+        th: 'เพิ่มระบบส่องโปรไฟล์สาธารณะ (Public Researcher ID Card) ให้คลิกดูข้อมูลนักวิจัยทุกคนบนตาราง Leaderboard ทั้ง Top 3 Podium และอันดับ #4–#50 แบบ Read-Only โดยแสดง Avatar, กรอบรูป, Level/XP, ยศ Event Horizon, ป้าย [DEV] และรหัสประจำตัว #Q-XXXXXX',
+        en: 'Added Public Researcher ID Card inspection directly from the Global Leaderboard (Top 3 Podium and Ranks #4–#50) in read-only mode, displaying Avatar, Frame, Level/XP, Event Horizon Rank, [DEV] badge, and Researcher ID #Q-XXXXXX',
+        zh: '新增全球排行榜公开研究员档案卡（Public Researcher ID Card），支持在领奖台前三名与第 #4–#50 名列表中点击任一玩家以只读模式查看头像、边框、等级经验、事件视界段位、[DEV] 徽章与研究员编号',
+      },
+      {
+        type: 'NEW',
+        th: 'เพิ่มหน้าต่างวิเคราะห์โปรไฟล์สาธารณะครบ 3 แท็บ: สถิติ & ความถนัดทั้ง 16 หมวดหมู่, ประวัติและอันดับ EVENT HORIZON RANKED รวมถึงคลังถ้วยรางวัล 14 ใบ เหรียญตรา 20 Achievements (ซ่อนภารกิจลับที่ยังไม่ปลดล็อกเป็น ???) และคลังคำตอบระดับ Quark & Planck',
+        en: 'Added 3-tab public profile breakdown covering Stats & 16-Category Mastery, Event Horizon Ranked stats & match history, and the Vault (14 Trophies, 20 Achievements with masked ??? secret tasks, and Quark & Planck Rarest Discoveries)',
+        zh: '公开档案内置三大标签页：16 个领域专精与基础统计、事件视界排位战绩与历史记录，以及荣誉档案库（14 座奖杯、20 项成就与 ??? 隐藏秘密任务、夸克与普朗克稀有词条馆藏）',
+      },
+      {
+        type: 'IMPROVED',
+        th: 'อัปเกรดตู้โชว์เกียรติยศ 3 ช่อง (Honor Showcase) ให้รองรับโหมด Read-Only พร้อมแถบคำอธิบายเมื่อชี้หรือแตะดูรายละเอียดในหน้าต่างโปรไฟล์สาธารณะ และแสดงปุ่ม INSPECT บนแถวอันดับ Leaderboard อย่างชัดเจน',
+        en: 'Enhanced the 3-slot Honor Showcase with interactive read-only hover/click tooltips during profile inspection and added clear INSPECT indicators across Leaderboard podium cards and ranking rows',
+        zh: '升级 3 槽位荣誉展柜以支持只读模式下的悬停/点击详情浮窗，并在排行榜领奖台与排名行新增清晰的「查看档案 / INSPECT」交互引导',
+      },
+      {
+        type: 'IMPROVED',
+        th: 'ดึงข้อมูลโปรไฟล์สาธารณะจาก Firestore โดยตรงโดยไม่เรียกใช้ Gemini API พร้อมระบบแสดงข้อมูลจาก Leaderboard Snapshot อัตโนมัติสำหรับโปรไฟล์เก่าหรือกรณียังไม่มีเอกสารผู้เล่น และการเปิดดูโปรไฟล์ตัวเองได้ทันทีโดยไม่เสียโควตาอ่านซ้ำ',
+        en: 'Implemented direct Firestore profile reads with zero Gemini API usage, instant zero-read viewing when inspecting your own profile, and automatic Leaderboard Snapshot fallback for legacy or missing user profiles',
+        zh: '公开档案直接从 Firestore 读取且零消耗 Gemini API，查看个人自身档案时零额外读取即时展示，并为历史旧账号或缺失文档提供排行榜快照自动降级展示',
+      },
+      {
+        type: 'FIX',
+        th: 'ปรับปรุงการกดปุ่ม Esc และการซ้อนชั้นหน้าต่าง (Modal Layering) ให้ปิดหน้าต่างส่องโปรไฟล์กลับสู่ตาราง Leaderboard ได้อย่างถูกต้องโดยไม่ปิดตารางอันดับตามไปด้วย พร้อมผสานข้อมูลสถิติ Event Horizon จาก Leaderboard Snapshot อย่างแม่นยำ',
+        en: 'Fixed Escape-key propagation and modal layering so closing an inspected profile returns cleanly to the Leaderboard without dismissing it, and cleanly merged Event Horizon fields when falling back to leaderboard snapshots',
+        zh: '修复弹窗层级与 Esc 键事件冒泡，确保关闭查看他人档案时仅返回排行榜而不误关主榜弹窗，并修正降级快照模式下事件视界战绩字段的同步合并逻辑',
+      },
+    ],
+  },
+  {
     version: 'v1.1.0',
     date: {
       th: '13 ธ.ค. 2026',

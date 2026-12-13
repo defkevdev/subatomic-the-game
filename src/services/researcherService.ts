@@ -24,9 +24,11 @@ import {
   createDefaultResearcherProfile,
   getHighestUnlockedTitle,
   getLevelStateFromTotalXp,
+  getMinTotalXpForLevel,
   MAX_RESEARCHER_LEVEL,
   pickHigherTier,
 } from '../utils/researcherProfile';
+import type { LeaderboardEntry } from '../lib/leaderboard';
 import {
   appendSeenIdsOrdered,
   loadLocalProgression,
@@ -510,6 +512,73 @@ export async function updateCloudEventHorizonCooldown(
     });
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+export interface PublicResearcherResult {
+  profile: ResearcherProfile;
+  isFallbackOnly: boolean;
+}
+
+function buildFallbackProfileFromEntry(entry: LeaderboardEntry): ResearcherProfile {
+  const base = createDefaultResearcherProfile(entry.uid, entry.displayName);
+  const safeLevel = Math.max(1, Math.min(MAX_RESEARCHER_LEVEL, Math.floor(entry.level || 1)));
+  return {
+    ...base,
+    xp: getMinTotalXpForLevel(safeLevel),
+    level: safeLevel,
+    selectedAvatar: entry.avatarId,
+    selectedFrame: entry.frameId,
+    equippedTitle: entry.equippedTitle,
+    ehRankStep: entry.ehRankStep ?? 0,
+    ehRp: entry.ehRp ?? 0,
+    ehRuns: entry.ehRuns ?? 0,
+    ehPeakRankStep: entry.ehRankStep ?? 0,
+  };
+}
+
+/**
+ * Directly reads a player's public profile from Firestore `users/{uid}` (no Gemini API).
+ * Gracefully fills defaults for legacy profiles or missing fields so the UI never errors.
+ */
+export async function fetchPublicResearcherProfile(
+  entry: LeaderboardEntry
+): Promise<PublicResearcherResult> {
+  const cleanUid = entry.uid?.trim() ?? '';
+  if (!/^[a-zA-Z0-9_-]{1,128}$/.test(cleanUid)) {
+    return { profile: buildFallbackProfileFromEntry(entry), isFallbackOnly: true };
+  }
+
+  try {
+    const snap = await getDoc(doc(db, USERS_COLLECTION, cleanUid));
+    if (!snap.exists()) {
+      return { profile: buildFallbackProfileFromEntry(entry), isFallbackOnly: true };
+    }
+
+    const rawData = snap.data() as Record<string, unknown>;
+    const hydrated = hydrateProfileFromDoc(cleanUid, entry.displayName, rawData);
+
+    // Fill any missing Event Horizon or legacy fields from LeaderboardEntry without mutating core stats
+    const mergedEhStep =
+      rawData.ehRankStep !== undefined ? (hydrated.ehRankStep ?? 0) : (entry.ehRankStep ?? 0);
+    const mergedEhRp =
+      rawData.ehRp !== undefined ? (hydrated.ehRp ?? 0) : (entry.ehRp ?? 0);
+    const mergedEhRuns =
+      rawData.ehRuns !== undefined ? (hydrated.ehRuns ?? 0) : (entry.ehRuns ?? 0);
+
+    return {
+      profile: {
+        ...hydrated,
+        ehRankStep: mergedEhStep,
+        ehRp: mergedEhRp,
+        ehRuns: mergedEhRuns,
+        ehPeakRankStep: Math.max(hydrated.ehPeakRankStep ?? 0, mergedEhStep),
+      },
+      isFallbackOnly: false,
+    };
+  } catch (err) {
+    console.warn('[SUBATOMIC Inspect Profile] Fallback to leaderboard snapshot:', err);
+    return { profile: buildFallbackProfileFromEntry(entry), isFallbackOnly: true };
   }
 }
 

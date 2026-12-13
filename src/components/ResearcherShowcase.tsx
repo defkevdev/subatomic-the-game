@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Award, Plus, Sparkles, Trophy } from 'lucide-react';
+import { Plus, Sparkles } from 'lucide-react';
 import { Language, ResearcherProfile } from '../types/game';
 import {
   getLocalizedShowcaseLabels,
@@ -12,13 +12,15 @@ import { QuantumTrophy } from './QuantumTrophy';
 interface ResearcherShowcaseProps {
   language: Language;
   profile: ResearcherProfile;
-  onOpenPicker: (slotIndex?: number) => void;
+  onOpenPicker?: (slotIndex?: number) => void;
+  readOnly?: boolean;
 }
 
 export const ResearcherShowcase: React.FC<ResearcherShowcaseProps> = ({
   language,
   profile,
   onOpenPicker,
+  readOnly = false,
 }) => {
   const th = language === 'th';
   const zh = language === 'zh';
@@ -28,6 +30,9 @@ export const ResearcherShowcase: React.FC<ResearcherShowcaseProps> = ({
     index: number;
     meta: ShowcaseItemMeta;
   } | null>(null);
+  const [clickedSlotIndex, setClickedSlotIndex] = useState<number | null>(null);
+
+  const validPinnedCount = pinned.filter((id) => Boolean(getShowcaseItemMeta(id))).length;
 
   return (
     <div className="relative bg-[#060D1A]/95 border border-slate-700/80 p-2.5 sm:p-3 shrink-0">
@@ -43,17 +48,23 @@ export const ResearcherShowcase: React.FC<ResearcherShowcaseProps> = ({
               : 'HONOR SHOWCASE'}
           </span>
           <span className="text-[10px] text-slate-400 font-mono-num">
-            ({pinned.length}/3)
+            ({validPinnedCount}/3)
           </span>
         </div>
 
-        <button
-          type="button"
-          onClick={() => onOpenPicker(0)}
-          className="text-[10px] font-semibold text-cyan-300 hover:text-white transition-colors cursor-pointer underline underline-offset-2 shrink-0"
-        >
-          {th ? 'จัดการตู้โชว์' : zh ? '管理展柜' : 'Manage'}
-        </button>
+        {!readOnly && onOpenPicker ? (
+          <button
+            type="button"
+            onClick={() => onOpenPicker(0)}
+            className="text-[10px] font-semibold text-cyan-300 hover:text-white transition-colors cursor-pointer underline underline-offset-2 shrink-0"
+          >
+            {th ? 'จัดการตู้โชว์' : zh ? '管理展柜' : 'Manage'}
+          </button>
+        ) : validPinnedCount > 0 ? (
+          <span className="text-[10px] text-slate-400 shrink-0">
+            {th ? 'คลิก/ชี้เพื่อดูรายละเอียด' : zh ? '点击或悬停查看详情' : 'Hover / click to inspect'}
+          </span>
+        ) : null}
       </div>
 
       {/* 3 Horizontal Slots */}
@@ -64,10 +75,37 @@ export const ResearcherShowcase: React.FC<ResearcherShowcaseProps> = ({
           const labels = meta ? getLocalizedShowcaseLabels(meta, language) : null;
 
           if (meta && labels) {
+            const isTooltipVisible =
+              hoveredSlot?.index === slotIdx || (readOnly && clickedSlotIndex === slotIdx);
+            const tooltipPositionClass =
+              slotIdx === 0
+                ? 'left-0'
+                : slotIdx === 2
+                ? 'right-0'
+                : 'left-1/2 -translate-x-1/2';
+
             return (
               <div
                 key={slotIdx}
-                onClick={() => onOpenPicker(slotIdx)}
+                role="button"
+                tabIndex={0}
+                onClick={() => {
+                  if (readOnly) {
+                    setClickedSlotIndex((prev) => (prev === slotIdx ? null : slotIdx));
+                  } else {
+                    onOpenPicker?.(slotIdx);
+                  }
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    if (readOnly) {
+                      setClickedSlotIndex((prev) => (prev === slotIdx ? null : slotIdx));
+                    } else {
+                      onOpenPicker?.(slotIdx);
+                    }
+                  }
+                }}
                 onMouseEnter={() => setHoveredSlot({ index: slotIdx, meta })}
                 onMouseLeave={() => setHoveredSlot(null)}
                 className="group relative flex items-center gap-2 p-1.5 sm:p-2 bg-[#050B17] border-2 transition-all cursor-pointer hover:bg-[#081226]"
@@ -101,11 +139,11 @@ export const ResearcherShowcase: React.FC<ResearcherShowcaseProps> = ({
                   </div>
                 </div>
 
-                {/* Micro tooltip on hover */}
-                {hoveredSlot?.index === slotIdx && (
+                {/* Micro tooltip on hover or click */}
+                {isTooltipVisible && (
                   <div
                     role="tooltip"
-                    className="absolute bottom-full mb-1.5 left-1/2 -translate-x-1/2 w-48 sm:w-56 p-2 bg-[#040814] border-2 z-50 pointer-events-none shadow-[0_4px_16px_rgba(0,0,0,0.85)] font-sans"
+                    className={`absolute bottom-full mb-1.5 ${tooltipPositionClass} w-52 sm:w-60 p-2.5 bg-[#040814] border-2 z-50 pointer-events-none shadow-[0_4px_18px_rgba(0,0,0,0.92)] font-sans text-left`}
                     style={{ borderColor: meta.accentColor }}
                   >
                     <div
@@ -120,9 +158,11 @@ export const ResearcherShowcase: React.FC<ResearcherShowcaseProps> = ({
                     <div className="text-[10px] text-slate-300 leading-snug mt-1">
                       {labels.desc}
                     </div>
-                    <div className="text-[9px] text-[#38BDF8] mt-1 pt-1 border-t border-slate-800">
-                      {th ? 'คลิกเพื่อสลับเปลี่ยน' : zh ? '点击以更换' : 'Click to swap'}
-                    </div>
+                    {!readOnly && (
+                      <div className="text-[9px] text-[#38BDF8] mt-1 pt-1 border-t border-slate-800">
+                        {th ? 'คลิกเพื่อสลับเปลี่ยน' : zh ? '点击以更换' : 'Click to swap'}
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
@@ -130,11 +170,24 @@ export const ResearcherShowcase: React.FC<ResearcherShowcaseProps> = ({
           }
 
           // Empty Slot
+          if (readOnly) {
+            return (
+              <div
+                key={slotIdx}
+                className="flex items-center justify-center p-2 bg-[#050814]/55 border border-dashed border-slate-800 text-slate-600 min-h-[46px]"
+              >
+                <span className="font-pixel text-[10px] tracking-wider uppercase">
+                  {th ? 'ว่าง' : zh ? '空置' : 'EMPTY'}
+                </span>
+              </div>
+            );
+          }
+
           return (
             <button
               key={slotIdx}
               type="button"
-              onClick={() => onOpenPicker(slotIdx)}
+              onClick={() => onOpenPicker?.(slotIdx)}
               className="flex items-center justify-center gap-1.5 p-2 bg-[#050814]/60 hover:bg-[#0A182E] border-2 border-dashed border-slate-700 hover:border-[#38BDF8] text-slate-400 hover:text-cyan-300 transition-all cursor-pointer min-h-[46px]"
             >
               <Plus className="w-3.5 h-3.5 shrink-0" />

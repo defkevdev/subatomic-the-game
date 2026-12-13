@@ -8,7 +8,7 @@
    - Any supporter may submit (`create`) a donation confirmation, ONLY with `status == 'pending'`, `amountThb > 0 && <= 1000000`, `createdAt == request.time`, `updatedAt == request.time`, bounded strings, and no shadow keys.
    - Only verified admin (`paekevinlee@gmail.com` with `email_verified == true`) may `get`, `list`, `update` (`status`, `updatedAt`), or `delete`.
 3. `users/{userId}`:
-   - Strictly private to the verified authenticated owner (`request.auth.uid == userId && request.auth.token.email_verified == true`) or verified admin (`get`/`delete` only; `list` is strictly denied).
+   - Single-document `get` is allowed for valid `userId` (`isValidId(userId)`) to power public Researcher Profile inspection from the Leaderboard, while `list` remains strictly admin-only (`isAdmin()`) and all writes (`create`/`update`/`delete`) remain strictly restricted to the verified authenticated owner (`request.auth.uid == userId && request.auth.token.email_verified == true`) or verified admin.
    - No PII fields (`email`, `phone`, `address`) are stored in `/users/{userId}`.
    - Document must strictly pass `isValidUserProfile()` on both `create` and `update`, enforce `uid == userId == request.auth.uid` immutably, `createdAt == request.time` immutably, `updatedAt == request.time`, level bounds `1..333`, allowlisted avatar/frame/title/tier enums (18 avatars, 16 frames), bounded list sizes (`unlockedRanks <= 14`, `unlockedAchievements <= 20`, `seenPromptIds <= 500`, `rarestAnswers <= 150`, `recentRuns <= 12`, `categoryStats <= 20`), optional validated `progressionStats` map, optional Event Horizon ranked bounds (`ehRankStep <= 10000`, `ehRp <= 1000000`, `ehLastPlayedAtMs <= 9999999999999`, `ehRuns <= 1000000`), and action-scoped `affectedKeys().hasOnly(...)` updates (including Action 4 for `ehLastPlayedAtMs` 12h cooldown lock and Action 5 for mid-run progression unlock sync).
 4. `leaderboards/{entryId}`:
@@ -24,7 +24,7 @@
 4. Admin email spoof with `email_verified == false` -> Denied (`email_verified == true` check fails).
 5. Create `feedback_reports` with pre-resolved `status: "resolved"` -> Denied (`incoming().status == 'open'`).
 6. Create `donations` with pre-verified `status: "verified"` -> Denied (`incoming().status == 'pending'`).
-7. Authenticated Player B attempting `get`/`create`/`update` on `/users/{playerA_uid}` -> Denied (`!isOwner(userId)`).
+7. Authenticated Player B attempting `create`/`update`/`delete` on `/users/{playerA_uid}` -> Denied (`!isOwner(userId)`).
 8. Any non-admin or authenticated user attempting `list` on `/users` -> Denied (`allow list: if false`).
 9. Player creating `/users/{uid}` with `level: 999` (above max 333) or `selectedAvatar: "hacked"` -> Denied (`isValidUserProfile` fails).
 10. Player updating `/users/{uid}` with a ghost field `isAdmin: true` or `email: "spoof@x.com"` -> Denied (`hasOnly(...)` & `affectedKeys()` fail).

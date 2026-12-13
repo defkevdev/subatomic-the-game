@@ -376,10 +376,10 @@ service cloud.firestore {
         && incoming().updatedAt == request.time;
     }
 
-    // 6. Authenticated Researcher Cloud Profiles
+    // 6. Authenticated Researcher Cloud Profiles (Public Single-Doc Get, Admin List, Strict Owner Write)
     match /users/{userId} {
       allow read, write: if isAdmin();
-      allow get: if isValidId(userId) && isOwner(userId);
+      allow get: if isValidId(userId);
       allow create: if isOwner(userId)
         && isValidId(userId)
         && isValidUserProfile(incoming())
