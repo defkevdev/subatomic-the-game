@@ -28,6 +28,51 @@ export interface PatchNoteEntry {
  */
 export const patchNotes: PatchNoteEntry[] = [
   {
+    version: 'v1.6.0',
+    date: {
+      th: '14 ธ.ค. 2026',
+      en: '14 Dec 2026',
+      zh: '2026-12-14',
+    },
+    title: {
+      th: 'รีดีไซน์ Vertical Scale Bar, ป้าย YOU ARE HERE & บรรยากาศควอนตัมตามระดับคำตอบ',
+      en: 'Vertical Scale Bar Redesign, YOU ARE HERE Callout & Tier-Reactive Ambience',
+      zh: '右侧垂直尺度条重设计、YOU ARE HERE 定位标牌与分级量子氛围特效',
+    },
+    changes: [
+      {
+        type: 'NEW',
+        th: 'เพิ่มกล่องป้ายชี้ตำแหน่ง "YOU ARE HERE" ทางซ้ายของแถบสเกลพร้อมเส้นเชื่อมและลูกศรพิกเซลคมชัด แสดงหัวข้อ 3 ภาษา (TH / EN / ZH) ค่าสเกลเมตริกปัจจุบัน (เช่น 1 KM, 150 µM) และเลขยกกำลังทางวิทยาศาสตร์ (10^x M) แบบเรียลไทม์บนพื้นหลังกริดอวกาศ',
+        en: 'Added a left-side "YOU ARE HERE" callout box paired with a glowing pixel connector line and crisp-edge arrow pointing directly to the active rail node, displaying a trilingual heading, live metric readout, and scientific power (10^x M) over a dark space-grid frame',
+        zh: '在尺度条左侧新增「YOU ARE HERE」定位标牌及发光像素连接箭头，实时同步当前公制尺度读数与科学计数法量级（10^x M），并支持泰/英/中三语标题与太空网格边框展示',
+      },
+      {
+        type: 'NEW',
+        th: 'เพิ่มแอนิเมชันการเลื่อนและเน้นตำแหน่งสเกล: ตัวชี้สเกลและหลอดพลังงานเลื่อนไหลอย่างนุ่มนวล (760ms cubic-bezier) พร้อมแสงสแกนไลน์กวาดผ่านกล่องป้าย ชีพจรจุดโฟกัส และเอฟเฟกต์แฟลชพร้อมวงคลื่นสี่เหลี่ยม (Ripple & Flash Burst) ทุกครั้งที่ตอบถูกแล้วย่อขนาดลึกลงกว่าเดิม',
+        en: 'Added scale-shift glide and highlight animations: smooth 760ms GPU-composited node and conduit travel, continuous scanline sweep and bracket pulses on the callout box, plus a one-shot square ripple and flash burst whenever a correct answer shrinks deeper',
+        zh: '新增尺度位移与高亮动画系统：标尺节点与能量导管采用 760ms 丝滑缓动位移，定位框内置扫描光束与边角脉冲呼吸，并在答对向更深尺度坍缩时触发单次方形波纹扩散与闪光冲击特效',
+      },
+      {
+        type: 'IMPROVED',
+        th: 'รีดีไซน์ Vertical Scale Bar ด้านขวาใหม่ทั้งหมดเป็นรางสเกลคอนทราสต์สูง (High-Contrast Quantum Rail) พร้อมขีดแบ่งย่อยทุกขั้น (10^x) ขีดแบ่งหลักพร้อมป้ายหน่วยสีตัดแสงอ่านง่าย (1 KM → 1 M → 1 CM → 1 MM → 1 µM → 1 NM และขยายต่อ 1 PM / 1 FM อัตโนมัติในโหมดลึก) และแสดงผลต่อเนื่องตั้งแต่หน้าหลัก (1 KM) จนถึงระหว่างเล่น',
+        en: 'Redesigned the right-side Vertical Scale Bar into a high-contrast Quantum Scale Rail with minor order-of-magnitude notches, color-coded milestone labels (1 KM to 1 NM with automatic 1 PM / 1 FM expansion at deeper Endless depths), anti-crowding tick filtering, and persistent visibility from Title Screen through active play',
+        zh: '全面重构右侧垂直尺度条（Vertical Scale Bar）为高对比度量子轨道标尺，配备逐阶细刻度线、高辨识度阴影单位标签（1 KM 至 1 NM，并在深层无尽模式自动延伸 1 PM / 1 FM 且智能防重叠），现从主界面（1 KM）起即持续呈现至对局全程',
+      },
+      {
+        type: 'IMPROVED',
+        th: 'อัปเกรดสีสันของแถบสเกล แผนภาพพื้นหลัง Quantum Void ตารางพิกัด วงแหวนพอร์ทัล อนุภาคควอนตัม และเอฟเฟกต์ Scale Dive (ชุดนักประดาน้ำและเปลวไฟจรวด) ให้เปลี่ยนสีตามระดับความหายากของคำตอบล่าสุด (Gray → Green → Blue → Purple → Gold → Rainbow) รวมถึงสีแดง Red Glitch เมื่อถูกดีดกลับใน Quantum Foam',
+        en: 'Connected the Vertical Scale Bar, QuantumCanvas background void, coordinate grid, portal rings, warp particles, and Scale Dive thruster visuals to dynamically adapt to the latest answer rarity tier (Gray to Rainbow) or red glitch recoil in Quantum Foam',
+        zh: '将右侧尺度条、背景量子虚空网格、传送门圆环、跃迁粒子及潜跃喷射器视觉色调统一接入答案稀有度主题系统，随最新作答等级实时变换（灰→绿→蓝→紫→金→彩虹），并在量子泡沫回弹时切换为红色故障警示',
+      },
+      {
+        type: 'FIX',
+        th: 'ซ่อนแถบสเกลและกล่องป้าย YOU ARE HERE อย่างเหมาะสมบนหน้าจอมือถือและหน้าจอสรุปผล (GAME_OVER / EVENT_HORIZON_LOADING) เพื่อไม่ให้บังปุ่มสำคัญ ซ่อนยานสำรวจบนพื้นหลังระหว่างฉาก Scale Dive เพื่อไม่ให้ซ้อนทับกัน และรองรับการปิดแอนิเมชันอัตโนมัติตามการตั้งค่า prefers-reduced-motion',
+        en: 'Refined responsive breakpoints and screen visibility so the scale bar and YOU ARE HERE callout never crowd compact mobile screens or Game Over / Event Horizon loading modals, suppressed duplicate background probe rendering during active Scale Dive transitions, and honored prefers-reduced-motion',
+        zh: '优化移动端断点隐藏与界面层级控制，避免尺度条及定位标牌遮挡小屏设备、结算弹窗或事件视界加载界面；修复潜跃过场期间背景量子探测器重影叠加问题，并完整兼容系统 prefers-reduced-motion 减弱动画偏好',
+      },
+    ],
+  },
+  {
     version: 'v1.5.0',
     date: {
       th: '14 ธ.ค. 2026',

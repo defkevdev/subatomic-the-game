@@ -403,6 +403,84 @@
   animation: eh-rp-float 1550ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
+/* === Vertical Scale Bar & YOU ARE HERE Callout Animations === */
+@keyframes scale-scanline-sweep {
+  0% {
+    transform: translate3d(0, -100%, 0);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.45;
+  }
+  85% {
+    opacity: 0.45;
+  }
+  100% {
+    transform: translate3d(0, 360%, 0);
+    opacity: 0;
+  }
+}
+
+.animate-scale-scanline {
+  animation: scale-scanline-sweep 3.2s linear infinite;
+}
+
+@keyframes scale-node-pulse {
+  0%, 100% {
+    opacity: 0.65;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.07);
+  }
+}
+
+.animate-scale-node-pulse {
+  animation: scale-node-pulse 2.2s ease-in-out infinite;
+}
+
+@keyframes scale-callout-pulse {
+  0%, 100% {
+    opacity: 0.72;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.animate-scale-callout-pulse {
+  animation: scale-callout-pulse 2.4s ease-in-out infinite;
+}
+
+@keyframes scale-shrink-ripple {
+  0% {
+    transform: scale(0.95);
+    opacity: 0.92;
+  }
+  100% {
+    transform: scale(1.85);
+    opacity: 0;
+  }
+}
+
+.animate-scale-shrink-ripple {
+  animation: scale-shrink-ripple 620ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes scale-shrink-flash {
+  0% {
+    opacity: 0.8;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.animate-scale-shrink-flash {
+  animation: scale-shrink-flash 480ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-input-shake,
   .animate-pixel-float,
@@ -425,7 +503,12 @@
   .eh-luxury-card::after,
   .eh-urgent-vignette,
   .eh-border-tremor,
-  .animate-eh-rp-float {
+  .animate-eh-rp-float,
+  .animate-scale-scanline,
+  .animate-scale-node-pulse,
+  .animate-scale-callout-pulse,
+  .animate-scale-shrink-ripple,
+  .animate-scale-shrink-flash {
     animation: none !important;
   }
 }

@@ -41,17 +41,6 @@ const GLITCH_BARS = [
   { top: '81%', left: '30%', width: '52%', height: 8, color: '#DC2626' },
 ];
 
-const DIVE_RULER_TICKS: Array<{ exp: number; label: string }> = [
-  { exp: 0, label: '1 km' },
-  { exp: 2, label: '10 m' },
-  { exp: 4, label: '10 cm' },
-  { exp: 6, label: '1 mm' },
-  { exp: 8, label: '10 µm' },
-  { exp: 9, label: '1 µm' },
-  { exp: 11, label: '10 nm' },
-  { exp: 13, label: '0.1 nm' },
-];
-
 function getVisorAccent(avatarId?: PixelAvatarId): string {
   switch (avatarId) {
     case 'scientist_04':
@@ -310,10 +299,6 @@ export const ScaleDiveOverlay: React.FC<ScaleDiveOverlayProps> = ({
     return () => cancelAnimationFrame(rafId);
   }, [startExponent, endExponent, durationMs, onComplete]);
 
-  const gaugeMax = Math.max(14, Math.ceil((Math.max(startExponent, endExponent) + 1) / 2) * 2);
-  const currentPct = Math.min(100, Math.max(0, (displayExp / gaugeMax) * 100));
-  const startPct = Math.min(100, Math.max(0, (startExponent / gaugeMax) * 100));
-
   const liveFormatted = formatQuantumScale(displayExp);
   const startBand = getScaleLandmarkBand(startExponent);
   const endBand = getScaleLandmarkBand(endExponent);
@@ -479,78 +464,6 @@ export const ScaleDiveOverlay: React.FC<ScaleDiveOverlayProps> = ({
               {th ? endBand.labelTh : zh ? endBand.labelZh : endBand.labelEn}
             </div>
           )}
-        </div>
-      </div>
-
-      {/* Right-Edge Animated Vertical Pixel Scale Gauge */}
-      <div className="fixed right-3 sm:right-6 top-1/2 -translate-y-1/2 z-20 flex items-center gap-2 sm:gap-3">
-        <div className="hidden sm:flex flex-col justify-between h-64 sm:h-72 text-[9px] font-pixel text-right">
-          {DIVE_RULER_TICKS.map((tick) => {
-            const passed = displayExp >= tick.exp;
-            return (
-              <span
-                key={tick.exp}
-                style={
-                  passed
-                    ? { color: isRecoil ? '#FDA4AF' : theme.light }
-                    : undefined
-                }
-                className={passed ? '' : 'text-slate-500'}
-              >
-                {tick.label}
-              </span>
-            );
-          })}
-        </div>
-
-        <div
-          className={`relative w-5 sm:w-6 h-64 sm:h-72 bg-[#050B18]/95 border-2 overflow-hidden ${
-            theme.isRainbow && !isRecoil ? 'pixel-rainbow-glow' : ''
-          }`}
-          style={
-            theme.isRainbow && !isRecoil
-              ? undefined
-              : { borderColor: isRecoil ? '#EF4444' : theme.primary }
-          }
-        >
-          {/* Stepped pixel tick notches */}
-          {DIVE_RULER_TICKS.filter((t) => t.exp <= gaugeMax).map((tick) => (
-            <div
-              key={tick.exp}
-              className="absolute left-0 right-0 h-0.5 bg-slate-700/80"
-              style={{ top: `${(tick.exp / gaugeMax) * 100}%` }}
-            />
-          ))}
-
-          {/* Base Depth Fill */}
-          <div
-            className="absolute top-0 left-0 right-0"
-            style={{
-              height: `${Math.min(startPct, currentPct)}%`,
-              backgroundColor: isRecoil
-                ? 'rgba(244, 63, 94, 0.35)'
-                : `rgba(${theme.rgb[0]}, ${theme.rgb[1]}, ${theme.rgb[2]}, 0.32)`,
-            }}
-          />
-
-          {/* Active Delta Segment (Score-colored plunge OR crimson recoil) */}
-          <div
-            className="absolute left-0 right-0"
-            style={{
-              top: `${Math.min(startPct, currentPct)}%`,
-              height: `${Math.abs(currentPct - startPct)}%`,
-              background:
-                theme.isRainbow && !isRecoil
-                  ? 'linear-gradient(to bottom, #EF4444, #F97316, #FACC15, #22C55E, #38BDF8, #A855F7, #EC4899)'
-                  : accentHex,
-            }}
-          />
-
-          {/* Active Crisp Pixel Needle Cursor */}
-          <div
-            className="absolute left-0 right-0 -translate-y-1/2 h-2.5 bg-white border-y-2 border-[#050814]"
-            style={{ top: `${Math.max(2, Math.min(98, currentPct))}%` }}
-          />
         </div>
       </div>
     </div>

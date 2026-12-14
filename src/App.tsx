@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { onAuthStateChanged, User } from 'firebase/auth';
 import { QuantumCanvas } from './components/QuantumCanvas';
 import { ScaleLandmarks } from './components/ScaleLandmarks';
+import { VerticalScaleBar } from './components/VerticalScaleBar';
 import { FoamGlitchPulseOverlay, ScaleDiveOverlay } from './components/ScaleDiveOverlay';
 import { TitleScreen } from './components/TitleScreen';
 import { PlayView } from './components/PlayView';
@@ -1637,7 +1638,15 @@ export default function App() {
         accentColor={latestAccent}
         ambienceTheme={latestTheme.key}
         diveDirection={diveDirection}
-        hideRuler={gameState === 'DIVING'}
+      />
+
+      <VerticalScaleBar
+        scaleExponent={gameState === 'TITLE_MENU' ? 0 : scaleExponent}
+        language={language}
+        ambienceTheme={latestTheme.key}
+        diveDirection={diveDirection}
+        isTitleMenu={gameState === 'TITLE_MENU'}
+        visible={gameState !== 'GAME_OVER' && gameState !== 'EVENT_HORIZON_LOADING'}
       />
 
       <ScaleLandmarks
