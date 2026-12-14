@@ -122,6 +122,7 @@ export const QuantumCanvas: React.FC<QuantumCanvasProps> = React.memo(
     const targetExpRef = useRef<number>(targetExponent);
     const isShrinkingRef = useRef<boolean>(isShrinking);
     const isTitleRef = useRef<boolean>(isTitleMenu);
+    const enterTransitionStartRef = useRef<number | null>(null);
     const accentColorRef = useRef<string>(accentColor);
     const ambienceThemeRef = useRef<AnswerColorKey>(ambienceTheme);
     const diveDirectionRef = useRef<DiveDirection>(diveDirection);
@@ -135,6 +136,11 @@ export const QuantumCanvas: React.FC<QuantumCanvasProps> = React.memo(
     }, [isShrinking]);
 
     useEffect(() => {
+      if (isTitleRef.current && !isTitleMenu) {
+        enterTransitionStartRef.current = performance.now();
+      } else if (isTitleMenu) {
+        enterTransitionStartRef.current = null;
+      }
       isTitleRef.current = isTitleMenu;
     }, [isTitleMenu]);
 
@@ -210,6 +216,18 @@ export const QuantumCanvas: React.FC<QuantumCanvasProps> = React.memo(
         }
 
         const inTitle = isTitleRef.current;
+        let enterEase = 1;
+        let isCrossTransition = false;
+        if (!inTitle && enterTransitionStartRef.current !== null && !prefersReducedMotion) {
+          const rawT = Math.min(1, (now - enterTransitionStartRef.current) / 460);
+          if (rawT < 1) {
+            isCrossTransition = true;
+            enterEase = 1 - Math.pow(1 - rawT, 3);
+          } else {
+            enterTransitionStartRef.current = null;
+          }
+        }
+
         const theme = getAnswerThemeByKey(inTitle ? 'default' : ambienceThemeRef.current);
         const isRainbow = !inTitle && theme.isRainbow;
         const isCustomAmbience = !inTitle && theme.key !== 'default';
@@ -247,8 +265,15 @@ export const QuantumCanvas: React.FC<QuantumCanvasProps> = React.memo(
           ctx.fillRect(0, 0, width, height);
         }
 
-        // 2. Subtle Quantum Blueprint / Coordinate Grid tinted by Ambience
+        // 2. Subtle Quantum Blueprint / Coordinate Grid tinted by Ambience (with zoom-in during start transition)
         ctx.save();
+        if (isCrossTransition) {
+          const gridZoom = 0.91 + 0.09 * enterEase;
+          const gridShiftY = (1 - enterEase) * 18;
+          ctx.translate(cx, cy + gridShiftY);
+          ctx.scale(gridZoom, gridZoom);
+          ctx.translate(-cx, -cy);
+        }
         const gridStep = 48;
         ctx.fillStyle = isRainbow
           ? `hsla(${rainbowHue}, 85%, 65%, 0.06)`
@@ -274,11 +299,19 @@ export const QuantumCanvas: React.FC<QuantumCanvasProps> = React.memo(
         }
         ctx.restore();
 
-        if (inTitle) {
+        if (inTitle || isCrossTransition) {
           // === TITLE SCENE: QUANTUM COLLIDER & SUBATOMIC HORIZON ===
           const horizonY = snap(Math.max(256, Math.min(height * 0.44, 410)), PIXEL);
           const emitterY = snap(Math.max(28, horizonY * 0.14), PIXEL);
           const t = prefersReducedMotion ? 0 : now * 0.0025;
+          if (isCrossTransition) {
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, 1 - enterEase);
+            const titleZoom = 1 + 0.06 * enterEase;
+            ctx.translate(cx, horizonY);
+            ctx.scale(titleZoom, titleZoom);
+            ctx.translate(-cx, -horizonY);
+          }
 
           // A. Top-Center Pixel Particle Accelerator Ring & Beam Emitter
           ctx.save();
@@ -395,8 +428,21 @@ export const QuantumCanvas: React.FC<QuantumCanvasProps> = React.memo(
               : `rgba(186, 230, 253, ${p.alpha * 0.55})`;
             ctx.fillRect(px, py, p.blockSize, p.blockSize);
           }
-        } else {
+          if (isCrossTransition) {
+            ctx.restore();
+          }
+        }
+
+        if (!inTitle) {
           // === ACTIVE PLAY & SHRINKING: CONCENTRIC QUANTUM PORTAL TUNNEL ===
+          if (isCrossTransition) {
+            ctx.save();
+            ctx.globalAlpha = enterEase;
+            const tunnelScale = 0.86 + 0.14 * enterEase;
+            ctx.translate(cx, cy);
+            ctx.scale(tunnelScale, tunnelScale);
+            ctx.translate(-cx, -cy);
+          }
           const minRing = Math.max(0, Math.floor(currentExp) - 2);
           const maxRing = Math.ceil(currentExp) + 6;
           ctx.save();
@@ -552,6 +598,9 @@ export const QuantumCanvas: React.FC<QuantumCanvasProps> = React.memo(
               ? `hsl(${(rainbowHue + 180) % 360}, 95%, 65%)`
               : theme.light;
             ctx.fillRect(cx - 2, cy - 2, 4, 4);
+            ctx.restore();
+          }
+          if (isCrossTransition) {
             ctx.restore();
           }
         }

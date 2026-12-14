@@ -28,6 +28,45 @@ export interface PatchNoteEntry {
  */
 export const patchNotes: PatchNoteEntry[] = [
   {
+    version: 'v1.7.0',
+    date: {
+      th: '14 ธ.ค. 2026',
+      en: '14 Dec 2026',
+      zh: '2026-12-14',
+    },
+    title: {
+      th: 'ธีมสีชมพูเรืองแสงโหมด QUANTUM FOAM & แอนิเมชันเริ่มเกม Long-Take Transition',
+      en: 'QUANTUM FOAM Glowing Pink Theme & Long-Take Start Game Transition',
+      zh: '量子泡沫 (QUANTUM FOAM) 霓虹粉主题与开局一镜到底过渡动画',
+    },
+    changes: [
+      {
+        type: 'NEW',
+        th: 'ปรับโฉมหน้าจอการเล่นเฉพาะในโหมด QUANTUM FOAM เป็นโทนสีชมพูเรืองแสง (#F472B6 / #EC4899) ให้เข้ากับปุ่มเลือกโหมด ทั้งกรอบหน้าต่างคำถาม (.pixel-foam-glow), ป้ายหัวข้อ, แถบเวลา, กรอบช่องกรอกคำตอบพร้อมเอฟเฟกต์โฟกัสเรืองแสง, ปุ่มส่งคำตอบ, แผง HUD ด้านบน, หน้าต่างพักเกม (Pause) และบรรยากาศพื้นหลัง Quantum Void เริ่มต้น',
+        en: 'Added a dedicated glowing pink theme (#F472B6 / #EC4899) exclusively for QUANTUM FOAM mode matching its selector button, styling the active prompt card (.pixel-foam-glow), timer bar, glowing pink input border & focus ring, submit button, top HUD, Pause modal, and initial Quantum Void canvas ambience',
+        zh: '为「量子泡沫 (QUANTUM FOAM)」模式实装专属霓虹粉发光主题（#F472B6 / #EC4899），与模式选择按钮风格统一，全面覆盖答题卡片边框（.pixel-foam-glow）、倒计时条、发光粉色输入框与聚焦光环、提交按钮、顶部 HUD、暂停弹窗及初始量子虚空背景',
+      },
+      {
+        type: 'NEW',
+        th: 'เพิ่มแอนิเมชัน Long-Take Camera Transition (สถานะ ENTERING) ตอนกดเริ่มเกมจากหน้าหลัก เริ่มรอบใหม่ หรือเข้าสู่ Event Horizon โดยเคลื่อนกล้องต่อเนื่องไร้รอยต่อ: หน้าหลักย่อถอยขึ้นพร้อมกริดควอนตัมซูมทะลุเข้าฉาก (สีฟ้าในโหมดปกติ / สีชมพูใน Quantum Foam) ขณะที่ QuantumCanvas พอร์ทัล, แผง HUD, การ์ดคำถาม, ช่องพิมพ์, ScaleLandmarks และแถบสเกลเคลื่อนเข้าตำแหน่งตามจังหวะ',
+        en: 'Added a continuous GPU-composited Long-Take Camera Transition (ENTERING state) when starting a run, restarting, or entering Event Horizon: the Title Screen glides out while a radial coordinate grid zooms in (cyan in standard modes, glowing pink in Quantum Foam) and the QuantumCanvas tunnel, HUD, prompt card, input bar, ScaleLandmarks, and Vertical Scale Bar animate smoothly into position',
+        zh: '新增基于 GPU 合成的「一镜到底」开局镜头过渡动画（ENTERING 状态），支持主界面开局、重开与进入事件视界：主菜单平滑退场，背景网格按模式色调缩放跃迁（常规为青蓝、量子泡沫为霓虹粉），同步衔接隧道、HUD、题卡、输入框、尺度地标与右侧标尺入场',
+      },
+      {
+        type: 'IMPROVED',
+        th: 'อัปเกรด Vertical Scale Bar ด้านขวาและกล่องป้ายชี้ตำแหน่ง "YOU ARE HERE" ให้เปลี่ยนเป็นโทนสีชมพูเรืองแสงอัตโนมัติระหว่างเล่นโหมด QUANTUM FOAM ทั้งรางสเกล หลอดพลังงานไล่เฉดชมพู-ขาว ตัวชี้ตำแหน่ง กรอบกริด และลูกศรพิกเซล (ยังคงสลับเป็นสีแดง Red Glitch เมื่อถูกดีดกลับ และคงสีธีมเดิมในโหมดอื่นและหน้าหลัก)',
+        en: 'Updated the right-side Vertical Scale Bar and "YOU ARE HERE" callout box to automatically adopt the glowing pink palette during active QUANTUM FOAM runs across the rail border, energy conduit gradient, reticle node, grid callout frame, and pixel arrow while preserving red glitch recoil and Title Screen / Classic / Event Horizon styling',
+        zh: '升级右侧垂直尺度条与「YOU ARE HERE」定位标牌，在量子泡沫对局期间自动切换为霓虹粉主题，涵盖轨道边框、粉白渐变能量导管、定位节点、网格边框及像素箭头（保留回弹红色故障警示与主界面及其他模式原色）',
+      },
+      {
+        type: 'FIX',
+        th: 'ล็อกการกดปุ่มซ้ำ การพิมพ์คำตอบ และปุ่มควบคุมชั่วคราวระหว่างแอนิเมชัน ENTERING พร้อมรักษาตำแหน่งการเลื่อนหน้าจอ (Scroll Offset) ของหน้าหลักขณะเปลี่ยนฉาก และปิดแอนิเมชันทั้งหมดให้อัตโนมัติเมื่อผู้ใช้เปิดตั้งค่า prefers-reduced-motion',
+        en: 'Locked duplicate start clicks, premature text input, and HUD actions during the ENTERING transition, preserved Title Screen scroll offset during exit, and bypassed all long-take animations automatically when prefers-reduced-motion is enabled',
+        zh: '修复开局过渡期间可能发生的重复点击或误触操作，ENTER 过渡阶段自动锁定输入框与 HUD 按钮、保留主界面退出时的滚动偏移位置，并完整适配系统 prefers-reduced-motion 减弱动画偏好',
+      },
+    ],
+  },
+  {
     version: 'v1.6.0',
     date: {
       th: '14 ธ.ค. 2026',

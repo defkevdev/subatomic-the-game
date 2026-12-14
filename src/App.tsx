@@ -205,8 +205,12 @@ export default function App() {
   }, [ehRpFeedback]);
 
   const [isVerifyingAnswer, setIsVerifyingAnswer] = useState(false);
+  const [exitingTitleState, setExitingTitleState] = useState<{ scrollY: number } | null>(null);
   const verifyingRef = useRef(false);
   const roundLockedRef = useRef(false);
+  const isStartingTransitionRef = useRef(false);
+  const enterTimerRef = useRef<number | null>(null);
+  const exitTitleTimerRef = useRef<number | null>(null);
   const diveHandledRef = useRef(false);
   const shrinkHandledRef = useRef(false);
   const lastStandardModeRef = useRef<'classic' | 'endless'>(
@@ -222,6 +226,17 @@ export default function App() {
   const ehRunStartRpRef = useRef(0);
   const statsRef = useRef(stats);
   statsRef.current = stats;
+
+  useEffect(() => {
+    return () => {
+      if (enterTimerRef.current !== null) {
+        window.clearTimeout(enterTimerRef.current);
+      }
+      if (exitTitleTimerRef.current !== null) {
+        window.clearTimeout(exitTitleTimerRef.current);
+      }
+    };
+  }, []);
 
   const enqueueProgressionToasts = useCallback((items: ProgressionToastItem[]) => {
     if (items.length === 0) return;
@@ -388,6 +403,7 @@ export default function App() {
 
   const startNewRun = useCallback(
     (overrideMode?: GameMode, overrideCategory?: PromptCategory, overrideTimer?: TimerSetting) => {
+      if (isStartingTransitionRef.current) return;
       void recordGameVisit();
       const rawMode = overrideMode ?? mode;
       const activeMode: GameMode =
@@ -457,10 +473,52 @@ export default function App() {
       setQuantumStreak(0);
       setDiveDirection('idle');
       setFoamGlitchPulse(0);
-      setGameState('PLAYING');
       soundEngine.playShrinkStart();
+
+      const prefersReducedMotion =
+        typeof window !== 'undefined' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const fromTitle = gameState === 'TITLE_MENU';
+
+      if (enterTimerRef.current !== null) {
+        window.clearTimeout(enterTimerRef.current);
+        enterTimerRef.current = null;
+      }
+      if (exitTitleTimerRef.current !== null) {
+        window.clearTimeout(exitTitleTimerRef.current);
+        exitTitleTimerRef.current = null;
+      }
+
+      if (prefersReducedMotion) {
+        isStartingTransitionRef.current = false;
+        setExitingTitleState(null);
+        setGameState('PLAYING');
+      } else {
+        isStartingTransitionRef.current = true;
+        if (fromTitle) {
+          const scrollY = typeof window !== 'undefined' ? window.scrollY : 0;
+          setExitingTitleState({ scrollY });
+          if (scrollY > 0) {
+            window.scrollTo(0, 0);
+          }
+          exitTitleTimerRef.current = window.setTimeout(() => {
+            exitTitleTimerRef.current = null;
+            setExitingTitleState(null);
+          }, 300);
+        } else {
+          setExitingTitleState(null);
+        }
+        setGameState('ENTERING');
+        const settleMs = fromTitle ? 560 : 480;
+        enterTimerRef.current = window.setTimeout(() => {
+          enterTimerRef.current = null;
+          isStartingTransitionRef.current = false;
+          setGameState('PLAYING');
+        }, settleMs);
+      }
     },
     [
+      gameState,
       mode,
       category,
       timerSetting,
@@ -473,6 +531,7 @@ export default function App() {
   );
 
   const startEventHorizonRun = useCallback(async () => {
+    if (isStartingTransitionRef.current) return;
     void recordGameVisit();
     const cooldownMs = getEventHorizonCooldownRemainingMs(effectiveEhLastPlayedAtMs);
     if (cooldownMs > 0) return;
@@ -542,8 +601,27 @@ export default function App() {
       setQuantumStreak(0);
       setDiveDirection('idle');
       setFoamGlitchPulse(0);
-      setGameState('PLAYING');
       soundEngine.playEventHorizonStart();
+
+      const prefersReducedMotion =
+        typeof window !== 'undefined' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (enterTimerRef.current !== null) {
+        window.clearTimeout(enterTimerRef.current);
+        enterTimerRef.current = null;
+      }
+      if (prefersReducedMotion) {
+        isStartingTransitionRef.current = false;
+        setGameState('PLAYING');
+      } else {
+        isStartingTransitionRef.current = true;
+        setGameState('ENTERING');
+        enterTimerRef.current = window.setTimeout(() => {
+          enterTimerRef.current = null;
+          isStartingTransitionRef.current = false;
+          setGameState('PLAYING');
+        }, 540);
+      }
     } catch (err) {
       console.error('Event Horizon live generation failed:', err);
       setEhGenerationError(
@@ -1520,7 +1598,8 @@ export default function App() {
   const latestResult = results[results.length - 1] ?? null;
   const latestTheme = getAnswerVisualTheme(
     latestResult?.tier,
-    diveDirection === 'recoil_up'
+    diveDirection === 'recoil_up',
+    mode === 'endless'
   );
   const latestAccent = latestTheme.primary;
 
@@ -1640,12 +1719,32 @@ export default function App() {
         diveDirection={diveDirection}
       />
 
+      {gameState === 'ENTERING' && (
+        <div
+          aria-hidden="true"
+          className="fixed inset-[-12%] pointer-events-none z-0 animate-longtake-grid-zoom"
+          style={{
+            backgroundImage:
+              mode === 'endless'
+                ? 'linear-gradient(to right, rgba(244, 114, 182, 0.16) 1px, transparent 1px), linear-gradient(to bottom, rgba(244, 114, 182, 0.16) 1px, transparent 1px)'
+                : 'linear-gradient(to right, rgba(56, 189, 248, 0.14) 1px, transparent 1px), linear-gradient(to bottom, rgba(56, 189, 248, 0.14) 1px, transparent 1px)',
+            backgroundSize: '48px 48px',
+            maskImage:
+              'radial-gradient(circle at 50% 45%, rgba(0,0,0,0.92) 0%, rgba(0,0,0,0.45) 55%, rgba(0,0,0,0) 85%)',
+            WebkitMaskImage:
+              'radial-gradient(circle at 50% 45%, rgba(0,0,0,0.92) 0%, rgba(0,0,0,0.45) 55%, rgba(0,0,0,0) 85%)',
+          }}
+        />
+      )}
+
       <VerticalScaleBar
         scaleExponent={gameState === 'TITLE_MENU' ? 0 : scaleExponent}
         language={language}
         ambienceTheme={latestTheme.key}
         diveDirection={diveDirection}
         isTitleMenu={gameState === 'TITLE_MENU'}
+        isEntering={gameState === 'ENTERING'}
+        isQuantumFoam={mode === 'endless'}
         visible={gameState !== 'GAME_OVER' && gameState !== 'EVENT_HORIZON_LOADING'}
       />
 
@@ -1655,6 +1754,7 @@ export default function App() {
         language={language}
         diveDirection={diveDirection}
         diveKey={diveKey}
+        isEntering={gameState === 'ENTERING'}
         visible={gameState !== 'TITLE_MENU'}
       />
 
@@ -1691,48 +1791,79 @@ export default function App() {
         </div>
       )}
 
-      {gameState === 'TITLE_MENU' && (
-        <TitleScreen
-          language={language}
-          muted={muted}
-          mode={mode === 'event_horizon' ? lastStandardModeRef.current : mode}
-          category={category}
-          timerSetting={timerSetting}
-          stats={stats}
-          researcherProfile={researcherProfile}
-          authBusy={authBusy}
-          ehRankStep={effectiveEhRankStep}
-          ehRp={effectiveEhRp}
-          ehLastPlayedAtMs={effectiveEhLastPlayedAtMs}
-          hasUnreadPatchNotes={hasUnreadPatchNotes}
-          onToggleLanguage={() =>
-            setLanguage((l) => (l === 'th' ? 'en' : l === 'en' ? 'zh' : 'th'))
+      {(gameState === 'TITLE_MENU' || exitingTitleState !== null) && (
+        <div
+          className={
+            exitingTitleState !== null
+              ? 'fixed inset-0 z-20 pointer-events-none overflow-hidden'
+              : 'contents'
           }
-          onToggleMute={() => setMuted((m) => !m)}
-          onChangeMode={(nextMode) => {
-            if (nextMode !== 'event_horizon') {
-              lastStandardModeRef.current = nextMode;
+          aria-hidden={exitingTitleState !== null ? true : undefined}
+        >
+          <div
+            className={
+              exitingTitleState !== null
+                ? 'w-full h-full animate-longtake-lobby-exit'
+                : 'contents'
             }
-            setMode(nextMode);
-          }}
-          onChangeCategory={setCategory}
-          onChangeTimer={setTimerSetting}
-          onStartRun={() => startNewRun()}
-          onStartEventHorizon={() => void startEventHorizonRun()}
-          onOpenGuide={() => setGuideOpen(true)}
-          onOpenPatchNotes={() => {
-            setPatchNotesOpen(true);
-            setLastReadPatchVersion(LATEST_PATCH_VERSION);
-            setHasUnreadPatchNotes(false);
-          }}
-          onOpenLeaderboard={() => setLeaderboardOpen(true)}
-          onOpenAdmin={() => setAdminOpen(true)}
-          onPlayerLogin={() => void handlePlayerLogin()}
-          onOpenResearcherCard={() => setResearcherCardOpen(true)}
-          onOpenTerms={() => setLegalModalTab('terms')}
-          onOpenPrivacy={() => setLegalModalTab('privacy')}
-          onOpenReportIssue={() => setReportModalOpen(true)}
-        />
+          >
+            <div
+              className={
+                exitingTitleState !== null && exitingTitleState.scrollY > 0
+                  ? 'w-full'
+                  : 'contents'
+              }
+              style={
+                exitingTitleState !== null && exitingTitleState.scrollY > 0
+                  ? { transform: `translate3d(0, -${exitingTitleState.scrollY}px, 0)` }
+                  : undefined
+              }
+            >
+              <TitleScreen
+                language={language}
+                muted={muted}
+                mode={mode === 'event_horizon' ? lastStandardModeRef.current : mode}
+                category={category}
+                timerSetting={timerSetting}
+                stats={stats}
+                researcherProfile={researcherProfile}
+                authBusy={authBusy}
+                ehRankStep={effectiveEhRankStep}
+                ehRp={effectiveEhRp}
+                ehLastPlayedAtMs={effectiveEhLastPlayedAtMs}
+                hasUnreadPatchNotes={hasUnreadPatchNotes}
+                isStarting={gameState === 'ENTERING'}
+                onToggleLanguage={() =>
+                  setLanguage((l) => (l === 'th' ? 'en' : l === 'en' ? 'zh' : 'th'))
+                }
+                onToggleMute={() => setMuted((m) => !m)}
+                onChangeMode={(nextMode) => {
+                  if (nextMode !== 'event_horizon') {
+                    lastStandardModeRef.current = nextMode;
+                  }
+                  setMode(nextMode);
+                }}
+                onChangeCategory={setCategory}
+                onChangeTimer={setTimerSetting}
+                onStartRun={() => startNewRun()}
+                onStartEventHorizon={() => void startEventHorizonRun()}
+                onOpenGuide={() => setGuideOpen(true)}
+                onOpenPatchNotes={() => {
+                  setPatchNotesOpen(true);
+                  setLastReadPatchVersion(LATEST_PATCH_VERSION);
+                  setHasUnreadPatchNotes(false);
+                }}
+                onOpenLeaderboard={() => setLeaderboardOpen(true)}
+                onOpenAdmin={() => setAdminOpen(true)}
+                onPlayerLogin={() => void handlePlayerLogin()}
+                onOpenResearcherCard={() => setResearcherCardOpen(true)}
+                onOpenTerms={() => setLegalModalTab('terms')}
+                onOpenPrivacy={() => setLegalModalTab('privacy')}
+                onOpenReportIssue={() => setReportModalOpen(true)}
+              />
+            </div>
+          </div>
+        </div>
       )}
 
       {gameState === 'EVENT_HORIZON_LOADING' && (
@@ -1822,7 +1953,7 @@ export default function App() {
         />
       )}
 
-      {(gameState === 'PLAYING' || gameState === 'PAUSED') && currentPrompt && (
+      {(gameState === 'ENTERING' || gameState === 'PLAYING' || gameState === 'PAUSED') && currentPrompt && (
         <PlayView
           language={language}
           muted={muted}
@@ -1846,6 +1977,7 @@ export default function App() {
           shakeTrigger={shakeTrigger}
           quantumStreak={quantumStreak}
           isVerifying={isVerifyingAnswer}
+          isEntering={gameState === 'ENTERING'}
           ehRankStep={ehLiveStep}
           ehRp={ehLiveRp}
           ehRpFeedback={ehRpFeedback}

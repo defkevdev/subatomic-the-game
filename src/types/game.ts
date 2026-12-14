@@ -38,6 +38,7 @@ export type DiveDirection = 'idle' | 'down' | 'recoil_up';
 export type GameState =
   | 'TITLE_MENU'
   | 'EVENT_HORIZON_LOADING'
+  | 'ENTERING'
   | 'PLAYING'
   | 'DIVING'
   | 'SHRINKING'

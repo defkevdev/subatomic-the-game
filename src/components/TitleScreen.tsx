@@ -42,6 +42,7 @@ interface TitleScreenProps {
   onOpenTerms: () => void;
   onOpenPrivacy: () => void;
   onOpenReportIssue: () => void;
+  isStarting?: boolean;
 }
 
 export const TitleScreen: React.FC<TitleScreenProps> = ({
@@ -73,6 +74,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   onOpenTerms,
   onOpenPrivacy,
   onOpenReportIssue,
+  isStarting = false,
 }) => {
   const [nowMs, setNowMs] = useState(() => Date.now());
 
@@ -88,6 +90,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (isStarting) return;
       if (e.key === 'Enter' || e.key === ' ') {
         if (document.querySelector('[role="dialog"], .fixed.inset-0.z-40')) return;
         const tag = (e.target as HTMLElement)?.tagName;
@@ -98,7 +101,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [onStartRun]);
+  }, [onStartRun, isStarting]);
 
   const th = language === 'th';
   const zh = language === 'zh';
@@ -285,10 +288,10 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
           {/* Special Ranked Luxury Mode Card: EVENT HORIZON */}
           <button
             type="button"
-            disabled={isEhOnCooldown}
+            disabled={isEhOnCooldown || isStarting}
             onClick={onStartEventHorizon}
             className={`w-full text-left eh-luxury-card p-4 sm:p-5 transition-transform ${
-              isEhOnCooldown
+              isEhOnCooldown || isStarting
                 ? 'opacity-85 cursor-not-allowed'
                 : 'hover:-translate-y-0.5 active:translate-y-0 cursor-pointer'
             }`}
@@ -357,8 +360,9 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
           {/* Primary Pixel CTA */}
           <button
             type="button"
+            disabled={isStarting}
             onClick={onStartRun}
-            className="w-full py-4 px-6 bg-[#071122]/95 hover:bg-[#10213F] active:translate-y-0.5 border-2 border-[#38BDF8] text-white font-pixel text-base sm:text-lg tracking-[0.18em] transition-all cursor-pointer pixel-cta-glow"
+            className="w-full py-4 px-6 bg-[#071122]/95 hover:bg-[#10213F] active:translate-y-0.5 border-2 border-[#38BDF8] text-white font-pixel text-base sm:text-lg tracking-[0.18em] transition-all cursor-pointer disabled:cursor-wait pixel-cta-glow"
           >
             {th
               ? '▼ เริ่มย่อส่วนทะลุมิติ ▼'

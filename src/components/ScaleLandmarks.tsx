@@ -667,6 +667,7 @@ interface ScaleLandmarksProps {
   language: Language;
   diveDirection?: DiveDirection;
   diveKey?: number;
+  isEntering?: boolean;
   visible?: boolean;
 }
 
@@ -677,6 +678,7 @@ export const ScaleLandmarks: React.FC<ScaleLandmarksProps> = React.memo(
     language,
     diveDirection = 'idle',
     diveKey = 0,
+    isEntering = false,
     visible = true,
   }) => {
     const [parallaxOffset, setParallaxOffset] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
@@ -744,7 +746,9 @@ export const ScaleLandmarks: React.FC<ScaleLandmarksProps> = React.memo(
     return (
       <div
         aria-hidden="true"
-        className="fixed inset-0 z-0 pointer-events-none overflow-hidden select-none"
+        className={`fixed inset-0 z-0 pointer-events-none overflow-hidden select-none ${
+          isEntering ? 'animate-longtake-landmarks-enter' : ''
+        }`}
       >
         {/* Parallax Camera Pan Wrapper (keyed by diveKey so midpoint landmark swap stays seamless) */}
         <div

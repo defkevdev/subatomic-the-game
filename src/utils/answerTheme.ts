@@ -9,7 +9,8 @@ export type AnswerColorKey =
   | 'purple'
   | 'gold'
   | 'rainbow'
-  | 'recoil';
+  | 'recoil'
+  | 'foam';
 
 export interface AnswerVisualTheme {
   key: AnswerColorKey;
@@ -234,11 +235,33 @@ const THEMES: Record<AnswerColorKey, AnswerVisualTheme> = {
     glowRgba: 'rgba(239, 68, 68, 0.5)',
     scrimBg: 'rgba(185, 28, 28, 0.35)',
   },
+  foam: {
+    key: 'foam',
+    isRainbow: false,
+    primary: '#F472B6',
+    light: '#FBCFE8',
+    mid: '#EC4899',
+    dark: '#BE185D',
+    rgb: [244, 114, 182],
+    voidInner: [36, 10, 42],
+    voidOuter: [9, 4, 16],
+    suitPrimary: '#EC4899',
+    suitDark: '#500724',
+    suitHighlight: '#FBCFE8',
+    nozzleColor: '#F472B6',
+    trailOuter: '#BE185D',
+    trailMid: '#EC4899',
+    trailCore: '#FBCFE8',
+    speedLineColors: ['#F472B6', '#FBCFE8', '#EC4899', '#E879F9'],
+    glowRgba: 'rgba(244, 114, 182, 0.45)',
+    scrimBg: 'rgba(236, 72, 153, 0.18)',
+  },
 };
 
 export function getAnswerVisualTheme(
   tier?: RarityTier | null,
-  isRecoil = false
+  isRecoil = false,
+  isQuantumFoam = false
 ): AnswerVisualTheme {
   if (isRecoil) return THEMES.recoil;
   switch (tier) {
@@ -257,7 +280,7 @@ export function getAnswerVisualTheme(
     case 'miss':
       return THEMES.miss;
     default:
-      return THEMES.default;
+      return isQuantumFoam ? THEMES.foam : THEMES.default;
   }
 }
 

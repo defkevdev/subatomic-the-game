@@ -41,6 +41,7 @@ interface PlayViewProps {
   shakeTrigger: number;
   quantumStreak: number;
   isVerifying?: boolean;
+  isEntering?: boolean;
   ehRankStep?: number;
   ehRp?: number;
   ehRpFeedback?: EventHorizonRpFeedback | null;
@@ -68,6 +69,7 @@ export const PlayView: React.FC<PlayViewProps> = ({
   shakeTrigger,
   quantumStreak,
   isVerifying = false,
+  isEntering = false,
   ehRankStep = 0,
   ehRp = 0,
   ehRpFeedback = null,
@@ -90,6 +92,7 @@ export const PlayView: React.FC<PlayViewProps> = ({
   const th = language === 'th';
   const zh = language === 'zh';
   const isEh = mode === 'event_horizon';
+  const isFoam = mode === 'endless';
   const formattedScale = formatQuantumScale(scaleExponent);
   const categoryMeta = CATEGORIES.find((c) => c.id === currentPrompt.category);
   const isQuantumStreak = !isEh && quantumStreak >= 2;
@@ -100,9 +103,10 @@ export const PlayView: React.FC<PlayViewProps> = ({
   }, [currentPrompt.id, promptIndex]);
 
   useEffect(() => {
+    if (isEntering) return;
     const id = window.setTimeout(() => inputRef.current?.focus(), 40);
     return () => window.clearTimeout(id);
-  }, [currentPrompt.id, promptIndex]);
+  }, [currentPrompt.id, promptIndex, isEntering]);
 
   useEffect(() => {
     if (!zh) return;
@@ -141,7 +145,7 @@ export const PlayView: React.FC<PlayViewProps> = ({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (isVerifying) return;
+    if (isVerifying || isEntering) return;
     const trimmed = inputValue.trim();
     if (!trimmed) return;
     onSubmitGuess(trimmed);
@@ -191,11 +195,19 @@ export const PlayView: React.FC<PlayViewProps> = ({
       )}
 
       {/* Unobtrusive Top Perimeter Pixel HUD */}
-      <header className="w-full px-5 sm:px-8 pt-4 pb-2 flex items-start justify-between gap-4 relative z-20">
+      <header
+        className={`w-full px-5 sm:px-8 pt-4 pb-2 flex items-start justify-between gap-4 relative z-20 ${
+          isEntering ? 'animate-longtake-hud-enter' : ''
+        }`}
+      >
         <div
-          className={`pointer-events-auto flex flex-wrap items-center gap-x-5 gap-y-2 px-4 py-2.5 pixel-panel ${
+          className={`${
+            isEntering ? 'pointer-events-none' : 'pointer-events-auto'
+          } flex flex-wrap items-center gap-x-5 gap-y-2 px-4 py-2.5 pixel-panel ${
             isEh
               ? 'bg-[#10071D]/94 border-2 border-[#FACC15]/75'
+              : isFoam
+              ? 'bg-[#12071A]/94 border-2 border-[#F472B6]/70 shadow-[0_0_18px_rgba(244,114,182,0.18),4px_4px_0_rgba(2,6,23,0.85)]'
               : 'bg-[#071122]/92 border-2 border-[#38BDF8]/55'
           }`}
         >
@@ -204,7 +216,11 @@ export const PlayView: React.FC<PlayViewProps> = ({
               {th ? 'ขนาดปัจจุบัน' : zh ? '当前尺度' : 'SIZE'}
             </div>
             <div className="flex items-baseline gap-2">
-              <span className="font-mono-num text-base sm:text-lg font-bold text-[#38BDF8] leading-tight">
+              <span
+                className={`font-mono-num text-base sm:text-lg font-bold leading-tight ${
+                  isFoam ? 'text-[#F472B6]' : 'text-[#38BDF8]'
+                }`}
+              >
                 {zh ? formattedScale.fullTextZh : formattedScale.fullText}
               </span>
             </div>
@@ -274,7 +290,11 @@ export const PlayView: React.FC<PlayViewProps> = ({
                       <Activity
                         key={idx}
                         className={`w-4 h-4 ${
-                          idx < coherence ? 'text-[#38BDF8]' : 'text-slate-600'
+                          idx < coherence
+                            ? isFoam
+                              ? 'text-[#F472B6]'
+                              : 'text-[#38BDF8]'
+                            : 'text-slate-600'
                         }`}
                       />
                     )
@@ -298,9 +318,14 @@ export const PlayView: React.FC<PlayViewProps> = ({
         </div>
 
         {/* Right Pixel Utility Controls */}
-        <div className="pointer-events-auto flex items-center gap-2 shrink-0">
+        <div
+          className={`${
+            isEntering ? 'pointer-events-none' : 'pointer-events-auto'
+          } flex items-center gap-2 shrink-0`}
+        >
           <button
             type="button"
+            disabled={isEntering}
             onClick={onToggleTranslation}
             title={
               th
@@ -311,7 +336,11 @@ export const PlayView: React.FC<PlayViewProps> = ({
             }
             className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-pixel border-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
               showTranslation
-                ? 'bg-cyan-500/15 border-[#38BDF8] text-cyan-200'
+                ? isFoam
+                  ? 'bg-pink-500/15 border-[#F472B6] text-pink-200'
+                  : 'bg-cyan-500/15 border-[#38BDF8] text-cyan-200'
+                : isFoam
+                ? 'bg-[#12071A]/92 border-slate-600 text-slate-300 hover:border-[#F472B6]/70 hover:text-white'
                 : 'bg-[#071122]/92 border-slate-600 text-slate-300 hover:text-white'
             }`}
           >
@@ -323,22 +352,32 @@ export const PlayView: React.FC<PlayViewProps> = ({
 
           <button
             type="button"
+            disabled={isEntering}
             onClick={onToggleMute}
             aria-label={muted ? (zh ? '开启音效' : 'Unmute') : zh ? '静音' : 'Mute'}
-            className="p-2 bg-[#071122]/92 border-2 border-slate-600 text-slate-200 hover:border-[#38BDF8] transition-colors cursor-pointer"
+            className={`p-2 border-2 border-slate-600 text-slate-200 transition-colors cursor-pointer ${
+              isFoam
+                ? 'bg-[#12071A]/92 hover:border-[#F472B6]'
+                : 'bg-[#071122]/92 hover:border-[#38BDF8]'
+            }`}
           >
             {muted ? (
               <VolumeX className="w-4 h-4 text-slate-400" />
             ) : (
-              <Volume2 className="w-4 h-4 text-[#38BDF8]" />
+              <Volume2 className={`w-4 h-4 ${isFoam ? 'text-[#F472B6]' : 'text-[#38BDF8]'}`} />
             )}
           </button>
 
           <button
             type="button"
+            disabled={isEntering}
             onClick={onTogglePause}
             aria-label={zh ? '暂停' : 'Pause'}
-            className="inline-flex items-center gap-1.5 px-3 py-2 bg-[#071122]/92 border-2 border-slate-600 text-slate-200 hover:border-[#38BDF8] text-xs font-pixel transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className={`inline-flex items-center gap-1.5 px-3 py-2 border-2 border-slate-600 text-slate-200 text-xs font-pixel transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              isFoam
+                ? 'bg-[#12071A]/92 hover:border-[#F472B6]'
+                : 'bg-[#071122]/92 hover:border-[#38BDF8]'
+            }`}
           >
             <Pause className="w-4 h-4" />
             <span className="hidden sm:inline">{th ? 'พัก' : zh ? '暂停' : 'PAUSE'}</span>
@@ -349,13 +388,19 @@ export const PlayView: React.FC<PlayViewProps> = ({
       {/* Center Stage (Active Prompt) */}
       <main className="flex-1 flex items-center justify-center px-4 sm:px-6 py-4 relative z-20">
         <div
-          className={`pointer-events-auto w-full max-w-xl border-2 p-6 sm:p-8 space-y-6 transition-shadow duration-300 ${
+          className={`${
+            isEntering ? 'pointer-events-none animate-longtake-card-enter' : 'pointer-events-auto'
+          } w-full max-w-xl border-2 p-6 sm:p-8 space-y-6 transition-shadow duration-300 ${
             isEh
               ? `bg-gradient-to-b from-[#160827]/96 via-[#12091E]/96 to-[#070B19]/97 ${
                   isUrgent
                     ? 'border-[#EF4444] shadow-[0_0_28px_rgba(239,68,68,0.48)] eh-border-tremor'
                     : 'border-[#FACC15] shadow-[0_0_26px_rgba(250,204,21,0.25),0_0_40px_rgba(168,85,247,0.22)]'
                 }`
+              : isFoam
+              ? isQuantumStreak
+                ? 'bg-gradient-to-b from-[#1C082A]/96 via-[#12091E]/96 to-[#080B18]/97 border-[#F472B6] pixel-foam-streak-glow'
+                : 'bg-gradient-to-b from-[#150720]/95 via-[#0E091B]/95 to-[#070B18]/96 border-[#F472B6]/80 pixel-foam-glow'
               : isQuantumStreak
               ? 'bg-gradient-to-b from-[#170C2E]/96 via-[#0C122B]/96 to-[#071122]/96 border-[#FACC15] pixel-streak-glow'
               : 'bg-[#071122]/94 border-[#38BDF8]/75 pixel-cta-glow'
@@ -373,6 +418,8 @@ export const PlayView: React.FC<PlayViewProps> = ({
                 className={`font-pixel tracking-wide ${
                   isEh
                     ? 'text-purple-300'
+                    : isFoam
+                    ? 'text-[#F472B6]'
                     : isQuantumStreak
                     ? 'text-amber-300'
                     : 'text-[#38BDF8]'
@@ -403,16 +450,34 @@ export const PlayView: React.FC<PlayViewProps> = ({
                 );
               })()}
               {isQuantumStreak && (
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 bg-gradient-to-r from-purple-900/95 via-fuchsia-900/85 to-amber-900/85 border border-[#FACC15] font-pixel text-[11px] font-bold text-amber-200 tracking-wide whitespace-nowrap">
+                <span
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 border font-pixel text-[11px] font-bold tracking-wide whitespace-nowrap ${
+                    isFoam
+                      ? 'bg-gradient-to-r from-pink-950/95 via-fuchsia-900/85 to-purple-950/90 border-[#F472B6] text-pink-200'
+                      : 'bg-gradient-to-r from-purple-900/95 via-fuchsia-900/85 to-amber-900/85 border-[#FACC15] text-amber-200'
+                  }`}
+                >
                   <span>⚡ QUANTUM STREAK x{quantumStreak}</span>
-                  <span className="font-mono-num text-purple-200/90">1.25×</span>
+                  <span
+                    className={`font-mono-num ${
+                      isFoam ? 'text-pink-300/90' : 'text-purple-200/90'
+                    }`}
+                  >
+                    1.25×
+                  </span>
                 </span>
               )}
             </div>
             {timerSetting > 0 ? (
               <div className="flex items-center gap-2">
                 {isVerifying && (
-                  <span className="font-pixel text-[10px] px-2 py-0.5 border border-cyan-400/75 bg-cyan-950/75 text-cyan-200 animate-pulse">
+                  <span
+                    className={`font-pixel text-[10px] px-2 py-0.5 border animate-pulse ${
+                      isFoam
+                        ? 'border-[#F472B6]/75 bg-pink-950/75 text-pink-200'
+                        : 'border-cyan-400/75 bg-cyan-950/75 text-cyan-200'
+                    }`}
+                  >
                     {th
                       ? '⏸ หยุดเวลา · AI กำลังตรวจ...'
                       : zh
@@ -423,11 +488,15 @@ export const PlayView: React.FC<PlayViewProps> = ({
                 <span
                   className={`font-pixel font-bold text-sm px-2.5 py-0.5 border-2 font-mono-num ${
                     isVerifying
-                      ? 'text-cyan-200 border-cyan-400 bg-cyan-950/60'
+                      ? isFoam
+                        ? 'text-pink-200 border-[#F472B6] bg-pink-950/60'
+                        : 'text-cyan-200 border-cyan-400 bg-cyan-950/60'
                       : isUrgent
                       ? 'text-rose-200 border-[#EF4444] bg-rose-950/75 animate-pulse'
                       : isEh
                       ? 'text-amber-200 border-amber-400/70 bg-amber-950/40'
+                      : isFoam
+                      ? 'text-pink-200 border-pink-500/45 bg-[#150820]/85'
                       : 'text-slate-200 border-slate-600 bg-slate-900/80'
                   }`}
                 >
@@ -447,15 +516,25 @@ export const PlayView: React.FC<PlayViewProps> = ({
 
           {/* Pixel Countdown Bar */}
           {timerSetting > 0 && (
-            <div className="w-full h-2.5 bg-slate-900 border border-slate-700 overflow-hidden">
+            <div
+              className={`w-full h-2.5 overflow-hidden ${
+                isFoam
+                  ? 'bg-[#14071E] border border-pink-500/35'
+                  : 'bg-slate-900 border border-slate-700'
+              }`}
+            >
               <div
                 className={`h-full ${isEh ? 'transition-none' : 'transition-[width] duration-300 ease-linear'} ${
                   isVerifying
-                    ? 'bg-cyan-400 animate-pulse'
+                    ? isFoam
+                      ? 'bg-[#F472B6] animate-pulse'
+                      : 'bg-cyan-400 animate-pulse'
                     : isUrgent
                     ? 'bg-gradient-to-r from-[#E11D48] via-[#EF4444] to-[#FB7185] shadow-[0_0_12px_rgba(239,68,68,0.85)]'
                     : isEh
                     ? 'bg-gradient-to-r from-[#FACC15] via-[#C084FC] to-[#38BDF8]'
+                    : isFoam
+                    ? 'bg-gradient-to-r from-[#EC4899] via-[#F472B6] to-[#E879F9] shadow-[0_0_12px_rgba(244,114,182,0.55)]'
                     : 'bg-[#38BDF8]'
                 }`}
                 style={{ width: `${timerPct}%` }}
@@ -470,14 +549,24 @@ export const PlayView: React.FC<PlayViewProps> = ({
                 <>
                   <h2 className="font-sans text-2xl sm:text-3xl font-bold text-white leading-snug text-balance">
                     {!currentPrompt.promptZh && (
-                      <span className="inline-block align-middle mr-2 px-1.5 py-0.5 text-[10px] font-pixel bg-cyan-950/80 border border-cyan-400/60 text-cyan-200 tracking-wide">
+                      <span
+                        className={`inline-block align-middle mr-2 px-1.5 py-0.5 text-[10px] font-pixel border tracking-wide ${
+                          isFoam
+                            ? 'bg-pink-950/80 border-[#F472B6]/60 text-pink-200'
+                            : 'bg-cyan-950/80 border-cyan-400/60 text-cyan-200'
+                        }`}
+                      >
                         AI 译
                       </span>
                     )}
                     <span>{resolvedPromptZh}</span>
                   </h2>
                   {showTranslation && currentPrompt.prompt && (
-                    <p className="text-sm text-cyan-200/85 leading-relaxed flex flex-wrap items-center gap-1.5">
+                    <p
+                      className={`text-sm leading-relaxed flex flex-wrap items-center gap-1.5 ${
+                        isFoam ? 'text-pink-200/85' : 'text-cyan-200/85'
+                      }`}
+                    >
                       <span className="inline-block px-1.5 py-0.5 text-[10px] font-pixel bg-slate-900 border border-slate-600 text-slate-300">
                         EN
                       </span>
@@ -487,7 +576,13 @@ export const PlayView: React.FC<PlayViewProps> = ({
                 </>
               ) : (
                 <h2 className="font-sans text-2xl sm:text-3xl font-bold text-white leading-snug text-balance">
-                  <span className="inline-block align-middle mr-2.5 px-1.5 py-0.5 text-[11px] font-pixel bg-slate-900 border border-[#38BDF8]/70 text-[#38BDF8] tracking-wider">
+                  <span
+                    className={`inline-block align-middle mr-2.5 px-1.5 py-0.5 text-[11px] font-pixel bg-slate-900 border tracking-wider ${
+                      isFoam
+                        ? 'border-[#F472B6]/70 text-[#F472B6]'
+                        : 'border-[#38BDF8]/70 text-[#38BDF8]'
+                    }`}
+                  >
                     [EN]
                   </span>
                   <span>{currentPrompt.prompt}</span>
@@ -499,7 +594,11 @@ export const PlayView: React.FC<PlayViewProps> = ({
                   {currentPrompt.prompt}
                 </h2>
                 {showTranslation && (
-                  <p className="text-sm text-cyan-200/85 leading-relaxed">
+                  <p
+                    className={`text-sm leading-relaxed ${
+                      isFoam ? 'text-pink-200/85' : 'text-cyan-200/85'
+                    }`}
+                  >
                     {currentPrompt.promptTh}
                   </p>
                 )}
@@ -508,7 +607,10 @@ export const PlayView: React.FC<PlayViewProps> = ({
           </div>
 
           {/* Pixel Input Form */}
-          <form onSubmit={handleSubmit} className="space-y-3">
+          <form
+            onSubmit={handleSubmit}
+            className={`space-y-3 ${isEntering ? 'animate-longtake-input-enter' : ''}`}
+          >
             <div
               key={shakeTrigger}
               className={`flex flex-col sm:flex-row gap-2.5 ${
@@ -520,7 +622,7 @@ export const PlayView: React.FC<PlayViewProps> = ({
                 type="text"
                 value={inputValue}
                 onChange={(e) => setInputValue(e.target.value)}
-                disabled={isVerifying}
+                disabled={isVerifying || isEntering}
                 placeholder={
                   isEh
                     ? th
@@ -537,18 +639,24 @@ export const PlayView: React.FC<PlayViewProps> = ({
                 autoComplete="off"
                 autoCorrect="off"
                 spellCheck={false}
-                className={`flex-1 px-4 py-3.5 bg-[#0B172B] border-2 focus:outline-none text-white placeholder:text-slate-400 text-base font-mono-num disabled:opacity-70 disabled:cursor-wait ${
+                className={`flex-1 px-4 py-3.5 border-2 focus:outline-none text-white placeholder:text-slate-400 text-base font-mono-num ${
+                  isVerifying ? 'opacity-70 cursor-wait' : ''
+                } ${
                   isEh
-                    ? 'border-amber-400/50 focus:border-[#FACC15]'
-                    : 'border-[#38BDF8]/45 focus:border-[#38BDF8]'
+                    ? 'bg-[#0B172B] border-amber-400/50 focus:border-[#FACC15]'
+                    : isFoam
+                    ? 'bg-[#12071D] border-[#F472B6]/50 focus:border-[#F472B6] focus:ring-2 focus:ring-[#F472B6]/35 focus:shadow-[0_0_16px_rgba(244,114,182,0.28)]'
+                    : 'bg-[#0B172B] border-[#38BDF8]/45 focus:border-[#38BDF8]'
                 }`}
               />
               <button
                 type="submit"
-                disabled={!inputValue.trim() || isVerifying}
-                className={`px-6 py-3.5 disabled:bg-slate-800 disabled:text-slate-500 border-2 disabled:border-slate-700 font-pixel font-bold text-sm tracking-wider transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:cursor-not-allowed ${
+                disabled={!inputValue.trim() || isVerifying || isEntering}
+                className={`px-6 py-3.5 disabled:bg-slate-800 disabled:text-slate-500 border-2 disabled:border-slate-700 disabled:shadow-none font-pixel font-bold text-sm tracking-wider transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:cursor-not-allowed ${
                   isEh
                     ? 'bg-[#FACC15] hover:bg-amber-300 border-[#FACC15] text-slate-950'
+                    : isFoam
+                    ? 'bg-[#F472B6] hover:bg-[#F9A8D4] border-[#F472B6] text-slate-950 shadow-[0_0_16px_rgba(244,114,182,0.38)]'
                     : 'bg-[#38BDF8] hover:bg-cyan-300 border-[#38BDF8] text-slate-950'
                 }`}
               >
@@ -580,9 +688,11 @@ export const PlayView: React.FC<PlayViewProps> = ({
               </div>
               <button
                 type="button"
-                disabled={isVerifying}
+                disabled={isVerifying || isEntering}
                 onClick={onPassPrompt}
-                className="inline-flex items-center gap-1 text-slate-400 hover:text-slate-100 disabled:opacity-40 font-pixel text-[11px] transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:cursor-not-allowed"
+                className={`inline-flex items-center gap-1 text-slate-400 hover:text-slate-100 font-pixel text-[11px] transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  isVerifying ? 'opacity-40 cursor-not-allowed' : ''
+                }`}
               >
                 <SkipForward className="w-3.5 h-3.5" />
                 <span>{th ? 'ยอมแพ้ข้อนี้' : zh ? '跳过本题' : 'PASS'}</span>
@@ -603,6 +713,7 @@ export const PlayView: React.FC<PlayViewProps> = ({
                   <button
                     key={sug.label}
                     type="button"
+                    disabled={isVerifying || isEntering}
                     onClick={() => {
                       setInputValue('');
                       onSubmitGuess(sug.label);
@@ -619,7 +730,11 @@ export const PlayView: React.FC<PlayViewProps> = ({
       </main>
 
       {/* Bottom Quiet Pixel Hint */}
-      <footer className="px-5 sm:px-8 pb-5 text-right text-[11px] text-slate-400/80 font-pixel tracking-wide hidden sm:block relative z-20">
+      <footer
+        className={`px-5 sm:px-8 pb-5 text-right text-[11px] text-slate-400/80 font-pixel tracking-wide hidden sm:block relative z-20 ${
+          isEntering ? 'animate-longtake-hint-enter' : ''
+        }`}
+      >
         {isEh
           ? th
             ? 'ตอบไว ≤3s รับ x2.0 RP · หยุดนาฬิการะหว่างรอ AI ตรวจ'

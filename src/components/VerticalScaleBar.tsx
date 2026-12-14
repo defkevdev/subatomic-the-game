@@ -9,6 +9,8 @@ interface VerticalScaleBarProps {
   ambienceTheme?: AnswerColorKey;
   diveDirection?: DiveDirection;
   isTitleMenu?: boolean;
+  isEntering?: boolean;
+  isQuantumFoam?: boolean;
   visible?: boolean;
 }
 
@@ -33,10 +35,24 @@ export const VerticalScaleBar: React.FC<VerticalScaleBarProps> = React.memo(
     ambienceTheme = 'default',
     diveDirection = 'idle',
     isTitleMenu = false,
+    isEntering = false,
+    isQuantumFoam = false,
     visible = true,
   }) => {
     const prevExpRef = useRef<number>(scaleExponent);
+    const prevVisibleRef = useRef<boolean>(visible);
     const [shrinkBurstKey, setShrinkBurstKey] = useState<number>(0);
+    const [enterFromHidden, setEnterFromHidden] = useState<boolean>(false);
+
+    useEffect(() => {
+      const wasHidden = !prevVisibleRef.current;
+      prevVisibleRef.current = visible;
+      if (wasHidden && visible && isEntering) {
+        setEnterFromHidden(true);
+      } else if (!isEntering) {
+        setEnterFromHidden(false);
+      }
+    }, [visible, isEntering]);
 
     // Trigger flash/ripple strictly when the player answers correctly and shrinks deeper
     useEffect(() => {
@@ -94,23 +110,30 @@ export const VerticalScaleBar: React.FC<VerticalScaleBarProps> = React.memo(
     const th = language === 'th';
     const zh = language === 'zh';
     const isRecoil = diveDirection === 'recoil_up';
+    const isFoamActive = !isTitleMenu && isQuantumFoam && !isRecoil;
     const theme = getAnswerThemeByKey(
       isTitleMenu ? 'default' : isRecoil ? 'recoil' : ambienceTheme
     );
-    const isRainbow = !isTitleMenu && !isRecoil && theme.isRainbow;
+    const isRainbow = !isTitleMenu && !isRecoil && !isFoamActive && theme.isRainbow;
 
     const activeAccent = isRecoil
       ? '#EF4444'
+      : isFoamActive
+      ? '#F472B6'
       : isRainbow
       ? '#FACC15'
       : theme.primary;
     const activeLight = isRecoil
       ? '#FCA5A5'
+      : isFoamActive
+      ? '#FBCFE8'
       : isRainbow
       ? '#FEF08A'
       : theme.light;
     const activeGlow = isRecoil
       ? 'rgba(239, 68, 68, 0.55)'
+      : isFoamActive
+      ? 'rgba(244, 114, 182, 0.52)'
       : isRainbow
       ? 'rgba(250, 204, 21, 0.55)'
       : theme.glowRgba;
@@ -144,20 +167,28 @@ export const VerticalScaleBar: React.FC<VerticalScaleBarProps> = React.memo(
             ? '量子尺度标尺'
             : 'Quantum Scale Ruler'
         }
-        className={`fixed right-3 xl:right-6 z-[25] hidden md:flex items-stretch pointer-events-none select-none ${
-          isTitleMenu
-            ? 'top-[28%] bottom-[8%]'
-            : 'top-[14%] bottom-[9%]'
+        className={`fixed right-3 xl:right-6 top-[14%] bottom-[9%] z-[25] hidden md:flex items-stretch pointer-events-none select-none transition-transform duration-[520ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none will-change-transform ${
+          enterFromHidden ? 'animate-longtake-scalebar-enter' : ''
         }`}
+        style={{
+          transformOrigin: 'bottom right',
+          transform: isTitleMenu
+            ? 'translate3d(0, 1.4%, 0) scale(0.85)'
+            : 'translate3d(0, 0, 0) scale(1)',
+        }}
       >
         <div className="relative flex items-stretch h-full">
           {/* Scale Rail + Moving Tracker Carrier */}
           <div className="relative h-full w-4 flex items-center justify-center">
             {/* Main High-Contrast Scale Rail */}
             <div
-              className="relative w-3.5 h-full bg-[#040916]/95 border border-cyan-400/55 overflow-hidden"
+              className={`relative w-3.5 h-full bg-[#040916]/95 border overflow-hidden ${
+                isFoamActive ? 'border-[#F472B6]/60' : 'border-cyan-400/55'
+              }`}
               style={{
-                boxShadow: `0 0 18px rgba(56, 189, 248, 0.16), inset 0 0 10px rgba(2, 6, 23, 0.9)`,
+                boxShadow: isFoamActive
+                  ? '0 0 18px rgba(244, 114, 182, 0.22), inset 0 0 10px rgba(2, 6, 23, 0.9)'
+                  : '0 0 18px rgba(56, 189, 248, 0.16), inset 0 0 10px rgba(2, 6, 23, 0.9)',
               }}
             >
               {/* GPU-Composited Energy Progress Conduit */}
@@ -165,7 +196,9 @@ export const VerticalScaleBar: React.FC<VerticalScaleBarProps> = React.memo(
                 className="absolute inset-0 origin-top transition-transform duration-[760ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none will-change-transform"
                 style={{
                   transform: `scaleY(${Math.max(0.015, activeRatio)})`,
-                  background: isRainbow
+                  background: isFoamActive
+                    ? 'linear-gradient(to bottom, rgba(244, 114, 182, 0.25) 0%, #EC4899 55%, #F472B6 86%, #FFFFFF 100%)'
+                    : isRainbow
                     ? 'linear-gradient(to bottom, #38BDF8 0%, #A855F7 45%, #EC4899 75%, #FACC15 100%)'
                     : `linear-gradient(to bottom, rgba(${theme.rgb[0]}, ${theme.rgb[1]}, ${theme.rgb[2]}, 0.25) 0%, ${activeAccent} 86%, #FFFFFF 100%)`,
                 }}
@@ -226,7 +259,9 @@ export const VerticalScaleBar: React.FC<VerticalScaleBarProps> = React.memo(
 
                 {/* Active Glowing Reticle / Highlight Frame on Rail */}
                 <div
-                  className="absolute left-1/2 top-0 -translate-x-1/2 -translate-y-1/2 w-6 h-3.5 bg-[#050C1B] border-2 flex items-center justify-center"
+                  className={`absolute left-1/2 top-0 -translate-x-1/2 -translate-y-1/2 w-6 h-3.5 border-2 flex items-center justify-center ${
+                    isFoamActive ? 'bg-[#10061B]' : 'bg-[#050C1B]'
+                  }`}
                   style={{
                     borderColor: activeAccent,
                     boxShadow: `0 0 14px ${activeGlow}, 0 0 4px #FFFFFF`,
@@ -253,11 +288,14 @@ export const VerticalScaleBar: React.FC<VerticalScaleBarProps> = React.memo(
                 >
                   {/* Sharp Square Callout Frame */}
                   <div
-                    className="relative overflow-hidden bg-[#050C1B]/95 border-2 px-2.5 py-1.5 xl:px-3 xl:py-2 w-[144px] xl:w-[206px]"
+                    className={`relative overflow-hidden border-2 px-2.5 py-1.5 xl:px-3 xl:py-2 w-[144px] xl:w-[206px] ${
+                      isFoamActive ? 'bg-[#10061B]/95' : 'bg-[#050C1B]/95'
+                    }`}
                     style={{
                       borderColor: activeAccent,
-                      backgroundImage:
-                        'linear-gradient(to right, rgba(56, 189, 248, 0.05) 1px, transparent 1px), linear-gradient(to bottom, rgba(56, 189, 248, 0.05) 1px, transparent 1px)',
+                      backgroundImage: isFoamActive
+                        ? 'linear-gradient(to right, rgba(244, 114, 182, 0.06) 1px, transparent 1px), linear-gradient(to bottom, rgba(244, 114, 182, 0.06) 1px, transparent 1px)'
+                        : 'linear-gradient(to right, rgba(56, 189, 248, 0.05) 1px, transparent 1px), linear-gradient(to bottom, rgba(56, 189, 248, 0.05) 1px, transparent 1px)',
                       backgroundSize: '12px 12px',
                       boxShadow: `0 0 20px ${activeGlow}, 3px 3px 0 rgba(2, 6, 23, 0.95)`,
                     }}

@@ -64,9 +64,16 @@ export const PauseModal: React.FC<PauseModalProps> = ({
 }) => {
   const th = language === 'th';
   const zh = language === 'zh';
+  const isFoam = mode === 'endless';
   return (
     <div className="fixed inset-0 z-40 flex items-center justify-center bg-slate-950/80 px-4">
-      <div className="w-full max-w-sm bg-[#071122] border-2 border-[#38BDF8] p-6 space-y-5 pixel-cta-glow">
+      <div
+        className={`w-full max-w-sm border-2 p-6 space-y-5 ${
+          isFoam
+            ? 'bg-[#12071D] border-[#F472B6] pixel-foam-glow'
+            : 'bg-[#071122] border-[#38BDF8] pixel-cta-glow'
+        }`}
+      >
         <div className="flex items-center justify-between">
           <h3 className="font-pixel text-xl font-bold text-white">
             {th ? 'หยุดชั่วคราว' : zh ? '实验暂停' : 'PAUSED'}
@@ -84,7 +91,11 @@ export const PauseModal: React.FC<PauseModalProps> = ({
           <button
             type="button"
             onClick={onResume}
-            className="w-full py-3 bg-[#38BDF8] hover:bg-cyan-300 border-2 border-[#38BDF8] text-slate-950 font-pixel font-bold text-xs tracking-wider transition-colors cursor-pointer"
+            className={`w-full py-3 border-2 text-slate-950 font-pixel font-bold text-xs tracking-wider transition-colors cursor-pointer ${
+              isFoam
+                ? 'bg-[#F472B6] hover:bg-[#F9A8D4] border-[#F472B6]'
+                : 'bg-[#38BDF8] hover:bg-cyan-300 border-[#38BDF8]'
+            }`}
           >
             {th ? 'ดำเนินการต่อ (ESC)' : zh ? '继续观测 (ESC)' : 'RESUME (ESC)'}
           </button>
