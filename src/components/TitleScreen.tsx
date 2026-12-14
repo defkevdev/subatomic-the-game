@@ -131,24 +131,24 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   return (
     <div className="relative z-10 min-h-dvh w-full overflow-x-hidden flex flex-col justify-between bg-transparent text-slate-100">
       {/* Top Perimeter Utility Controls */}
-      <header className="relative z-20 flex items-start justify-between gap-3 px-5 sm:px-8 pt-4">
-        <div className="flex flex-wrap items-center gap-2">
+      <header className="relative z-20 flex flex-col items-stretch gap-2 px-3 pt-3 md:flex-row md:items-start md:justify-between md:gap-3 md:px-8 md:pt-4 w-full max-w-full min-w-0">
+        <div className="flex flex-wrap items-center gap-1.5 md:gap-2 min-w-0">
           {researcherProfile && researcherLevel ? (
             <button
               type="button"
               onClick={onOpenResearcherCard}
-              className="inline-flex items-center gap-2.5 pl-1.5 pr-3 py-1 bg-[#0B1428]/95 hover:bg-[#132242] border-2 border-[#38BDF8] text-left transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-[2px_2px_0_rgba(2,6,23,0.9)]"
+              className="inline-flex items-center gap-2 pl-1 pr-2 py-1 md:gap-2.5 md:pl-1.5 md:pr-3 md:py-1 bg-[#0B1428]/95 hover:bg-[#132242] border-2 border-[#38BDF8] text-left transition-colors whitespace-nowrap shrink-0 max-w-full cursor-pointer shadow-[2px_2px_0_rgba(2,6,23,0.9)]"
             >
               <PixelFrame
                 frameId={researcherProfile.selectedFrame}
                 avatarId={researcherProfile.selectedAvatar}
-                sizeClass="w-8 h-8"
+                sizeClass="w-7 h-7 md:w-8 md:h-8"
               />
               <div className="min-w-0 leading-tight">
-                <div className="font-sans text-xs font-bold text-white max-w-[130px] truncate">
+                <div className="font-sans text-[11px] md:text-xs font-bold text-white max-w-[96px] md:max-w-[130px] truncate">
                   {researcherProfile.displayName}
                 </div>
-                <div className="font-pixel text-[10px] text-[#FACC15]">
+                <div className="font-pixel text-[9px] md:text-[10px] text-[#FACC15]">
                   LV. {researcherLevel.level}/{MAX_RESEARCHER_LEVEL}
                 </div>
               </div>
@@ -158,9 +158,9 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
               type="button"
               disabled={authBusy}
               onClick={onPlayerLogin}
-              className="inline-flex items-center gap-2 px-3 py-2 bg-[#0B1428]/95 hover:bg-[#132242] disabled:opacity-60 border-2 border-[#A855F7]/75 hover:border-[#38BDF8] text-xs font-pixel text-slate-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-[2px_2px_0_rgba(2,6,23,0.85)]"
+              className="inline-flex items-center gap-1.5 px-2 py-1.5 md:gap-2 md:px-3 md:py-2 bg-[#0B1428]/95 hover:bg-[#132242] disabled:opacity-60 border-2 border-[#A855F7]/75 hover:border-[#38BDF8] text-[10px] md:text-xs font-pixel text-slate-100 transition-colors whitespace-nowrap shrink-0 max-w-full cursor-pointer shadow-[2px_2px_0_rgba(2,6,23,0.85)]"
             >
-              <LogIn className="w-4 h-4 text-[#C084FC]" />
+              <LogIn className="w-3.5 h-3.5 md:w-4 md:h-4 text-[#C084FC] shrink-0" />
               <span>
                 {authBusy
                   ? th
@@ -180,32 +180,32 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
           <button
             type="button"
             onClick={onOpenGuide}
-            className="inline-flex items-center gap-2 px-3 py-2 bg-[#0B1428]/90 hover:bg-[#132242] border-2 border-[#38BDF8]/55 text-xs font-pixel text-slate-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-[2px_2px_0_rgba(2,6,23,0.85)]"
+            className="inline-flex items-center gap-1.5 px-2 py-1.5 md:gap-2 md:px-3 md:py-2 bg-[#0B1428]/90 hover:bg-[#132242] border-2 border-[#38BDF8]/55 text-[10px] md:text-xs font-pixel text-slate-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-[2px_2px_0_rgba(2,6,23,0.85)]"
           >
-            <BookOpen className="w-4 h-4 text-[#38BDF8]" />
+            <BookOpen className="w-3.5 h-3.5 md:w-4 md:h-4 text-[#38BDF8] shrink-0" />
             <span>{th ? 'คู่มือ' : zh ? '观测指南' : 'GAME GUIDE'}</span>
           </button>
 
           <button
             type="button"
             onClick={onOpenAdmin}
-            className="inline-flex items-center gap-1.5 px-3 py-2 bg-[#0B1428]/90 hover:bg-[#132242] border-2 border-slate-600/80 hover:border-[#38BDF8]/60 text-xs font-pixel text-slate-300 hover:text-cyan-200 transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-[2px_2px_0_rgba(2,6,23,0.85)]"
+            className="inline-flex items-center gap-1 px-2 py-1.5 md:gap-1.5 md:px-3 md:py-2 bg-[#0B1428]/90 hover:bg-[#132242] border-2 border-slate-600/80 hover:border-[#38BDF8]/60 text-[10px] md:text-xs font-pixel text-slate-300 hover:text-cyan-200 transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-[2px_2px_0_rgba(2,6,23,0.85)]"
           >
-            <ShieldCheck className="w-4 h-4 text-[#38BDF8]" />
+            <ShieldCheck className="w-3.5 h-3.5 md:w-4 md:h-4 text-[#38BDF8] shrink-0" />
             <span>{th ? 'แอดมิน' : zh ? '控制台' : 'ADMIN'}</span>
           </button>
 
           <button
             type="button"
             onClick={onOpenPatchNotes}
-            className={`inline-flex items-center gap-2 px-3 py-2 border-2 text-xs font-pixel transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+            className={`inline-flex items-center gap-1.5 px-2 py-1.5 md:gap-2 md:px-3 md:py-2 border-2 text-[10px] md:text-xs font-pixel transition-colors whitespace-nowrap shrink-0 max-w-full cursor-pointer ${
               hasUnreadPatchNotes
                 ? 'bg-[#0B1428]/95 hover:bg-[#132242] border-[#FACC15]/85 hover:border-[#FACC15] text-amber-100 shadow-[0_0_14px_rgba(250,204,21,0.22),2px_2px_0_rgba(2,6,23,0.85)]'
                 : 'bg-[#0B1428]/90 hover:bg-[#132242] border-[#38BDF8]/55 hover:border-[#38BDF8] text-slate-100 shadow-[2px_2px_0_rgba(2,6,23,0.85)]'
             }`}
           >
             <Terminal
-              className={`w-4 h-4 shrink-0 ${
+              className={`w-3.5 h-3.5 md:w-4 md:h-4 shrink-0 ${
                 hasUnreadPatchNotes ? 'text-[#FACC15]' : 'text-[#38BDF8]'
               }`}
             />
@@ -217,7 +217,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                 : `PATCH NOTES ${LATEST_PATCH_VERSION}`}
             </span>
             {hasUnreadPatchNotes && (
-              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 bg-[#FACC15] text-slate-950 font-pixel text-[9px] font-bold leading-none tracking-wider shadow-[0_0_8px_rgba(250,204,21,0.65)]">
+              <span className="inline-flex items-center gap-1 px-1 py-0.5 md:px-1.5 bg-[#FACC15] text-slate-950 font-pixel text-[8px] md:text-[9px] font-bold leading-none tracking-wider shadow-[0_0_8px_rgba(250,204,21,0.65)]">
                 <span className="w-1.5 h-1.5 bg-slate-950 animate-pulse shrink-0" aria-hidden="true" />
                 <span>NEW</span>
               </span>
@@ -225,14 +225,14 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
           </button>
         </div>
 
-        {/* Stacked Right Square Pixel Utility Icons */}
-        <div className="flex flex-col items-end gap-1.5">
+        {/* Stacked Right Square Pixel Utility Icons (row on mobile < 768px, stacked right on >= 768px) */}
+        <div className="flex flex-row items-center justify-end gap-1.5 w-full md:w-auto md:flex-col md:items-end md:justify-start md:gap-1.5 shrink-0">
           <button
             type="button"
             onClick={onOpenLeaderboard}
-            className="inline-flex items-center gap-2 px-3 py-2 bg-[#0B1428]/95 hover:bg-[#132242] border-2 border-[#FACC15]/75 hover:border-[#FACC15] text-xs font-pixel text-amber-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-[2px_2px_0_rgba(2,6,23,0.85)]"
+            className="mr-auto md:mr-0 inline-flex items-center gap-1.5 px-2.5 py-1.5 md:gap-2 md:px-3 md:py-2 bg-[#0B1428]/95 hover:bg-[#132242] border-2 border-[#FACC15]/75 hover:border-[#FACC15] text-[10px] md:text-xs font-pixel text-amber-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-[2px_2px_0_rgba(2,6,23,0.85)]"
           >
-            <Trophy className="w-4 h-4 text-[#FACC15]" />
+            <Trophy className="w-3.5 h-3.5 md:w-4 md:h-4 text-[#FACC15] shrink-0" />
             <span>{th ? 'อันดับโลก (Top 50)' : zh ? '全球排行榜 (前50)' : 'TOP 50 RANK'}</span>
           </button>
           <button
@@ -240,12 +240,12 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             onClick={onToggleMute}
             aria-label={muted ? (zh ? '开启音效' : 'Unmute audio') : zh ? '静音' : 'Mute audio'}
             title={muted ? (zh ? '开启音效' : 'Unmute') : zh ? '静音' : 'Mute'}
-            className="w-9 h-9 flex items-center justify-center bg-[#0B1428]/90 hover:bg-[#132242] border-2 border-[#38BDF8]/55 text-slate-100 transition-colors cursor-pointer shadow-[2px_2px_0_rgba(2,6,23,0.85)]"
+            className="w-8 h-8 md:w-9 md:h-9 flex items-center justify-center bg-[#0B1428]/90 hover:bg-[#132242] border-2 border-[#38BDF8]/55 text-slate-100 transition-colors shrink-0 cursor-pointer shadow-[2px_2px_0_rgba(2,6,23,0.85)]"
           >
             {muted ? (
-              <VolumeX className="w-4 h-4 text-slate-400" />
+              <VolumeX className="w-3.5 h-3.5 md:w-4 md:h-4 text-slate-400" />
             ) : (
-              <Volume2 className="w-4 h-4 text-[#38BDF8]" />
+              <Volume2 className="w-3.5 h-3.5 md:w-4 md:h-4 text-[#38BDF8]" />
             )}
           </button>
           <button
@@ -253,7 +253,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             onClick={onToggleLanguage}
             title="TH → EN → 中文"
             aria-label="Switch language (TH / EN / 中文)"
-            className="min-w-9 h-9 px-2 flex items-center justify-center bg-[#0B1428]/90 hover:bg-[#132242] border-2 border-[#38BDF8]/55 text-[10px] font-pixel text-cyan-200 transition-colors whitespace-nowrap cursor-pointer shadow-[2px_2px_0_rgba(2,6,23,0.85)]"
+            className="min-w-8 h-8 md:min-w-9 md:h-9 px-2 flex items-center justify-center bg-[#0B1428]/90 hover:bg-[#132242] border-2 border-[#38BDF8]/55 text-[10px] font-pixel text-cyan-200 transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-[2px_2px_0_rgba(2,6,23,0.85)]"
           >
             {th ? 'TH' : zh ? '中文' : 'EN'}
           </button>
@@ -261,7 +261,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
       </header>
 
       {/* Main Centered Pixel Title Lockup + Interactive Command Deck */}
-      <main className="relative z-20 flex-1 flex flex-col items-center justify-between px-4 sm:px-8 pt-4 pb-16 sm:pb-6">
+      <main className="relative z-20 flex-1 flex flex-col items-center justify-between px-3 pt-4 pb-4 md:px-8 md:pb-6">
         {/* Collider Zone Title Lockup */}
         <div className="text-center space-y-2.5 mt-4 sm:mt-8">
           <h1 className="font-pixel pixel-title-shadow text-3xl sm:text-5xl md:text-6xl font-bold tracking-widest text-white leading-none">
@@ -326,7 +326,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                 </div>
               </div>
 
-              <div className="shrink-0 flex sm:flex-col items-center sm:items-end justify-between gap-2 pt-2 sm:pt-0 border-t sm:border-t-0 border-amber-500/25">
+              <div className="shrink-0 flex flex-wrap md:flex-nowrap sm:flex-col items-center sm:items-end justify-between gap-2 pt-2 sm:pt-0 border-t sm:border-t-0 border-amber-500/25">
                 <div className="flex flex-col items-start sm:items-end gap-1">
                   <EventHorizonBadge rankStep={ehRankStep} rp={ehRp} size="sm" />
                   <div className="flex items-center gap-2 w-32">
@@ -430,7 +430,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
 
             {/* Category Pixel Grid */}
             <div className="space-y-2">
-              <div className="flex items-center justify-between text-xs font-mono-num text-slate-400">
+              <div className="flex flex-wrap md:flex-nowrap items-center justify-between gap-y-1 text-xs font-mono-num text-slate-400">
                 <span className="font-pixel text-[11px] text-[#38BDF8]">
                   {th
                     ? `หมวดหมู่คำถาม (${totalCategoryCount} หมวด)`
@@ -553,7 +553,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
       </main>
 
       {/* Dark Minimal Space-Grid Legal & AI Transparency Footer */}
-      <footer className="relative z-20 w-full px-4 sm:px-8 pt-2 pb-16 lg:pb-5">
+      <footer className="relative z-20 w-full px-3 pt-2 pb-3 md:px-8 md:pb-16 lg:pb-5">
         <div
           style={{
             backgroundImage:

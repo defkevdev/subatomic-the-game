@@ -356,6 +356,108 @@ service cloud.firestore {
         && data.createdAt is timestamp;
     }
 
+    function isValidAnswerCache(data) {
+      return data.keys().hasAll([
+          'questionId',
+          'normalizedAnswer',
+          'isCorrect',
+          'matchedEntity',
+          'tier',
+          'sharePct',
+          'scaleValue',
+          'scaleUnit',
+          'note',
+          'noteLang',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'questionId',
+          'normalizedAnswer',
+          'isCorrect',
+          'matchedEntity',
+          'tier',
+          'sharePct',
+          'scaleValue',
+          'scaleUnit',
+          'note',
+          'noteLang',
+          'createdAt'
+        ])
+        && data.questionId is string && data.questionId.size() >= 1 && data.questionId.size() <= 80
+        && data.normalizedAnswer is string && data.normalizedAnswer.size() >= 1 && data.normalizedAnswer.size() <= 120
+        && data.isCorrect is bool && data.isCorrect == true
+        && data.matchedEntity is string && data.matchedEntity.size() >= 1 && data.matchedEntity.size() <= 120
+        && data.tier is string && data.tier in ['plankton', 'too_clever', 'schooler', 'rare', 'deep_cut', 'krillion']
+        && data.sharePct is int && data.sharePct >= 1 && data.sharePct <= 85
+        && (data.scaleValue is int || data.scaleValue is float) && data.scaleValue >= 0 && data.scaleValue <= 1000
+        && data.scaleUnit is string && data.scaleUnit in ['km', 'm', 'cm', 'mm', 'µm', 'nm', 'subatomic']
+        && data.note is string && data.note.size() <= 240
+        && data.noteLang is string && data.noteLang in ['th', 'en', 'zh']
+        && data.createdAt is timestamp;
+    }
+
+    function isValidLivePresenceCategory(val) {
+      return val is string && val in [
+        'all',
+        'geography',
+        'nature',
+        'science',
+        'food',
+        'movies',
+        'music',
+        'games',
+        'history',
+        'substances',
+        'anime',
+        'art',
+        'creators',
+        'psychology',
+        'poker',
+        'gambling',
+        'china',
+        'thailand',
+        'tech',
+        'fashion',
+        'everyday_objects'
+      ];
+    }
+
+    function isValidLivePresence(data) {
+      return data.keys().hasAll([
+          'sessionId',
+          'uid',
+          'playerName',
+          'status',
+          'mode',
+          'category',
+          'scaleLabel',
+          'scaleExponent',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'sessionId',
+          'uid',
+          'playerName',
+          'status',
+          'mode',
+          'category',
+          'scaleLabel',
+          'scaleExponent',
+          'updatedAt'
+        ])
+        && data.sessionId is string && data.sessionId.size() >= 1 && data.sessionId.size() <= 64
+        && isValidId(data.sessionId)
+        && (data.uid == null || (isSignedIn() && isValidId(data.uid) && data.uid == request.auth.uid))
+        && data.playerName is string && data.playerName.size() >= 1 && data.playerName.size() <= 40
+        && data.status is string && data.status in ['lobby', 'playing', 'paused', 'gameover', 'offline']
+        && data.mode is string && data.mode in ['lobby', 'classic', 'foam', 'event_horizon']
+        && isValidLivePresenceCategory(data.category)
+        && data.scaleLabel is string && data.scaleLabel.size() >= 1 && data.scaleLabel.size() <= 40
+        && (data.scaleExponent is int || data.scaleExponent is float)
+        && data.scaleExponent >= 0 && data.scaleExponent <= 1000
+        && data.updatedAt is timestamp;
+    }
+
     // 4. Feedback & Bug Reports Collection
     match /feedback_reports/{reportId} {
       allow read, write: if isAdmin();
@@ -541,6 +643,55 @@ service cloud.firestore {
       allow create: if isValidId(visitId)
         && isValidVisit(incoming())
         && incoming().createdAt == request.time;
+    }
+
+    // 9. Shared AI Answer Cache Collection (Single-Doc Get, Immutable Create-Only, Admin Manage)
+    match /answer_cache/{cacheId} {
+      allow read, write: if isAdmin();
+      allow get: if isValidId(cacheId);
+      allow create: if isValidId(cacheId)
+        && isValidAnswerCache(incoming())
+        && incoming().isCorrect == true
+        && incoming().createdAt == request.time;
+    }
+
+    // 10. Event-Driven Live Player Presence Collection (Admin Read/Manage, Session-Scoped Write)
+    match /live_presence/{sessionId} {
+      allow read, write: if isAdmin();
+      allow create: if isValidId(sessionId)
+        && isValidLivePresence(incoming())
+        && incoming().sessionId == sessionId
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(sessionId)
+        && isValidLivePresence(incoming())
+        && incoming().sessionId == sessionId
+        && incoming().sessionId == existing().sessionId
+        && (existing().uid == null || (isSignedIn() && existing().uid == request.auth.uid))
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Update active lobby/gameplay state, mode, category, or scale
+          (
+            incoming().status != 'offline'
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'uid',
+              'playerName',
+              'status',
+              'mode',
+              'category',
+              'scaleLabel',
+              'scaleExponent',
+              'updatedAt'
+            ])
+          ) ||
+          // Action 2: Mark session offline on page exit
+          (
+            incoming().status == 'offline'
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'status',
+              'updatedAt'
+            ])
+          )
+        );
     }
   }
 }

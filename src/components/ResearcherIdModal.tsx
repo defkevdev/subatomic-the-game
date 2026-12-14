@@ -320,59 +320,59 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
     >
       {/* Main Researcher ID Card Dialog */}
       <div
-        className="w-full max-w-3xl bg-[#071122] border-2 p-4 sm:p-6 pixel-cta-glow flex flex-col gap-4 max-h-[93dvh] font-sans"
+        className="w-full max-w-full md:max-w-3xl min-w-0 overflow-x-hidden bg-[#071122] border-2 p-3 md:p-6 pixel-cta-glow flex flex-col gap-3 md:gap-4 max-h-[93dvh] font-sans"
         style={{ borderColor: titleMeta.accentColor }}
       >
         {/* Top Lab Pass Header Bar */}
-        <div className="flex items-center justify-between gap-3 pb-3 border-b border-slate-800 shrink-0">
-          <div className="flex items-center gap-2.5 min-w-0">
+        <div className="flex items-center justify-between gap-2 md:gap-3 pb-3 border-b border-slate-800 shrink-0 min-w-0">
+          <div className="flex items-center gap-2 md:gap-2.5 min-w-0">
             <UserCheck className="w-5 h-5 text-[#38BDF8] shrink-0" />
             <div className="min-w-0">
-              <div className="font-pixel text-sm sm:text-base font-bold text-white truncate">
+              <div className="font-pixel text-xs md:text-base font-bold text-white truncate">
                 {th
                   ? 'บัตรประจำตัวนักวิจัยควอนตัม'
                   : zh
                   ? '量子研究员档案卡'
                   : 'QUANTUM RESEARCHER ID CARD'}
               </div>
-              <div className="font-mono-num text-[11px] text-[#38BDF8] tracking-wider">
+              <div className="font-mono-num text-[10px] md:text-[11px] text-[#38BDF8] tracking-wider truncate">
                 {zh ? `研究员编号: ${researcherCode} · 云端同步已开启` : `RESEARCHER ID: ${researcherCode} · CLOUD SYNC ACTIVE`}
               </div>
             </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 md:gap-2 shrink-0">
             <button
               type="button"
               onClick={onOpenLeaderboard}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-[#0B172B] hover:bg-[#132242] border border-[#FACC15]/60 hover:border-[#FACC15] text-xs font-pixel text-amber-200 transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-2 md:px-2.5 py-1.5 bg-[#0B172B] hover:bg-[#132242] border border-[#FACC15]/60 hover:border-[#FACC15] text-xs font-pixel text-amber-200 transition-colors cursor-pointer"
             >
               <Trophy className="w-3.5 h-3.5 text-[#FACC15]" />
-              <span className="hidden sm:inline">{th ? 'อันดับโลก' : zh ? '排行榜' : 'Top 50'}</span>
+              <span className="hidden md:inline">{th ? 'อันดับโลก' : zh ? '排行榜' : 'Top 50'}</span>
             </button>
             <button
               type="button"
               onClick={onOpenLogbook}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-[#0B172B] hover:bg-[#132242] border border-[#38BDF8]/60 hover:border-[#38BDF8] text-xs font-pixel text-cyan-200 transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-2 md:px-2.5 py-1.5 bg-[#0B172B] hover:bg-[#132242] border border-[#38BDF8]/60 hover:border-[#38BDF8] text-xs font-pixel text-cyan-200 transition-colors cursor-pointer"
             >
               <BookOpen className="w-3.5 h-3.5 text-[#38BDF8]" />
-              <span className="hidden sm:inline">
+              <span className="hidden md:inline">
                 {th ? 'สถิติ & ประวัติ' : zh ? '统计与记录' : 'Stats & History'}
               </span>
             </button>
             <button
               type="button"
               onClick={onSignOut}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-[#0B172B] hover:bg-rose-950/60 border border-slate-700 hover:border-rose-400/60 text-xs text-slate-300 hover:text-rose-200 transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-2 md:px-2.5 py-1.5 bg-[#0B172B] hover:bg-rose-950/60 border border-slate-700 hover:border-rose-400/60 text-xs text-slate-300 hover:text-rose-200 transition-colors cursor-pointer"
             >
               <LogOut className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">{th ? 'ออกจากระบบ' : zh ? '退出登录' : 'Sign Out'}</span>
+              <span className="hidden md:inline">{th ? 'ออกจากระบบ' : zh ? '退出登录' : 'Sign Out'}</span>
             </button>
             <button
               type="button"
               onClick={onClose}
               aria-label={zh ? '关闭' : 'Close'}
-              className="p-1.5 text-slate-400 hover:text-white transition-colors cursor-pointer"
+              className="p-1 md:p-1.5 text-slate-400 hover:text-white transition-colors cursor-pointer"
             >
               <X className="w-5 h-5" />
             </button>
@@ -380,7 +380,7 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
         </div>
 
         {/* Hero Researcher Card Identity Strip */}
-        <div className="flex flex-col sm:flex-row items-center sm:items-start gap-4 bg-[#0B172B]/85 border border-slate-700/80 p-4 shrink-0">
+        <div className="flex flex-col md:flex-row items-center md:items-start gap-3 md:gap-4 bg-[#0B172B]/85 border border-slate-700/80 p-3 md:p-4 shrink-0 w-full max-w-full min-w-0 overflow-hidden">
           <div className="flex flex-col items-center gap-2.5 shrink-0">
             <PixelFrame
               frameId={profile.selectedFrame}
@@ -403,9 +403,9 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
             </button>
           </div>
 
-          <div className="flex-1 w-full min-w-0 space-y-2.5 text-center sm:text-left">
+          <div className="flex-1 w-full min-w-0 space-y-2.5 text-center md:text-left">
             {/* Editable Display Name */}
-            <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
+            <div className="flex flex-wrap items-center justify-center md:justify-start gap-2">
               {editingName ? (
                 <div className="flex items-center gap-1.5 w-full max-w-xs">
                   <input
@@ -432,8 +432,8 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
                 </div>
               ) : (
                 <>
-                  <div className="flex items-center gap-2">
-                    <h3 className="text-lg sm:text-xl font-bold text-white truncate max-w-full">
+                  <div className="flex flex-wrap md:flex-nowrap items-center justify-center md:justify-start gap-2 min-w-0 max-w-full">
+                    <h3 className="text-lg md:text-xl font-bold text-white truncate max-w-full">
                       {profile.displayName}
                     </h3>
                     <EventHorizonBadge rankStep={currentEhRankStep} rp={currentEhRp} size="sm" />
@@ -465,7 +465,7 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
                   ? `${titleMeta.titleZh} · ${titleMeta.titleEn}`
                   : titleMeta.titleEn}
               </div>
-              <div className="flex flex-wrap items-center justify-center sm:justify-start gap-1">
+              <div className="flex flex-wrap items-center justify-center md:justify-start gap-1">
                 {RESEARCHER_TITLES.map((t) => {
                   const unlocked = isTitleUnlocked(t.id, profile);
                   const active = profile.equippedTitle === t.id;
@@ -525,12 +525,12 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
         />
 
         {/* Main Card Tabs */}
-        <div className="flex flex-wrap items-center justify-between gap-2 shrink-0">
-          <div className="inline-flex p-1 bg-[#0B172B] border border-slate-700/70 gap-1 overflow-x-auto max-w-full">
+        <div className="flex flex-wrap items-center justify-between gap-2 shrink-0 w-full max-w-full min-w-0">
+          <div className="grid grid-cols-3 w-full md:w-auto md:inline-flex p-1 bg-[#0B172B] border border-slate-700/70 gap-1 md:overflow-x-auto max-w-full">
             <button
               type="button"
               onClick={() => setActiveTab('overview')}
-              className={`px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+              className={`min-w-0 flex items-center justify-center text-center px-1.5 py-1.5 text-[10px] leading-tight whitespace-normal break-words md:block md:px-3.5 md:py-1.5 md:text-xs md:leading-normal md:whitespace-nowrap font-semibold transition-colors cursor-pointer ${
                 activeTab === 'overview'
                   ? 'bg-[#38BDF8]/20 text-[#38BDF8] border border-[#38BDF8]/50'
                   : 'text-slate-400 hover:text-slate-200 border border-transparent'
@@ -541,7 +541,7 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
             <button
               type="button"
               onClick={() => setActiveTab('event_horizon')}
-              className={`px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+              className={`min-w-0 flex items-center justify-center text-center px-1.5 py-1.5 text-[10px] leading-tight whitespace-normal break-words md:block md:px-3.5 md:py-1.5 md:text-xs md:leading-normal md:whitespace-nowrap font-semibold transition-colors cursor-pointer ${
                 activeTab === 'event_horizon'
                   ? 'bg-amber-500/20 text-[#FEF08A] border border-[#FACC15]/60'
                   : 'text-slate-400 hover:text-slate-200 border border-transparent'
@@ -556,7 +556,7 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
             <button
               type="button"
               onClick={() => setActiveTab('vault')}
-              className={`px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+              className={`min-w-0 flex items-center justify-center text-center px-1.5 py-1.5 text-[10px] leading-tight whitespace-normal break-words md:block md:px-3.5 md:py-1.5 md:text-xs md:leading-normal md:whitespace-nowrap font-semibold transition-colors cursor-pointer ${
                 activeTab === 'vault'
                   ? 'bg-[#38BDF8]/20 text-[#38BDF8] border border-[#38BDF8]/50'
                   : 'text-slate-400 hover:text-slate-200 border border-transparent'
@@ -576,47 +576,47 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
         </div>
 
         {/* Scrollable Main Content */}
-        <div className="flex-1 min-h-[200px] overflow-y-auto pr-1 space-y-4">
+        <div className="flex-1 min-h-[200px] min-w-0 w-full max-w-full overflow-y-auto overflow-x-hidden pr-0 md:pr-1 space-y-3 md:space-y-4">
           {activeTab === 'overview' ? (
             <>
               {/* 4 Core Stat Cards */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                <div className="bg-[#0B172B]/90 border border-slate-800 px-3 py-2.5">
-                  <div className="text-[11px] text-slate-400">
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-2 md:gap-2.5 w-full max-w-full">
+                <div className="min-w-0 max-w-full overflow-hidden bg-[#0B172B]/90 border border-slate-800 px-2.5 py-2 md:px-3 md:py-2.5">
+                  <div className="text-[10px] md:text-[11px] text-slate-400 truncate">
                     {th ? 'สเกลเล็กที่สุด' : zh ? '触及最小尺度' : 'Smallest Scale'}
                   </div>
-                  <div className="font-mono-num text-base font-bold text-[#38BDF8] mt-0.5">
+                  <div className="font-mono-num text-sm md:text-base font-bold text-[#38BDF8] mt-0.5 break-words">
                     {bestExponent > 0 ? bestScaleFmt.shortText : '1 km'}
                   </div>
                 </div>
-                <div className="bg-[#0B172B]/90 border border-slate-800 px-3 py-2.5">
-                  <div className="text-[11px] text-slate-400">
+                <div className="min-w-0 max-w-full overflow-hidden bg-[#0B172B]/90 border border-slate-800 px-2.5 py-2 md:px-3 md:py-2.5">
+                  <div className="text-[10px] md:text-[11px] text-slate-400 truncate">
                     {th ? 'ระดับ Planck สะสม' : zh ? '普朗克命中' : 'Planck Hits'}
                   </div>
-                  <div className="font-mono-num text-base font-bold text-[#FACC15] mt-0.5">
+                  <div className="font-mono-num text-sm md:text-base font-bold text-[#FACC15] mt-0.5 break-words">
                     {profile.stats.totalPlanckHits}
                   </div>
                 </div>
-                <div className="bg-[#0B172B]/90 border border-slate-800 px-3 py-2.5">
-                  <div className="text-[11px] text-slate-400">
+                <div className="min-w-0 max-w-full overflow-hidden bg-[#0B172B]/90 border border-slate-800 px-2.5 py-2 md:px-3 md:py-2.5">
+                  <div className="text-[10px] md:text-[11px] text-slate-400 truncate">
                     {th ? 'จำนวนรอบที่ทดลอง' : zh ? '实验总场次' : 'Total Runs'}
                   </div>
-                  <div className="font-mono-num text-base font-bold text-[#F472B6] mt-0.5">
+                  <div className="font-mono-num text-sm md:text-base font-bold text-[#F472B6] mt-0.5 break-words">
                     {profile.stats.totalRuns}
                   </div>
                 </div>
-                <div className="bg-[#0B172B]/90 border border-slate-800 px-3 py-2.5">
-                  <div className="text-[11px] text-slate-400">
+                <div className="min-w-0 max-w-full overflow-hidden bg-[#0B172B]/90 border border-slate-800 px-2.5 py-2 md:px-3 md:py-2.5">
+                  <div className="text-[10px] md:text-[11px] text-slate-400 truncate">
                     {th ? 'โจทย์ที่ค้นพบ' : zh ? '已探索题目' : 'Explored'}
                   </div>
-                  <div className="font-mono-num text-base font-bold text-emerald-400 mt-0.5">
+                  <div className="font-mono-num text-sm md:text-base font-bold text-emerald-400 mt-0.5 break-words">
                     {profile.seenPromptIds.length}/{ALL_PROMPTS.length}
                   </div>
                 </div>
               </div>
 
               {/* Category Mastery Bars */}
-              <div className="space-y-2">
+              <div className="space-y-2 min-w-0 max-w-full">
                 <div className="flex items-center justify-between text-xs font-semibold text-slate-300">
                   <span>
                     {th
@@ -626,7 +626,7 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
                       : `Category Mastery (${masteryEntries.length})`}
                   </span>
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-2 w-full max-w-full">
                   {masteryEntries.map(({ cat, runs, totalPoints }) => {
                     const pct =
                       totalPoints > 0
@@ -635,9 +635,9 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
                     return (
                       <div
                         key={cat.id}
-                        className="bg-[#0B172B]/75 border border-slate-800 px-3 py-2 space-y-1"
+                        className="min-w-0 max-w-full overflow-hidden bg-[#0B172B]/75 border border-slate-800 px-2.5 md:px-3 py-2 space-y-1"
                       >
-                        <div className="flex items-center justify-between text-xs">
+                        <div className="flex items-center justify-between gap-2 text-xs min-w-0">
                           <span className="text-slate-200 font-medium truncate">
                             {th ? cat.labelTh : zh ? cat.labelZh : cat.labelEn}
                           </span>
@@ -666,11 +666,11 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
           ) : activeTab === 'event_horizon' ? (
             <>
               {/* Dark Luxury Event Horizon Ranked Card */}
-              <div className="bg-gradient-to-br from-[#0D0718] via-[#090412] to-[#150D2A] border-2 border-[#FACC15]/70 p-4 sm:p-5 shadow-[0_0_35px_rgba(250,204,21,0.22)] space-y-4">
-                <div className="flex items-center justify-between border-b border-purple-500/30 pb-3">
-                  <div className="flex items-center gap-2.5">
-                    <Sparkles className="w-5 h-5 text-[#FACC15]" />
-                    <div>
+              <div className="w-full max-w-full min-w-0 overflow-hidden bg-gradient-to-br from-[#0D0718] via-[#090412] to-[#150D2A] border-2 border-[#FACC15]/70 p-3 md:p-5 shadow-[0_0_35px_rgba(250,204,21,0.22)] space-y-3 md:space-y-4">
+                <div className="flex flex-wrap md:flex-nowrap items-center justify-between gap-2 border-b border-purple-500/30 pb-3 min-w-0">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <Sparkles className="w-5 h-5 text-[#FACC15] shrink-0" />
+                    <div className="min-w-0">
                       <div className="font-pixel text-xs tracking-widest text-amber-300">
                         {zh ? '事件视界 · EVENT HORIZON 排位' : 'EVENT HORIZON RANKED'}
                       </div>
@@ -683,27 +683,27 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
                       </div>
                     </div>
                   </div>
-                  <div className="text-right">
+                  <div className="text-left md:text-right shrink-0">
                     <div className="text-[11px] text-purple-300 font-pixel">
                       {th ? 'ยศสูงสุดตลอดกาล' : zh ? '历史最高段位' : 'PEAK RANK'}
                     </div>
-                    <div className="font-pixel text-xs sm:text-sm font-bold text-[#FACC15]">
+                    <div className="font-pixel text-xs md:text-sm font-bold text-[#FACC15]">
                       {peakEhSnap.displayLabel}
                     </div>
                   </div>
                 </div>
 
                 {/* Current Rank & RP Progress */}
-                <div className="flex flex-col sm:flex-row items-center justify-between gap-4 bg-[#0A0412]/80 border border-purple-500/40 p-4">
-                  <div className="flex items-center gap-3">
+                <div className="flex flex-col md:flex-row items-center justify-between gap-3 md:gap-4 bg-[#0A0412]/80 border border-purple-500/40 p-3 md:p-4 min-w-0">
+                  <div className="flex items-center gap-3 shrink-0">
                     <EventHorizonBadge rankStep={currentEhRankStep} rp={currentEhRp} size="lg" />
                   </div>
-                  <div className="flex-1 w-full max-w-sm space-y-1.5">
-                    <div className="flex items-center justify-between text-xs font-mono-num">
-                      <span className="font-pixel text-amber-200">
+                  <div className="flex-1 w-full max-w-sm space-y-1.5 min-w-0">
+                    <div className="flex items-center justify-between gap-2 text-xs font-mono-num">
+                      <span className="font-pixel text-amber-200 truncate">
                         {currentEhSnap.displayLabel}
                       </span>
-                      <span className="text-slate-300">
+                      <span className="text-slate-300 shrink-0">
                         {currentEhSnap.rp} / {currentEhSnap.maxRp} RP
                       </span>
                     </div>
@@ -718,43 +718,43 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
               </div>
 
               {/* 4 Stat Cards */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                <div className="bg-[#0A0412]/90 border border-purple-500/40 px-3 py-2.5">
-                  <div className="text-[11px] text-purple-300">
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-2 md:gap-2.5 w-full max-w-full">
+                <div className="min-w-0 max-w-full overflow-hidden bg-[#0A0412]/90 border border-purple-500/40 px-2.5 py-2 md:px-3 md:py-2.5">
+                  <div className="text-[10px] md:text-[11px] text-purple-300 truncate">
                     {th ? 'รอบที่เล่น' : zh ? '排位场次' : 'Matches Played'}
                   </div>
-                  <div className="font-mono-num text-base font-bold text-[#FACC15] mt-0.5">
+                  <div className="font-mono-num text-sm md:text-base font-bold text-[#FACC15] mt-0.5 break-words">
                     {ehRunsCount}
                   </div>
                 </div>
-                <div className="bg-[#0A0412]/90 border border-purple-500/40 px-3 py-2.5">
-                  <div className="text-[11px] text-purple-300">
+                <div className="min-w-0 max-w-full overflow-hidden bg-[#0A0412]/90 border border-purple-500/40 px-2.5 py-2 md:px-3 md:py-2.5">
+                  <div className="text-[10px] md:text-[11px] text-purple-300 truncate">
                     {th ? 'ผลงานดีที่สุด' : zh ? '最佳战绩' : 'Best Run'}
                   </div>
-                  <div className="font-mono-num text-base font-bold text-[#38BDF8] mt-0.5">
+                  <div className="font-mono-num text-sm md:text-base font-bold text-[#38BDF8] mt-0.5 break-words">
                     {ehBestCorrect} / 20 Qs
                   </div>
                 </div>
-                <div className="bg-[#0A0412]/90 border border-purple-500/40 px-3 py-2.5">
-                  <div className="text-[11px] text-purple-300">
+                <div className="min-w-0 max-w-full overflow-hidden bg-[#0A0412]/90 border border-purple-500/40 px-2.5 py-2 md:px-3 md:py-2.5">
+                  <div className="text-[10px] md:text-[11px] text-purple-300 truncate">
                     {th ? 'ความเร็วเฉลี่ย' : zh ? '平均作答耗时' : 'Avg. Speed'}
                   </div>
-                  <div className="font-mono-num text-base font-bold text-[#C084FC] mt-0.5">
+                  <div className="font-mono-num text-sm md:text-base font-bold text-[#C084FC] mt-0.5 break-words">
                     {ehAvgSpeed}s
                   </div>
                 </div>
-                <div className="bg-[#0A0412]/90 border border-purple-500/40 px-3 py-2.5">
-                  <div className="text-[11px] text-purple-300">
+                <div className="min-w-0 max-w-full overflow-hidden bg-[#0A0412]/90 border border-purple-500/40 px-2.5 py-2 md:px-3 md:py-2.5">
+                  <div className="text-[10px] md:text-[11px] text-purple-300 truncate">
                     {th ? 'ความแม่นยำ' : zh ? '准确率' : 'Accuracy'}
                   </div>
-                  <div className="font-mono-num text-base font-bold text-emerald-400 mt-0.5">
+                  <div className="font-mono-num text-sm md:text-base font-bold text-emerald-400 mt-0.5 break-words">
                     {ehAccuracy}%
                   </div>
                 </div>
               </div>
 
               {/* Recent Event Horizon Match History */}
-              <div className="space-y-2">
+              <div className="space-y-2 min-w-0 max-w-full">
                 <div className="text-xs font-semibold text-purple-200">
                   {th
                     ? 'ประวัติการเล่น EVENT HORIZON ล่าสุด'
@@ -778,22 +778,22 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
                       return (
                         <div
                           key={run.id}
-                          className="flex items-center justify-between gap-3 bg-[#0A0412] border border-purple-500/30 px-3.5 py-2.5 text-xs"
+                          className="min-w-0 max-w-full flex items-center justify-between gap-2 md:gap-3 bg-[#0A0412] border border-purple-500/30 px-2.5 py-2 md:px-3.5 md:py-2.5 text-xs"
                         >
-                          <div>
-                            <div className="font-medium text-white">
+                          <div className="min-w-0 flex-1">
+                            <div className="font-medium text-white truncate">
                               {th
                                 ? 'การแข่งขัน EVENT HORIZON'
                                 : zh
                                 ? '事件视界排位赛'
                                 : 'Event Horizon Ranked Run'}
                             </div>
-                            <div className="font-mono-num text-[11px] text-slate-400">
+                            <div className="font-mono-num text-[11px] text-slate-400 truncate">
                               {new Date(run.dateIso).toLocaleString()} · {correct} / {run.promptsCount}{' '}
                               {th ? 'ข้อ' : zh ? '题命中' : 'correct'}
                             </div>
                           </div>
-                          <div className="text-right">
+                          <div className="text-right shrink-0">
                             <div className={`font-mono-num font-bold text-sm ${netRp >= 0 ? 'text-[#FACC15]' : 'text-rose-400'}`}>
                               {netRp >= 0 ? `+${netRp} RP` : `${netRp} RP`}
                             </div>
@@ -811,11 +811,11 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
           ) : (
             <>
               {/* Trophy Vault (14 Trophies: 7 Quantum Ranks + 7 Apex Trophies) */}
-              <div className="space-y-2.5">
-                <div className="flex items-center justify-between gap-2 text-xs font-semibold text-slate-200">
-                  <div className="flex items-center gap-2">
-                    <Trophy className="w-4 h-4 text-[#FACC15]" />
-                    <span>
+              <div className="space-y-2.5 min-w-0 max-w-full">
+                <div className="flex items-center justify-between gap-2 text-xs font-semibold text-slate-200 min-w-0">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <Trophy className="w-4 h-4 text-[#FACC15] shrink-0" />
+                    <span className="truncate">
                       {th
                         ? `ตู้โชว์ถ้วยรางวัล (Trophy Vault · ${unlockedTrophyCount}/14)`
                         : zh
@@ -823,11 +823,11 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
                         : `Trophy Vault (${unlockedTrophyCount}/14)`}
                     </span>
                   </div>
-                  <span className="font-mono-num text-[11px] text-[#38BDF8]">
+                  <span className="font-mono-num text-[11px] text-[#38BDF8] shrink-0">
                     {Math.round((unlockedTrophyCount / 14) * 100)}%
                   </span>
                 </div>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-2 md:gap-2.5 w-full max-w-full">
                   {ALL_TROPHY_ORDER.map((rId) => {
                     const apex = isApexTrophyId(rId);
                     const apexMeta = apex ? APEX_TROPHIES[rId] : null;
@@ -864,7 +864,7 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
                     return (
                       <div
                         key={rId}
-                        className={`relative flex flex-col items-center text-center p-2.5 border transition-colors ${
+                        className={`relative min-w-0 max-w-full w-full overflow-hidden flex flex-col items-center text-center p-2 md:p-2.5 border transition-colors ${
                           isPinned
                             ? 'bg-[#0D162E] border-amber-400 shadow-[0_0_12px_rgba(250,204,21,0.25)]'
                             : unlocked
@@ -874,11 +874,11 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
                             : 'bg-[#050814]/85 border-slate-800/80'
                         }`}
                       >
-                        <div className="w-full flex items-center justify-between text-[9px] font-pixel mb-1">
+                        <div className="w-full flex items-center justify-between text-[9px] font-pixel mb-1 min-w-0">
                           <span className={apex ? 'text-amber-300/80' : 'text-cyan-400/75'}>
                             {apex ? 'APEX' : 'RANK'}
                           </span>
-                          <div className="flex items-center gap-1">
+                          <div className="flex items-center gap-1 shrink-0">
                             {unlocked ? (
                               <button
                                 type="button"
@@ -910,15 +910,15 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
                           </div>
                         </div>
                         <div className={unlocked ? '' : 'brightness-0 opacity-25'}>
-                          <QuantumTrophy rankId={rId} className="w-12 h-12" />
+                          <QuantumTrophy rankId={rId} className="w-10 h-10 md:w-12 md:h-12" />
                         </div>
                         <div
-                          className="font-pixel text-[10px] font-bold mt-1.5 leading-tight line-clamp-2 w-full"
+                          className="font-pixel text-[9px] md:text-[10px] font-bold mt-1.5 leading-tight line-clamp-2 w-full break-words"
                           style={{ color: unlocked ? accent : '#64748B' }}
                         >
                           {titleEn}
                         </div>
-                        <div className="text-[10px] text-slate-400 leading-tight line-clamp-2 mt-1 w-full">
+                        <div className="text-[9px] md:text-[10px] text-slate-400 leading-tight line-clamp-2 mt-1 w-full break-words">
                           {subLabel}
                         </div>
                       </div>
@@ -954,7 +954,7 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
                 </div>
 
                 {/* Branch Filter Tabs */}
-                <div className="flex flex-wrap gap-1.5">
+                <div className="flex flex-wrap gap-1 md:gap-1.5">
                   {(
                     [
                       { id: 'all', th: 'ทั้งหมด (20)', en: 'All (20)', zh: '全部 (20)' },
@@ -970,7 +970,7 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
                         key={tab.id}
                         type="button"
                         onClick={() => setAchievementFilter(tab.id)}
-                        className={`px-2.5 py-1 border text-[11px] font-semibold transition-colors cursor-pointer ${
+                        className={`px-2 md:px-2.5 py-1 border text-[10px] md:text-[11px] font-semibold transition-colors cursor-pointer ${
                           active
                             ? 'bg-[#38BDF8]/20 border-[#38BDF8] text-white'
                             : 'bg-[#071122] border-slate-700 text-slate-400 hover:text-slate-200 hover:border-slate-500'
@@ -983,7 +983,7 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
                 </div>
 
                 {/* Achievement Cards Grid */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-2 md:gap-2.5 w-full max-w-full">
                   {filteredAchievements.map((ach) => {
                     const unlocked = unlockedAchievementIds.has(ach.id);
                     const masked = Boolean(ach.isSecret && !unlocked);
@@ -999,7 +999,7 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
                     return (
                       <div
                         key={ach.id}
-                        className={`flex items-start gap-3 p-3 border transition-colors ${
+                        className={`min-w-0 max-w-full overflow-hidden flex items-start gap-2 md:gap-3 p-2.5 md:p-3 border transition-colors ${
                           isPinned
                             ? 'bg-[#0D162E] border-amber-400 shadow-[0_0_12px_rgba(250,204,21,0.22)]'
                             : unlocked
@@ -1132,7 +1132,7 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
                     {profile.rarestAnswers.map((item, idx) => (
                       <div
                         key={`${item.promptId}-${idx}`}
-                        className="flex items-center justify-between gap-3 bg-[#0B172B] border border-slate-800 px-3 py-2 text-xs"
+                        className="min-w-0 max-w-full overflow-hidden flex items-center justify-between gap-2 md:gap-3 bg-[#0B172B] border border-slate-800 px-2.5 md:px-3 py-2 text-xs"
                       >
                         <div className="min-w-0">
                           <div className="font-bold text-white truncate">
@@ -1164,7 +1164,7 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
         </div>
 
         {/* Footer Action Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-800 shrink-0">
+        <div className="flex flex-wrap items-center justify-between gap-2 md:gap-3 pt-2 border-t border-slate-800 shrink-0 min-w-0">
           <div className="text-xs text-slate-400 font-mono-num">
             TOTAL XP: {profile.xp.toLocaleString()}
           </div>
@@ -1172,7 +1172,7 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
             type="button"
             disabled={downloadingPng}
             onClick={() => void handleDownloadIdPng()}
-            className="inline-flex items-center gap-2 px-4 py-2.5 bg-gradient-to-r from-cyan-500 to-purple-600 hover:from-cyan-400 hover:to-purple-500 disabled:opacity-50 border-2 border-cyan-300 text-white font-sans font-bold text-xs sm:text-sm cursor-pointer"
+            className="w-full md:w-auto inline-flex items-center justify-center gap-2 px-3 py-2 md:px-4 md:py-2.5 bg-gradient-to-r from-cyan-500 to-purple-600 hover:from-cyan-400 hover:to-purple-500 disabled:opacity-50 border-2 border-cyan-300 text-white font-sans font-bold text-xs md:text-sm cursor-pointer"
           >
             <Download className="w-4 h-4 shrink-0" />
             <span>
@@ -1199,7 +1199,7 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
           aria-modal="true"
           className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/92 backdrop-blur-sm px-3 sm:px-4 py-4"
         >
-          <div className="w-full max-w-2xl bg-[#071122] border-2 border-[#38BDF8] p-4 sm:p-6 pixel-cta-glow flex flex-col gap-4 max-h-[92dvh] font-sans">
+          <div className="w-full max-w-full md:max-w-2xl min-w-0 overflow-x-hidden bg-[#071122] border-2 border-[#38BDF8] p-3 md:p-6 pixel-cta-glow flex flex-col gap-3 md:gap-4 max-h-[92dvh] font-sans">
             {/* Customizer Header */}
             <div className="flex items-center justify-between gap-3 pb-3 border-b border-slate-800 shrink-0">
               <div className="flex items-center gap-2.5 min-w-0">
@@ -1280,17 +1280,17 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
             </div>
 
             {/* 2 Clear Tabs: Avatars vs Frames */}
-            <div className="grid grid-cols-2 gap-2 p-1 bg-[#0B172B] border border-slate-700/80 shrink-0">
+            <div className="grid grid-cols-2 gap-1.5 md:gap-2 p-1 bg-[#0B172B] border border-slate-700/80 shrink-0 w-full max-w-full">
               <button
                 type="button"
                 onClick={() => setCustomizerTab('avatars')}
-                className={`inline-flex items-center justify-center gap-2 py-2.5 px-3 text-xs sm:text-sm font-semibold transition-all cursor-pointer whitespace-nowrap ${
+                className={`min-w-0 inline-flex items-center justify-center gap-1.5 md:gap-2 py-2 md:py-2.5 px-2 md:px-3 text-[11px] md:text-sm leading-tight font-semibold transition-all cursor-pointer whitespace-normal md:whitespace-nowrap text-center ${
                   customizerTab === 'avatars'
                     ? 'bg-[#38BDF8]/20 border border-[#38BDF8] text-white shadow-[0_0_12px_rgba(56,189,248,0.28)]'
                     : 'border border-transparent text-slate-400 hover:text-slate-200'
                 }`}
               >
-                <Users className="w-4 h-4 text-[#38BDF8] shrink-0" />
+                <Users className="w-3.5 h-3.5 md:w-4 md:h-4 text-[#38BDF8] shrink-0" />
                 <span>
                   {th
                     ? `เลือกนักวิจัย (${unlockedAvatarCount}/${PIXEL_AVATARS.length})`
@@ -1303,13 +1303,13 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
               <button
                 type="button"
                 onClick={() => setCustomizerTab('frames')}
-                className={`inline-flex items-center justify-center gap-2 py-2.5 px-3 text-xs sm:text-sm font-semibold transition-all cursor-pointer whitespace-nowrap ${
+                className={`min-w-0 inline-flex items-center justify-center gap-1.5 md:gap-2 py-2 md:py-2.5 px-2 md:px-3 text-[11px] md:text-sm leading-tight font-semibold transition-all cursor-pointer whitespace-normal md:whitespace-nowrap text-center ${
                   customizerTab === 'frames'
                     ? 'bg-[#A855F7]/25 border border-[#C084FC] text-white shadow-[0_0_12px_rgba(192,132,252,0.3)]'
                     : 'border border-transparent text-slate-400 hover:text-slate-200'
                 }`}
               >
-                <Frame className="w-4 h-4 text-[#C084FC] shrink-0" />
+                <Frame className="w-3.5 h-3.5 md:w-4 md:h-4 text-[#C084FC] shrink-0" />
                 <span>
                   {th
                     ? `เลือกกรอบรูป (${unlockedFrameCount}/${PIXEL_FRAMES.length})`
@@ -1321,9 +1321,9 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
             </div>
 
             {/* Selection Grid */}
-            <div className="flex-1 min-h-[210px] overflow-y-auto pr-1">
+            <div className="flex-1 min-h-[210px] min-w-0 w-full max-w-full overflow-y-auto overflow-x-hidden pr-0 md:pr-1">
               {customizerTab === 'avatars' ? (
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-2 md:gap-2.5 w-full max-w-full">
                   {PIXEL_AVATARS.map((av) => {
                     const unlocked = isAvatarUnlocked(av.id, profile);
                     const selected = draftAvatar === av.id;
@@ -1346,7 +1346,7 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
                             : av.unlockHintEn
                         }
                         onClick={() => setDraftAvatar(av.id)}
-                        className={`relative flex flex-col items-center p-2.5 border-2 text-center transition-all ${
+                        className={`relative min-w-0 max-w-full w-full overflow-hidden flex flex-col items-center p-2 md:p-2.5 border-2 text-center transition-all ${
                           selected
                             ? 'bg-cyan-500/20 border-[#38BDF8] shadow-[0_0_16px_rgba(56,189,248,0.45)]'
                             : unlocked
@@ -1392,7 +1392,7 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
                   })}
                 </div>
               ) : (
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-2 md:gap-2.5 w-full max-w-full">
                   {PIXEL_FRAMES.map((fr) => {
                     const unlocked = isFrameUnlocked(fr.id, profile);
                     const selected = draftFrame === fr.id;
@@ -1405,7 +1405,7 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
                           th ? fr.unlockHintTh : zh ? fr.unlockHintZh : fr.unlockHintEn
                         }
                         onClick={() => setDraftFrame(fr.id)}
-                        className={`relative flex flex-col items-center p-2.5 border-2 text-center transition-all ${
+                        className={`relative min-w-0 max-w-full w-full overflow-hidden flex flex-col items-center p-2 md:p-2.5 border-2 text-center transition-all ${
                           selected
                             ? 'bg-purple-500/20 border-[#38BDF8] shadow-[0_0_16px_rgba(56,189,248,0.45)]'
                             : unlocked

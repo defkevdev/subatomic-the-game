@@ -16,6 +16,13 @@
    - Strictly writable (`create` / `update`) ONLY by verified authenticated non-admin players (`isVerifiedUser() && !isAdmin()`), never by admin (`paekevinlee@gmail.com`) and never by unauthenticated guests.
    - Document ID MUST equal `${request.auth.uid}_${mode}_${category}` and pass `isValidId(entryId)`.
    - Must pass `isValidLeaderboardEntry(incoming())` on both `create` and `update`, enforce `updatedAt == request.time`, immutable `uid`/`mode`/`category`, and split updates into Action 1 (Classic/Foam new personal best where `incoming().bestScore > existing().bestScore`), Action 2 (profile metadata sync where `bestScore` and `bestScaleLabel` remain unchanged), and Action 3 (Event Horizon Ranked live rank promotion/demotion update).
+5. `answer_cache/{cacheId}`:
+   - Single-document `get` allowed for valid `cacheId` (`isValidId(cacheId)`) with ZERO PII; `list`, `update`, and `delete` remain strictly admin-only (`isAdmin()`) to prevent scraping or tampering with cached verdicts.
+   - Immutable `create`-only writes strictly enforce `isValidId(cacheId)`, `isValidAnswerCache(incoming())` (`hasAll` + `hasOnly`, bounded strings, valid `tier`/`scaleUnit`/`noteLang` enums, bounded `sharePct` 1..85 and `scaleValue` 0..1000), `incoming().isCorrect == true`, and `incoming().createdAt == request.time`.
+6. `live_presence/{sessionId}`:
+   - Strictly admin-only `read` (`get`, `list`) and `delete` (`isAdmin()`); non-admin players and guests can NEVER read or scrape live player sessions.
+   - Event-driven `create` and `update` allowed per session with `isValidId(sessionId)`, `isValidLivePresence(incoming())` (`hasAll` + `hasOnly`, zero PII, `sessionId` matches path & immutable on update, `uid` null or equal to `request.auth.uid`, bounded `playerName` 1..40, valid `status`/`mode`/`category` enums, bounded `scaleLabel` 1..40, bounded `scaleExponent` 0..1000, `updatedAt == request.time`).
+   - On `update`, existing authenticated sessions (`existing().uid != null`) can only be modified by the matching `request.auth.uid`, and updates are split into Action 1 (active gameplay/lobby state sync) and Action 2 (offline exit sync with `affectedKeys().hasOnly(['status', 'updatedAt'])`).
 
 ## 2. Adversarial "Dirty Dozen" Payloads (Expected: PERMISSION_DENIED)
 1. Unauthenticated `list` on `/feedback_reports` -> Denied (`!isAdmin()`).
@@ -25,8 +32,8 @@
 5. Create `feedback_reports` with pre-resolved `status: "resolved"` -> Denied (`incoming().status == 'open'`).
 6. Create `donations` with pre-verified `status: "verified"` -> Denied (`incoming().status == 'pending'`).
 7. Authenticated Player B attempting `create`/`update`/`delete` on `/users/{playerA_uid}` -> Denied (`!isOwner(userId)`).
-8. Any non-admin or authenticated user attempting `list` on `/users` -> Denied (`allow list: if false`).
+8. Any non-admin or authenticated user attempting `list` on `/users`, `/answer_cache`, or `/live_presence` -> Denied (`allow list` is admin-only).
 9. Player creating `/users/{uid}` with `level: 999` (above max 333) or `selectedAvatar: "hacked"` -> Denied (`isValidUserProfile` fails).
 10. Player updating `/users/{uid}` with a ghost field `isAdmin: true` or `email: "spoof@x.com"` -> Denied (`hasOnly(...)` & `affectedKeys()` fail).
 11. Admin account attempting to `create` or `update` `/leaderboards/{adminUid}_classic_all` -> Denied (`!isAdmin()` gate blocks admin from taking player rankings).
-12. Player B attempting to overwrite Player A's `/leaderboards/{playerA}_classic_all`, inject shadow field `verified: true`, downgrade `bestScore`, or use malformed ID `../evil` -> Denied (`entryId` binding, `isValidId`, `isValidLeaderboardEntry`, and `affectedKeys()` fail).
+12. Non-admin attempting to `get`/`list`/`delete` `/live_presence/{sessionId}`, spoof another player's `uid`, inject ghost fields (e.g., `email`), use forged `updatedAt`, or mutate an authenticated player's `live_presence` doc -> Denied (`allow read`/`delete` admin-only; `isValidLivePresence`, `uid` match, and `request.time` reject invalid writes).

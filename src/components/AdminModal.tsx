@@ -1,15 +1,18 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { onAuthStateChanged, User } from 'firebase/auth';
 import {
+  Activity,
   Check,
   LogIn,
   LogOut,
+  Radio,
   RefreshCw,
   ShieldCheck,
   Trash2,
   Users,
   X,
 } from 'lucide-react';
+import { CATEGORIES } from '../data/prompts';
 import {
   ADMIN_EMAIL,
   auth,
@@ -17,6 +20,13 @@ import {
   signInAdminWithGoogle,
   signOutAdmin,
 } from '../firebase';
+import {
+  LIVE_ACTIVE_WINDOW_MS,
+  LivePresenceMode,
+  LivePresenceRecord,
+  LivePresenceStatus,
+  subscribeToLivePresence,
+} from '../services/livePresenceService';
 import {
   deleteDonationRecord,
   deleteFeedbackReport,
@@ -31,7 +41,7 @@ import {
   updateDonationStatus,
   updateFeedbackStatus,
 } from '../services/supportService';
-import { Language } from '../types/game';
+import { Language, PromptCategory } from '../types/game';
 
 interface AdminModalProps {
   language: Language;
@@ -54,6 +64,88 @@ function formatDateTime(ms: number, language: Language): string {
   }
 }
 
+function formatClockTime(ms: number, language: Language): string {
+  try {
+    const locale = language === 'th' ? 'th-TH' : language === 'zh' ? 'zh-CN' : 'en-US';
+    return new Date(ms).toLocaleTimeString(locale, {
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+    });
+  } catch {
+    return '--:--:--';
+  }
+}
+
+function formatRelativeSeconds(updatedAtMs: number, nowMs: number, language: Language): string {
+  const diffSec = Math.max(0, Math.floor((nowMs - updatedAtMs) / 1000));
+  if (diffSec < 10) {
+    return language === 'th' ? 'เมื่อสักครู่' : language === 'zh' ? '刚刚' : 'just now';
+  }
+  if (diffSec < 60) {
+    return language === 'th'
+      ? `${diffSec} วินาทีที่แล้ว`
+      : language === 'zh'
+      ? `${diffSec} 秒前`
+      : `${diffSec}s ago`;
+  }
+  const mins = Math.floor(diffSec / 60);
+  return language === 'th'
+    ? `${mins} นาทีที่แล้ว`
+    : language === 'zh'
+    ? `${mins} 分钟前`
+    : `${mins}m ago`;
+}
+
+function getCategoryLabel(category: PromptCategory, language: Language): string {
+  const found = CATEGORIES.find((c) => c.id === category);
+  if (!found) return category.toUpperCase();
+  if (language === 'th') return found.labelTh;
+  if (language === 'zh') return found.labelZh;
+  return found.labelEn;
+}
+
+function getLiveModeMeta(
+  mode: LivePresenceMode,
+  language: Language
+): { label: string; badgeClass: string } {
+  if (mode === 'event_horizon') {
+    return {
+      label: language === 'zh' ? 'EVENT HORIZON' : 'EVENT HORIZON',
+      badgeClass: 'bg-[#FACC15]/15 border-[#FACC15]/60 text-[#FACC15]',
+    };
+  }
+  if (mode === 'foam') {
+    return {
+      label: 'QUANTUM FOAM',
+      badgeClass: 'bg-[#F472B6]/15 border-[#F472B6]/60 text-[#F472B6]',
+    };
+  }
+  if (mode === 'classic') {
+    return {
+      label: 'CLASSIC',
+      badgeClass: 'bg-[#38BDF8]/15 border-[#38BDF8]/60 text-[#38BDF8]',
+    };
+  }
+  return {
+    label: language === 'th' ? 'LOBBY' : language === 'zh' ? '大厅' : 'LOBBY',
+    badgeClass: 'bg-slate-800/80 border-slate-600/80 text-slate-300',
+  };
+}
+
+function getLiveStatusLabel(status: LivePresenceStatus, language: Language): string {
+  if (status === 'playing') {
+    return language === 'th' ? 'กำลังเล่น' : language === 'zh' ? '游玩中' : 'IN GAME';
+  }
+  if (status === 'paused') {
+    return language === 'th' ? 'พักเกม' : language === 'zh' ? '已暂停' : 'PAUSED';
+  }
+  if (status === 'gameover') {
+    return language === 'th' ? 'จบเกม' : language === 'zh' ? '结算中' : 'SUMMARY';
+  }
+  return language === 'th' ? 'อยู่หน้าล็อบบี้' : language === 'zh' ? '大厅待机' : 'IN LOBBY';
+}
+
 export const AdminModal: React.FC<AdminModalProps> = ({
   language,
   onResetMyEventHorizonCooldown,
@@ -68,7 +160,9 @@ export const AdminModal: React.FC<AdminModalProps> = ({
   const [ehResetBusy, setEhResetBusy] = useState(false);
   const [ehResetDone, setEhResetDone] = useState(false);
 
-  const [activeTab, setActiveTab] = useState<'donations' | 'feedback' | 'users'>('donations');
+  const [activeTab, setActiveTab] = useState<'donations' | 'feedback' | 'users' | 'live'>(
+    'donations'
+  );
   const [donations, setDonations] = useState<DonationRecordDoc[]>([]);
   const [feedbacks, setFeedbacks] = useState<FeedbackReportDoc[]>([]);
   const [telemetry, setTelemetry] = useState<GameTelemetryStats>({
@@ -77,6 +171,10 @@ export const AdminModal: React.FC<AdminModalProps> = ({
     registeredAccountsCount: 0,
     usersList: [],
   });
+  const [liveRecords, setLiveRecords] = useState<LivePresenceRecord[]>([]);
+  const [liveLoading, setLiveLoading] = useState(false);
+  const [liveError, setLiveError] = useState<string | null>(null);
+  const [liveNowMs, setLiveNowMs] = useState(() => Date.now());
   const [loadingData, setLoadingData] = useState(false);
   const [dataError, setDataError] = useState<string | null>(null);
 
@@ -116,6 +214,43 @@ export const AdminModal: React.FC<AdminModalProps> = ({
     }
   }, [authReady, isAdmin, loadDashboardData]);
 
+  // Realtime subscription strictly scoped to the Live Players tab; unsubscribes on tab switch or modal close
+  useEffect(() => {
+    if (!authReady || !isAdmin || activeTab !== 'live') {
+      setLiveRecords([]);
+      setLiveLoading(false);
+      setLiveError(null);
+      return;
+    }
+
+    setLiveLoading(true);
+    setLiveError(null);
+    setLiveNowMs(Date.now());
+
+    const unsubscribe = subscribeToLivePresence(
+      (records) => {
+        setLiveRecords(records);
+        setLiveLoading(false);
+        setLiveNowMs(Date.now());
+      },
+      (err) => {
+        setLiveError(err.message);
+        setLiveLoading(false);
+      }
+    );
+
+    const clockTick = window.setInterval(() => {
+      setLiveNowMs(Date.now());
+    }, 10000);
+
+    return () => {
+      unsubscribe();
+      window.clearInterval(clockTick);
+      setLiveRecords([]);
+      setLiveLoading(false);
+    };
+  }, [authReady, isAdmin, activeTab]);
+
   const handleGoogleSignIn = async () => {
     setAuthLoading(true);
     setAuthError(null);
@@ -137,6 +272,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({
       await signOutAdmin();
       setDonations([]);
       setFeedbacks([]);
+      setLiveRecords([]);
       setTelemetry({ totalPlays: 0, uniquePlayers: 0, registeredAccountsCount: 0, usersList: [] });
     } finally {
       setAuthLoading(false);
@@ -203,6 +339,13 @@ export const AdminModal: React.FC<AdminModalProps> = ({
     .reduce((sum, d) => sum + d.amountThb, 0);
   const verifiedDonorsCount = donations.filter((d) => d.status === 'verified').length;
   const openBugsCount = feedbacks.filter((f) => f.kind === 'bug' && f.status === 'open').length;
+  const activeLivePlayers = liveRecords.filter(
+    (p) => p.status !== 'offline' && liveNowMs - p.updatedAtMs <= LIVE_ACTIVE_WINDOW_MS
+  );
+  const liveInGameCount = activeLivePlayers.filter(
+    (p) => p.status === 'playing' || p.status === 'paused'
+  ).length;
+  const liveLobbyCount = activeLivePlayers.length - liveInGameCount;
 
   return (
     <div className="fixed inset-0 z-40 flex items-center justify-center bg-slate-950/88 backdrop-blur-xs px-4 py-6">
@@ -486,11 +629,192 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                   ? `Bug 与反馈 (${feedbacks.length})`
                   : `Bugs & Feedback (${feedbacks.length})`}
               </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('live')}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                  activeTab === 'live'
+                    ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-400/60'
+                    : 'text-slate-400 hover:text-slate-200 border border-transparent'
+                }`}
+              >
+                <Radio
+                  className={`w-3.5 h-3.5 ${
+                    activeTab === 'live' ? 'text-emerald-400 animate-pulse' : 'text-slate-500'
+                  }`}
+                />
+                <span>
+                  {th
+                    ? activeTab === 'live'
+                      ? `ผู้เล่นสด (${activeLivePlayers.length})`
+                      : 'ผู้เล่นสด'
+                    : zh
+                    ? activeTab === 'live'
+                      ? `实时玩家 (${activeLivePlayers.length})`
+                      : '实时玩家'
+                    : activeTab === 'live'
+                    ? `Live Players (${activeLivePlayers.length})`
+                    : 'Live Players'}
+                </span>
+              </button>
             </div>
 
             {/* Records List */}
             <div className="flex-1 overflow-y-auto space-y-2 pr-1">
-              {loadingData && donations.length === 0 && feedbacks.length === 0 ? (
+              {activeTab === 'live' ? (
+                <div className="space-y-3">
+                  {/* Live Telemetry Strip with subtle quantum grid */}
+                  <div className="bg-[#060E1D] bg-[linear-gradient(to_right,rgba(56,189,248,0.06)_1px,transparent_1px),linear-gradient(to_bottom,rgba(56,189,248,0.06)_1px,transparent_1px)] bg-[length:20px_20px] border border-emerald-500/35 px-3.5 py-3 flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span className="inline-block w-2 h-2 bg-emerald-400 animate-pulse shrink-0" />
+                      <div className="min-w-0">
+                        <div className="font-pixel text-xs text-emerald-300 tracking-wide">
+                          {th
+                            ? 'สตรีมผู้เล่นออนไลน์แบบเรียลไทม์'
+                            : zh
+                            ? '实时在线玩家监测流'
+                            : 'LIVE PRESENCE STREAM'}
+                        </div>
+                        <div className="text-[11px] font-mono-num text-slate-400">
+                          {th
+                            ? 'แสดงเฉพาะผู้เล่นที่อัปเดตภายใน 5 นาทีล่าสุด · ยกเลิกการเชื่อมต่ออัตโนมัติเมื่อปิดหน้านี้'
+                            : zh
+                            ? '仅显示最近 5 分钟内活跃的玩家 · 切换标签或关闭面板时自动断开监听'
+                            : 'Filtered to last 5 min · Auto-unsubscribes on tab switch or modal close'}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2 font-mono-num text-xs shrink-0">
+                      <span className="px-2.5 py-1 bg-[#0B172B] border border-emerald-500/40 text-emerald-300">
+                        {th
+                          ? `ออนไลน์ ${activeLivePlayers.length}`
+                          : zh
+                          ? `在线 ${activeLivePlayers.length}`
+                          : `ACTIVE ${activeLivePlayers.length}`}
+                      </span>
+                      <span className="px-2.5 py-1 bg-[#0B172B] border border-[#38BDF8]/40 text-[#38BDF8]">
+                        {th
+                          ? `กำลังเล่น ${liveInGameCount}`
+                          : zh
+                          ? `游戏中 ${liveInGameCount}`
+                          : `PLAYING ${liveInGameCount}`}
+                      </span>
+                      <span className="px-2.5 py-1 bg-[#0B172B] border border-slate-700 text-slate-300">
+                        {th
+                          ? `ล็อบบี้ ${liveLobbyCount}`
+                          : zh
+                          ? `大厅 ${liveLobbyCount}`
+                          : `LOBBY ${liveLobbyCount}`}
+                      </span>
+                    </div>
+                  </div>
+
+                  {liveError && (
+                    <div className="px-3 py-2 bg-rose-950/40 border border-rose-500/40 text-xs text-rose-200 font-mono-num">
+                      {liveError}
+                    </div>
+                  )}
+
+                  {liveLoading ? (
+                    <div className="py-10 text-center text-xs font-mono-num text-slate-400 border border-slate-800 bg-[#0B172B]/40">
+                      {th
+                        ? 'กำลังเชื่อมต่อสตรีมผู้เล่นสด...'
+                        : zh
+                        ? '正在连接实时玩家数据流...'
+                        : 'Connecting to live presence stream...'}
+                    </div>
+                  ) : activeLivePlayers.length === 0 ? (
+                    <div className="py-10 text-center text-xs font-mono-num text-slate-400 border border-slate-800 bg-[#0B172B]/40">
+                      {th
+                        ? 'ยังไม่มีผู้เล่นที่กำลังใช้งานอยู่ในช่วง 5 นาทีล่าสุด'
+                        : zh
+                        ? '最近 5 分钟内暂无活跃玩家'
+                        : 'No active players detected within the last 5 minutes.'}
+                    </div>
+                  ) : (
+                    <div className="space-y-2">
+                      {activeLivePlayers.map((p) => {
+                        const modeMeta = getLiveModeMeta(p.mode, language);
+                        const statusText = getLiveStatusLabel(p.status, language);
+                        const catLabel = getCategoryLabel(p.category, language);
+                        return (
+                          <div
+                            key={p.sessionId}
+                            className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#0B172B] border border-slate-800 hover:border-[#38BDF8]/45 px-3.5 py-2.5 transition-colors"
+                          >
+                            <div className="min-w-0 space-y-1.5">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <Activity
+                                  className={`w-3.5 h-3.5 shrink-0 ${
+                                    p.status === 'playing'
+                                      ? 'text-emerald-400'
+                                      : p.status === 'paused'
+                                      ? 'text-amber-300'
+                                      : 'text-slate-400'
+                                  }`}
+                                />
+                                <span className="font-bold text-sm text-white truncate max-w-[200px]">
+                                  {p.playerName}
+                                </span>
+                                <span
+                                  className={`px-1.5 py-0.5 text-[10px] font-mono-num border ${
+                                    p.uid
+                                      ? 'bg-purple-950/60 border-purple-500/40 text-purple-200'
+                                      : 'bg-slate-900 border-slate-700 text-slate-400'
+                                  }`}
+                                >
+                                  {p.uid
+                                    ? th
+                                      ? 'สมาชิก'
+                                      : zh
+                                      ? '已登录'
+                                      : 'ACCOUNT'
+                                    : th
+                                    ? 'ผู้เยี่ยมชม'
+                                    : zh
+                                    ? '游客'
+                                    : 'GUEST'}
+                                </span>
+                                <span
+                                  className={`px-2 py-0.5 text-[10px] font-pixel tracking-wide border ${modeMeta.badgeClass}`}
+                                >
+                                  {modeMeta.label}
+                                </span>
+                                <span className="text-[11px] font-mono-num text-slate-400">
+                                  [{statusText}]
+                                </span>
+                              </div>
+
+                              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-mono-num text-slate-400">
+                                <span>
+                                  {th ? 'หมวด: ' : zh ? '领域: ' : 'CAT: '}
+                                  <span className="text-slate-200">{catLabel}</span>
+                                </span>
+                                <span>
+                                  {th ? 'สเกล: ' : zh ? '尺度: ' : 'SCALE: '}
+                                  <span className="text-[#38BDF8] font-bold">
+                                    {p.mode === 'lobby' ? '-' : p.scaleLabel}
+                                  </span>
+                                </span>
+                              </div>
+                            </div>
+
+                            <div className="flex sm:flex-col items-center sm:items-end justify-between gap-1 shrink-0 font-mono-num text-right">
+                              <span className="text-xs text-emerald-300">
+                                {formatRelativeSeconds(p.updatedAtMs, liveNowMs, language)}
+                              </span>
+                              <span className="text-[11px] text-slate-500">
+                                {formatClockTime(p.updatedAtMs, language)}
+                              </span>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              ) : loadingData && donations.length === 0 && feedbacks.length === 0 ? (
                 <div className="py-10 text-center text-xs text-slate-400">
                   {th
                     ? 'กำลังโหลดข้อมูลจาก Firebase...'

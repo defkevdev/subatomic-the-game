@@ -33,7 +33,12 @@ var VALID_EH_CATEGORIES = /* @__PURE__ */ new Set([
   "creators",
   "psychology",
   "china",
-  "thailand"
+  "thailand",
+  "tech",
+  "fashion",
+  "everyday_objects",
+  "poker",
+  "gambling"
 ]);
 var VALID_EH_SCALES = /* @__PURE__ */ new Set([
   "km",
@@ -112,8 +117,7 @@ function parseJsonArraySafely(rawText) {
     return Array.isArray(parsed) ? parsed : [];
   }
 }
-var FLASH_LITE_MODELS = ["gemini-flash-lite-latest", "gemini-3.1-flash-lite"];
-var VERIFY_ANSWER_MODELS = ["gemini-3.1-flash-lite", "gemini-flash-lite-latest"];
+var GEMINI_MODEL = "gemini-3.1-flash-lite";
 var promptZhTranslationCache = /* @__PURE__ */ new Map();
 var EMOJI_STRIP_REGEX = /[\p{Extended_Pictographic}\uFE0F\u200D]/gu;
 function stripServerEmojis(text) {
@@ -122,13 +126,19 @@ function stripServerEmojis(text) {
 function parseVerifyJsonSafely(rawText) {
   const trimmed = rawText.trim();
   try {
-    return JSON.parse(trimmed);
+    const parsed = JSON.parse(trimmed);
+    return {
+      ok: Boolean(parsed.ok ?? parsed.isCorrect),
+      e: typeof (parsed.e ?? parsed.matchedEntity) === "string" ? String(parsed.e ?? parsed.matchedEntity) : "",
+      t: typeof (parsed.t ?? parsed.tier) === "string" ? String(parsed.t ?? parsed.tier) : void 0,
+      n: typeof (parsed.n ?? parsed.note) === "string" ? String(parsed.n ?? parsed.note) : ""
+    };
   } catch {
-    const isCorrectMatch = trimmed.match(/"isCorrect"\s*:\s*(true|false)/i);
-    const entityMatch = trimmed.match(/"matchedEntity"\s*:\s*"([^"]*)"/);
-    const tierMatch = trimmed.match(/"tier"\s*:\s*"([^"]*)"/);
-    const noteMatch = trimmed.match(/"note"\s*:\s*"([^"]*)/);
-    if (!isCorrectMatch) {
+    const okMatch = trimmed.match(/"(?:ok|isCorrect)"\s*:\s*(true|false)/i);
+    const entityMatch = trimmed.match(/"(?:e|matchedEntity)"\s*:\s*"([^"]*)"/);
+    const tierMatch = trimmed.match(/"(?:t|tier)"\s*:\s*"([^"]*)"/);
+    const noteMatch = trimmed.match(/"(?:n|note)"\s*:\s*"([^"]*)/);
+    if (!okMatch) {
       throw new Error("Malformed JSON from AI verify-answer");
     }
     let recoveredNote = noteMatch ? noteMatch[1].replace(/\\"/g, '"').trim() : "";
@@ -139,10 +149,10 @@ function parseVerifyJsonSafely(rawText) {
       }
     }
     return {
-      isCorrect: isCorrectMatch[1].toLowerCase() === "true",
-      matchedEntity: entityMatch ? entityMatch[1] : "",
-      tier: tierMatch ? tierMatch[1] : void 0,
-      note: recoveredNote
+      ok: okMatch[1].toLowerCase() === "true",
+      e: entityMatch ? entityMatch[1] : "",
+      t: tierMatch ? tierMatch[1] : void 0,
+      n: recoveredNote
     };
   }
 }
@@ -157,178 +167,138 @@ app.post("/api/event-horizon/generate", async (req, res) => {
     return;
   }
   const safeExisting = Array.isArray(existingTopics) ? existingTopics.map((s) => String(s).trim()).filter(Boolean).slice(0, 600) : [];
-  const safeHistory = Array.isArray(playerHistory) ? playerHistory.map((s) => String(s).trim()).filter(Boolean).slice(-200) : [];
+  const safeHistory = Array.isArray(playerHistory) ? playerHistory.map((s) => String(s).trim()).filter(Boolean).slice(-100) : [];
   const exclusionSet = new Set(
     [...safeExisting, ...safeHistory].map((t) => normalizeTopicKey(t))
   );
-  const recentHistory = safeHistory.slice(-40);
-  const remainingSlots = Math.max(0, 40 - recentHistory.length);
-  const sampledExisting = pickRandomItems(safeExisting, remainingSlots);
-  const compactExclusionList = [...recentHistory, ...sampledExisting].slice(0, 40).map((item) => item.replace(/[\r\n,]+/g, " ").replace(/\s+/g, " ").trim()).filter(Boolean).join(", ");
-  const systemInstruction = isZh ? `You generate 20 fresh, non-overlapping trivia questions for SUBATOMIC "EVENT HORIZON" mode in Simplified Chinese (\u7B80\u4F53\u4E2D\u6587) as a JSON array.
+  const recentHistory = safeHistory.slice(-20);
+  const sampledExisting = pickRandomItems(safeExisting, Math.max(0, 30 - recentHistory.length));
+  const compactExclusionList = [...recentHistory, ...sampledExisting].slice(0, 30).map((item) => item.replace(/[\r\n,]+/g, " ").replace(/\s+/g, " ").trim()).filter(Boolean).join(", ");
+  const locLang = isZh ? "Simplified Chinese (<=16 chars)" : "Thai (<=12 words)";
+  const systemInstruction = `Generate 20 fresh everyday common-knowledge trivia prompts for SUBATOMIC Event Horizon as a compact JSON array.
 Rules:
-- Never duplicate or paraphrase anything in the Exclusion List.
-- Cover all 7 physical scales (~2-3 each): "km" (1km+ cosmic/geographical), "m" (1-100m structures/vehicles/life), "cm" (1-99cm objects/organs/dishes), "mm" (1-9mm insects/seeds/micro-parts), "\xB5m" (1-999\xB5m cells/microbes/fibers), "nm" (0.1-999nm molecules/viruses/proteins), "subatomic" (<0.1nm particles/forces/constants).
-- Categories: geography, nature, science, food, movies, music, games, history, anime, art, creators, psychology, china, thailand (include 1-2 china questions and 1-2 thailand questions covering geography, landmarks, history, culture, cuisine, herbs, or science matching the target scale).
-- Keep prompts concise: prompt (English <= 12 words for deduplication) and promptZh (natural, crisp Simplified Chinese <= 18 chars).
-- STRICT NEGATIVE CONSTRAINT (NO FAME/SIZE/IMPORTANCE BIAS): NEVER use adjectives restricting answers to famous, important, popular, or large things (STRICT BAN on: "major", "important", "famous", "popular", "well-known", "key", "main", "prominent", "notable", "iconic", "large", "legendary", "\u91CD\u8981", "\u8457\u540D", "\u77E5\u540D", "\u4E3B\u8981", "\u5927\u578B", "\u7ECF\u5178", "\u4EE3\u8868\u6027", "\u6807\u5FD7\u6027"). Every question MUST be an open-ended neutral category or component prompt allowing both common macro answers and obscure rare answers for scale multipliers.
-- STRICT NEGATIVE CONSTRAINT (NO EXAMPLES): NEVER include examples, hints, or parenthetical examples/clarifications in prompt or promptZh (NO "(e.g. ...)", "(eg. ...)", "(for example ...)", "(such as ...)", "(like ...)", "(\u4F8B\u5982...)", "(\u5982...)", "(\u6BD4\u5982...)", "\uFF08\u4F8B\u5982...\uFF09", "\uFF08\u5982...\uFF09", "\uFF08\u6BD4\u5982...\uFF09"). Every question must stand alone with zero hints or sample answers.
-- Provide 2 sample answers per question (1 common, 1 rare) with label in Simplified Chinese, optional aliases array with English/common synonym, tier ("plankton"|"too_clever"|"schooler"|"rare"|"deep_cut"|"krillion"), and sharePct (1-70).` : `You generate 20 fresh, non-overlapping trivia questions for SUBATOMIC "EVENT HORIZON" mode as a JSON array.
-Rules:
-- Never duplicate or paraphrase anything in the Exclusion List.
-- Cover all 7 physical scales (~2-3 each): "km" (1km+ cosmic/geographical), "m" (1-100m structures/vehicles/life), "cm" (1-99cm objects/organs/dishes), "mm" (1-9mm insects/seeds/micro-parts), "\xB5m" (1-999\xB5m cells/microbes/fibers), "nm" (0.1-999nm molecules/viruses/proteins), "subatomic" (<0.1nm particles/forces/constants).
-- Categories: geography, nature, science, food, movies, music, games, history, anime, art, creators, psychology, china, thailand (include 1-2 china questions and 1-2 thailand questions covering geography, landmarks, history, culture, cuisine, herbs, or science matching the target scale).
-- Keep prompts concise (English <= 12 words, natural Thai promptTh <= 15 words) to fit token limits.
-- STRICT NEGATIVE CONSTRAINT (NO FAME/SIZE/IMPORTANCE BIAS): NEVER use adjectives restricting answers to famous, important, popular, or large things (STRICT BAN on: "major", "important", "famous", "popular", "well-known", "key", "main", "prominent", "notable", "iconic", "large", "legendary", "\u0E2A\u0E33\u0E04\u0E31\u0E0D", "\u0E2A\u0E32\u0E22\u0E2A\u0E33\u0E04\u0E31\u0E0D", "\u0E02\u0E19\u0E32\u0E14\u0E43\u0E2B\u0E0D\u0E48", "\u0E0A\u0E37\u0E48\u0E2D\u0E14\u0E31\u0E07", "\u0E22\u0E2D\u0E14\u0E19\u0E34\u0E22\u0E21", "\u0E2B\u0E25\u0E31\u0E01", "\u0E17\u0E35\u0E48\u0E23\u0E39\u0E49\u0E08\u0E31\u0E01\u0E01\u0E31\u0E19\u0E14\u0E35", "\u0E42\u0E14\u0E14\u0E40\u0E14\u0E48\u0E19", "\u0E22\u0E34\u0E48\u0E07\u0E43\u0E2B\u0E0D\u0E48", "\u91CD\u8981", "\u8457\u540D", "\u77E5\u540D", "\u4E3B\u8981", "\u5927\u578B"). Every question MUST be an open-ended neutral category or component prompt allowing both common macro answers and obscure rare answers for scale multipliers.
-- STRICT NEGATIVE CONSTRAINT (NO EXAMPLES): NEVER include examples, hints, or parenthetical examples/clarifications in prompt or promptTh (NO "(e.g. ...)", "(eg. ...)", "(for example ...)", "(such as ...)", "(like ...)", "(\u0E40\u0E0A\u0E48\u0E19 ...)", "(\u0E2D\u0E32\u0E17\u0E34 ...)", "(\u0E15\u0E31\u0E27\u0E2D\u0E22\u0E48\u0E32\u0E07\u0E40\u0E0A\u0E48\u0E19 ...)", "(\u4F8B\u5982...)", "(\u5982...)"). Every question must stand alone with zero hints or sample answers.
-- Provide 2 sample answers per question (1 common, 1 rare) with label, tier ("plankton"|"too_clever"|"schooler"|"rare"|"deep_cut"|"krillion"), and sharePct (1-70).`;
-  const userContent = `Generate 20 fresh Event Horizon questions${isZh ? " (Simplified Chinese mode)" : ""}.
-Exclude: ${compactExclusionList || "None"}`;
-  const modelsToTry = [...FLASH_LITE_MODELS];
-  for (const model of modelsToTry) {
-    try {
-      const response = await ai.models.generateContent({
-        model,
-        contents: userContent,
-        config: {
-          systemInstruction,
-          maxOutputTokens: isZh ? 1850 : 1500,
-          responseMimeType: "application/json",
-          responseSchema: {
-            type: Type.ARRAY,
-            items: {
-              type: Type.OBJECT,
-              properties: {
-                category: {
-                  type: Type.STRING,
-                  description: "geography, nature, science, food, movies, music, games, history, anime, art, creators, psychology, china, or thailand"
-                },
-                scaleTag: {
-                  type: Type.STRING,
-                  description: "km, m, cm, mm, \xB5m, nm, or subatomic"
-                },
-                prompt: {
-                  type: Type.STRING,
-                  description: "Concise open-ended neutral English trivia prompt (<= 12 words). NO examples/hints, NO fame/size words (major/famous/important/large)."
-                },
-                ...isZh ? {
-                  promptZh: {
-                    type: Type.STRING,
-                    description: "Natural, neutral Simplified Chinese prompt (<= 20 Chinese chars). NO examples/hints, NO fame/size words (\u91CD\u8981/\u8457\u540D/\u77E5\u540D/\u4E3B\u8981/\u5927\u578B)."
-                  }
-                } : {
-                  promptTh: {
-                    type: Type.STRING,
-                    description: "Concise neutral Thai translation (<= 15 words). NO examples/hints, NO fame/size words (\u0E2A\u0E33\u0E04\u0E31\u0E0D/\u0E0A\u0E37\u0E48\u0E2D\u0E14\u0E31\u0E07/\u0E02\u0E19\u0E32\u0E14\u0E43\u0E2B\u0E0D\u0E48/\u0E22\u0E2D\u0E14\u0E19\u0E34\u0E22\u0E21)."
-                  }
-                },
-                answers: {
-                  type: Type.ARRAY,
-                  items: {
-                    type: Type.OBJECT,
-                    properties: {
-                      label: { type: Type.STRING },
-                      tier: {
-                        type: Type.STRING,
-                        description: "plankton, too_clever, schooler, rare, deep_cut, or krillion"
-                      },
-                      sharePct: { type: Type.INTEGER },
-                      ...isZh ? {
-                        aliases: {
-                          type: Type.ARRAY,
-                          items: { type: Type.STRING }
-                        }
-                      } : {}
-                    },
-                    required: ["label", "tier", "sharePct"]
-                  }
+- Open-ended, fast to answer, zero jargon; mix all 7 scales (km,m,cm,mm,\xB5m,nm,subatomic) and categories (geography,nature,science,food,movies,music,games,history,anime,art,creators,psychology,poker,gambling,china,thailand,tech,fashion,everyday_objects).
+- Never repeat Exclusion items.
+- No fame/size words (famous,major,important,popular,large,\u0E0A\u0E37\u0E48\u0E2D\u0E14\u0E31\u0E07,\u0E2A\u0E33\u0E04\u0E31\u0E0D,\u0E22\u0E2D\u0E14\u0E19\u0E34\u0E22\u0E21,\u8457\u540D,\u91CD\u8981,\u4E3B\u8981).
+- No examples or parenthetical hints like (e.g. ...), (\u0E40\u0E0A\u0E48\u0E19 ...), (\u4F8B\u5982...).
+- Keys per item: c(category), s(scale), p(EN <=10 words), l(${locLang}), a(2 sample answers: 1 common, 1 rare with l=label${isZh ? " in ZH" : ""}, t=tier, p=sharePct 1-70).`;
+  const userContent = `Batch:20|Lang:${isZh ? "zh" : "th"}|Skip:${compactExclusionList || "none"}`;
+  try {
+    const response = await ai.models.generateContent({
+      model: GEMINI_MODEL,
+      contents: userContent,
+      config: {
+        systemInstruction,
+        maxOutputTokens: 1500,
+        responseMimeType: "application/json",
+        responseSchema: {
+          type: Type.ARRAY,
+          items: {
+            type: Type.OBJECT,
+            properties: {
+              c: { type: Type.STRING },
+              s: { type: Type.STRING },
+              p: { type: Type.STRING },
+              l: { type: Type.STRING },
+              a: {
+                type: Type.ARRAY,
+                items: {
+                  type: Type.OBJECT,
+                  properties: {
+                    l: { type: Type.STRING },
+                    t: { type: Type.STRING },
+                    p: { type: Type.INTEGER }
+                  },
+                  required: ["l", "t", "p"]
                 }
-              },
-              required: isZh ? ["category", "scaleTag", "prompt", "promptZh", "answers"] : ["category", "scaleTag", "prompt", "promptTh", "answers"]
-            }
+              }
+            },
+            required: ["c", "s", "p", "l", "a"]
           }
         }
-      });
-      const rawText = (response.text ?? "[]").trim();
-      const parsed = parseJsonArraySafely(rawText);
-      if (!Array.isArray(parsed) || parsed.length === 0) {
-        throw new Error("AI returned empty question list");
       }
-      const nowStamp = Date.now();
-      const sanitized = [];
-      const localSeen = /* @__PURE__ */ new Set();
-      for (let i = 0; i < parsed.length; i++) {
-        const rawItem = parsed[i];
-        if (!rawItem || typeof rawItem !== "object") continue;
-        const item = rawItem;
-        const promptEn = stripParentheticalExamples(String(item.prompt ?? ""));
-        const promptZh = item.promptZh ? stripParentheticalExamples(String(item.promptZh)) : "";
-        const promptTh = stripParentheticalExamples(String(item.promptTh ?? "")) || promptZh || promptEn;
-        if (!promptEn || promptEn.length < 8) continue;
-        const normKey = normalizeTopicKey(promptEn);
-        if (exclusionSet.has(normKey) || localSeen.has(normKey)) {
-          continue;
-        }
-        localSeen.add(normKey);
-        const rawCat = String(item.category ?? "science").toLowerCase().trim();
-        const category = VALID_EH_CATEGORIES.has(rawCat) ? rawCat : "science";
-        const rawScale = String(item.scaleTag ?? "m").trim();
-        const scaleTag = VALID_EH_SCALES.has(rawScale) ? rawScale : "m";
-        const rawAnswers = Array.isArray(item.answers) ? item.answers : [];
-        const cleanAnswers = rawAnswers.filter((a) => a && typeof a === "object").map((a) => {
-          const label = String(a.label ?? "").trim();
-          const rawTier = String(a.tier ?? "schooler").trim();
-          const tier = VALID_EH_TIERS.has(rawTier) ? rawTier : "schooler";
-          const sharePct = Math.max(1, Math.min(85, Math.round(Number(a.sharePct ?? 20)) || 20));
-          const aliases = Array.isArray(a.aliases) ? a.aliases.map((al) => String(al).trim()).filter(Boolean).slice(0, 12) : [];
-          return { label, tier, sharePct, aliases };
-        }).filter((a) => a.label.length > 0).slice(0, 8);
-        if (cleanAnswers.length === 0) continue;
-        sanitized.push({
-          id: `eh_${nowStamp}_${sanitized.length}`,
-          category,
-          scaleTag,
-          prompt: promptEn,
-          promptTh,
-          ...promptZh ? { promptZh } : {},
-          answers: cleanAnswers
-        });
-      }
-      if (sanitized.length === 0) {
-        throw new Error("No valid non-overlapping questions generated");
-      }
-      const scaleOrder = {
-        km: 0,
-        m: 1,
-        cm: 2,
-        mm: 3,
-        "\xB5m": 4,
-        nm: 5,
-        subatomic: 6
-      };
-      const sorted = sanitized.slice(0, 20).sort((a, b) => {
-        return (scaleOrder[a.scaleTag] ?? 1) - (scaleOrder[b.scaleTag] ?? 1);
-      });
-      res.status(200).json({
-        prompts: sorted,
-        modelUsed: model
-      });
-      return;
-    } catch (err) {
-      const errorMsg = err instanceof Error ? err.message : String(err);
-      console.warn(`[Event Horizon AI Generator] Model ${model} failed:`, errorMsg);
-      if (model === modelsToTry[modelsToTry.length - 1]) {
-        res.status(502).json({
-          error: errorMsg || "Failed to synthesize Event Horizon questions",
-          prompts: []
-        });
-        return;
-      }
+    });
+    const rawText = (response.text ?? "[]").trim();
+    const parsed = parseJsonArraySafely(rawText);
+    if (!Array.isArray(parsed) || parsed.length === 0) {
+      throw new Error("AI returned empty question list");
     }
+    const nowStamp = Date.now();
+    const sanitized = [];
+    const localSeen = /* @__PURE__ */ new Set();
+    for (let i = 0; i < parsed.length; i++) {
+      const rawItem = parsed[i];
+      if (!rawItem || typeof rawItem !== "object") continue;
+      const item = rawItem;
+      const promptEn = stripParentheticalExamples(String(item.p ?? item.prompt ?? ""));
+      const localized = stripParentheticalExamples(
+        String(item.l ?? (isZh ? item.promptZh : item.promptTh) ?? "")
+      );
+      const promptZh = isZh ? localized : "";
+      const promptTh = isZh ? localized || promptEn : localized || promptEn;
+      if (!promptEn || promptEn.length < 6) continue;
+      const normKey = normalizeTopicKey(promptEn);
+      if (exclusionSet.has(normKey) || localSeen.has(normKey)) {
+        continue;
+      }
+      localSeen.add(normKey);
+      const rawCat = String(item.c ?? item.category ?? "science").toLowerCase().trim();
+      const category = VALID_EH_CATEGORIES.has(rawCat) ? rawCat : "science";
+      const rawScale = String(item.s ?? item.scaleTag ?? "m").trim();
+      const scaleTag = VALID_EH_SCALES.has(rawScale) ? rawScale : "m";
+      const rawAnswers = Array.isArray(item.a ?? item.answers) ? item.a ?? item.answers : [];
+      const cleanAnswers = rawAnswers.filter((a) => a && typeof a === "object").map((a) => {
+        const ansObj = a;
+        const label = String(ansObj.l ?? ansObj.label ?? "").trim();
+        const rawTier = String(ansObj.t ?? ansObj.tier ?? "schooler").trim();
+        const tier = VALID_EH_TIERS.has(rawTier) ? rawTier : "schooler";
+        const sharePct = Math.max(
+          1,
+          Math.min(85, Math.round(Number(ansObj.p ?? ansObj.sharePct ?? 20)) || 20)
+        );
+        return { label, tier, sharePct, aliases: [] };
+      }).filter((a) => a.label.length > 0).slice(0, 6);
+      if (cleanAnswers.length === 0) continue;
+      sanitized.push({
+        id: `eh_${nowStamp}_${sanitized.length}`,
+        category,
+        scaleTag,
+        prompt: promptEn,
+        promptTh,
+        ...promptZh ? { promptZh } : {},
+        answers: cleanAnswers
+      });
+    }
+    if (sanitized.length === 0) {
+      throw new Error("No valid non-overlapping questions generated");
+    }
+    const scaleOrder = {
+      km: 0,
+      m: 1,
+      cm: 2,
+      mm: 3,
+      "\xB5m": 4,
+      nm: 5,
+      subatomic: 6
+    };
+    const sorted = sanitized.slice(0, 20).sort((a, b) => {
+      return (scaleOrder[a.scaleTag] ?? 1) - (scaleOrder[b.scaleTag] ?? 1);
+    });
+    res.status(200).json({
+      prompts: sorted,
+      modelUsed: GEMINI_MODEL
+    });
+  } catch (err) {
+    const errorMsg = err instanceof Error ? err.message : String(err);
+    console.warn(`[Event Horizon AI Generator] ${GEMINI_MODEL} failed:`, errorMsg);
+    res.status(502).json({
+      error: errorMsg || "Failed to synthesize Event Horizon questions",
+      prompts: []
+    });
   }
 });
 app.post("/api/translate-prompt", async (req, res) => {
-  const { promptId, prompt, category, scaleRange } = req.body ?? {};
+  const { promptId, prompt } = req.body ?? {};
   const cleanId = typeof promptId === "string" ? promptId.trim() : "";
   const cleanPrompt = typeof prompt === "string" ? prompt.trim() : "";
   if (!cleanPrompt) {
@@ -345,45 +315,46 @@ app.post("/api/translate-prompt", async (req, res) => {
     res.status(200).json({ promptZh: "", unavailable: true });
     return;
   }
-  for (const model of FLASH_LITE_MODELS) {
-    try {
-      const response = await ai.models.generateContent({
-        model,
-        contents: `Category: ${category || "general"}
-Scale: ${scaleRange || "any"}
-Prompt: ${cleanPrompt}`,
-        config: {
-          systemInstruction: "Translate this quantum trivia prompt into crisp, natural, neutral Simplified Chinese (\u7B80\u4F53\u4E2D\u6587) suitable for a Dark Sci-Fi trivia UI. Keep proper nouns recognizable and preserve any constraints (letter count, region). STRICT NEGATIVE CONSTRAINT: NEVER add or include examples, hints, or parenthetical examples such as (\u4F8B\u5982...), (\u6BD4\u5982...), (\u5982...), or (e.g. ...), and never insert fame/importance/size bias words like \u91CD\u8981, \u8457\u540D, \u77E5\u540D, \u4E3B\u8981, \u5927\u578B. Return JSON with promptZh only.",
-          maxOutputTokens: 90,
-          responseMimeType: "application/json",
-          responseSchema: {
-            type: Type.OBJECT,
-            properties: {
-              promptZh: {
-                type: Type.STRING,
-                description: "Natural Simplified Chinese translation of the prompt with no examples or hints."
-              }
-            },
-            required: ["promptZh"]
-          }
+  try {
+    const response = await ai.models.generateContent({
+      model: GEMINI_MODEL,
+      contents: cleanPrompt,
+      config: {
+        systemInstruction: 'Translate trivia prompt to crisp Simplified Chinese. No examples or parenthetical hints, no fame/size bias words. JSON: {"promptZh":""}.',
+        maxOutputTokens: 90,
+        responseMimeType: "application/json",
+        responseSchema: {
+          type: Type.OBJECT,
+          properties: {
+            promptZh: { type: Type.STRING }
+          },
+          required: ["promptZh"]
         }
-      });
-      const parsed = JSON.parse((response.text ?? "{}").trim());
-      const promptZh = typeof parsed.promptZh === "string" ? stripParentheticalExamples(parsed.promptZh) : "";
-      if (promptZh) {
-        promptZhTranslationCache.set(cacheKey, promptZh);
-        res.status(200).json({ promptZh });
-        return;
       }
-    } catch (err) {
-      const errorMsg = err instanceof Error ? err.message : String(err);
-      console.warn(`[Prompt ZH Translator] Model ${model} failed:`, errorMsg);
+    });
+    const parsed = JSON.parse((response.text ?? "{}").trim());
+    const promptZh = typeof parsed.promptZh === "string" ? stripParentheticalExamples(parsed.promptZh) : "";
+    if (promptZh) {
+      promptZhTranslationCache.set(cacheKey, promptZh);
+      res.status(200).json({ promptZh });
+      return;
     }
+  } catch (err) {
+    const errorMsg = err instanceof Error ? err.message : String(err);
+    console.warn(`[Prompt ZH Translator] ${GEMINI_MODEL} failed:`, errorMsg);
   }
   res.status(200).json({ promptZh: "" });
 });
 app.post("/api/verify-answer", async (req, res) => {
-  const { prompt, promptTh, promptZh, scaleRange, playerAnswer, mode, language = "th" } = req.body ?? {};
+  const {
+    prompt,
+    promptTh,
+    promptZh,
+    scaleUnit,
+    scaleRange,
+    playerAnswer,
+    language = "th"
+  } = req.body ?? {};
   if (!playerAnswer || typeof playerAnswer !== "string" || !playerAnswer.trim()) {
     res.status(400).json({
       isCorrect: false,
@@ -411,95 +382,66 @@ app.post("/api/verify-answer", async (req, res) => {
     });
     return;
   }
-  const promptText = (prompt || "").trim();
-  const promptThaiText = (promptTh || "").trim();
-  const promptZhText = (promptZh || "").trim();
-  const scaleText = (scaleRange || "Unknown scale").trim();
-  const answerText = playerAnswer.trim();
-  const isEventHorizon = mode === "event_horizon";
   const activeLang = language === "zh" ? "zh" : language === "en" ? "en" : "th";
-  const noteLangLabel = activeLang === "th" ? "Thai (\u0E20\u0E32\u0E29\u0E32\u0E44\u0E17\u0E22)" : activeLang === "zh" ? "Simplified Chinese (\u7B80\u4F53\u4E2D\u6587)" : "English";
-  const systemInstruction = `Deep Semantic Judge for SUBATOMIC${isEventHorizon ? " (EVENT HORIZON)" : ""}.
-Accept Thai, English, Simplified/Traditional Chinese, Latin/IUPAC, and valid synonyms.
-Accept only if ALL 3 hold:
-1. EXISTENCE: Real entity (unless prompt asks about fiction/media).
-2. CONDITIONS: Satisfies all prompt rules.
-3. SCALE: Matches target physical scale (unless abstract/conceptual).
-Accept obscure scientific/cultural gems (rare/deep_cut/krillion). Reject wrong scale, wrong category, or gibberish.
-Tiers: plankton (obvious), too_clever (common trap), schooler (general), rare (uncommon), deep_cut (obscure), krillion (ultra-rare), miss (wrong).
-Output field "note" in ${noteLangLabel} (1-2 crisp, informative sentences, <= 140 chars for EN/TH or <= 60 chars for ZH):
-- If isCorrect=true: Explain what matchedEntity is and share 1 concrete, interesting fact linking it to the prompt and scale. NEVER echo status phrases like "\u0E15\u0E23\u0E07\u0E15\u0E32\u0E21\u0E40\u0E07\u0E37\u0E48\u0E2D\u0E19\u0E44\u0E02", "\u0E1C\u0E48\u0E32\u0E19\u0E01\u0E32\u0E23\u0E15\u0E23\u0E27\u0E08\u0E2A\u0E2D\u0E1A", "correct", "verified", "matches criteria", "\u7B26\u5408\u6761\u4EF6".
-- If isCorrect=false: Briefly state specifically why the answer misses the prompt condition or physical scale.
-- STRICT: NO emojis anywhere.${activeLang === "zh" ? " Format matchedEntity naturally in Simplified Chinese." : ""}`;
-  const contents = `Prompt: ${promptText}${promptThaiText ? ` | TH: ${promptThaiText}` : ""}${promptZhText ? ` | ZH: ${promptZhText}` : ""}
-Scale: ${scaleText}
-Answer: ${answerText}`;
-  const modelsToTry = [...VERIFY_ANSWER_MODELS];
-  for (const model of modelsToTry) {
-    try {
-      const response = await ai.models.generateContent({
-        model,
-        contents,
-        config: {
-          systemInstruction,
-          maxOutputTokens: 150,
-          responseMimeType: "application/json",
-          responseSchema: {
-            type: Type.OBJECT,
-            properties: {
-              isCorrect: {
-                type: Type.BOOLEAN
-              },
-              matchedEntity: {
-                type: Type.STRING,
-                description: "Canonical entity name, or empty string if wrong."
-              },
-              tier: {
-                type: Type.STRING,
-                description: "plankton, too_clever, schooler, rare, deep_cut, krillion, or miss."
-              },
-              note: {
-                type: Type.STRING,
-                description: `Concise 1-2 sentence trivia/context note in ${noteLangLabel} with no emojis and no status repetition.`
-              }
-            },
-            required: ["isCorrect", "matchedEntity", "tier", "note"]
-          }
+  const langCode = activeLang === "th" ? "TH" : activeLang === "zh" ? "ZH" : "EN";
+  const activePrompt = (typeof prompt === "string" && prompt.trim() || (activeLang === "th" && typeof promptTh === "string" ? promptTh.trim() : "") || (activeLang === "zh" && typeof promptZh === "string" ? promptZh.trim() : "")).slice(0, 180);
+  const unitText = (typeof scaleUnit === "string" && scaleUnit.trim() || typeof scaleRange === "string" && scaleRange.trim().slice(0, 24) || "m").slice(0, 24);
+  const answerText = playerAnswer.trim().slice(0, 120);
+  const systemInstruction = `Judge SUBATOMIC trivia. Accept EN/TH/ZH, aliases, typos, commonsense real or media fits; reject only unrelated/nonsense.
+Tiers: plankton|too_clever|schooler|rare|deep_cut|krillion|miss.
+JSON only: ok(bool), e(entity name or ""), t(tier), n(<=90 char ${langCode} fact/reason, no emojis, no status filler).`;
+  const contents = `Q:${activePrompt}
+U:${unitText}
+A:${answerText}`;
+  try {
+    const response = await ai.models.generateContent({
+      model: GEMINI_MODEL,
+      contents,
+      config: {
+        systemInstruction,
+        maxOutputTokens: 150,
+        responseMimeType: "application/json",
+        responseSchema: {
+          type: Type.OBJECT,
+          properties: {
+            ok: { type: Type.BOOLEAN },
+            e: { type: Type.STRING },
+            t: { type: Type.STRING },
+            n: { type: Type.STRING }
+          },
+          required: ["ok", "e", "t", "n"]
         }
-      });
-      const responseText = response.text?.trim() || "{}";
-      const parsed = parseVerifyJsonSafely(responseText);
-      const isCorrect = Boolean(parsed.isCorrect);
-      const rawTier = String(parsed.tier ?? (isCorrect ? "deep_cut" : "miss")).trim();
-      const tier = isCorrect ? VALID_EH_TIERS.has(rawTier) ? rawTier : "deep_cut" : "miss";
-      const cleanNote = typeof parsed.note === "string" ? stripServerEmojis(parsed.note).slice(0, 240) : "";
-      res.status(200).json({
-        isCorrect,
-        matchedEntity: typeof parsed.matchedEntity === "string" ? parsed.matchedEntity.trim() : "",
-        tier,
-        note: cleanNote,
-        reasonEn: activeLang === "en" ? cleanNote : "",
-        reasonTh: activeLang === "th" ? cleanNote : "",
-        reasonZh: activeLang === "zh" ? cleanNote : ""
-      });
-      return;
-    } catch (err) {
-      const errorMsg = err instanceof Error ? err.message : String(err);
-      console.warn(`[AI Semantic Judge] Model ${model} evaluation attempt failed:`, errorMsg);
-      if (model === modelsToTry[modelsToTry.length - 1]) {
-        res.status(200).json({
-          isCorrect: false,
-          matchedEntity: "",
-          tier: "miss",
-          note: "",
-          reasonEn: "Verification timed out or failed.",
-          reasonTh: "\u0E44\u0E21\u0E48\u0E2A\u0E32\u0E21\u0E32\u0E23\u0E16\u0E40\u0E0A\u0E37\u0E48\u0E2D\u0E21\u0E15\u0E48\u0E2D\u0E23\u0E30\u0E1A\u0E1A\u0E15\u0E23\u0E27\u0E08\u0E04\u0E33\u0E15\u0E2D\u0E1A AI \u0E44\u0E14\u0E49",
-          reasonZh: "\u65E0\u6CD5\u8FDE\u63A5 AI \u8BED\u4E49\u5224\u5B9A\u7CFB\u7EDF",
-          error: errorMsg
-        });
-        return;
       }
-    }
+    });
+    const responseText = response.text?.trim() || "{}";
+    const parsed = parseVerifyJsonSafely(responseText);
+    const isCorrect = Boolean(parsed.ok);
+    const rawTier = String(parsed.t ?? (isCorrect ? "deep_cut" : "miss")).trim();
+    const tier = isCorrect ? VALID_EH_TIERS.has(rawTier) ? rawTier : "deep_cut" : "miss";
+    const cleanNote = typeof parsed.n === "string" ? stripServerEmojis(parsed.n).slice(0, 240) : "";
+    res.status(200).json({
+      isCorrect,
+      matchedEntity: typeof parsed.e === "string" ? parsed.e.trim() : "",
+      tier,
+      note: cleanNote,
+      scaleUnit: unitText,
+      reasonEn: activeLang === "en" ? cleanNote : "",
+      reasonTh: activeLang === "th" ? cleanNote : "",
+      reasonZh: activeLang === "zh" ? cleanNote : ""
+    });
+  } catch (err) {
+    const errorMsg = err instanceof Error ? err.message : String(err);
+    console.warn(`[AI Semantic Judge] ${GEMINI_MODEL} failed:`, errorMsg);
+    res.status(200).json({
+      isCorrect: false,
+      matchedEntity: "",
+      tier: "miss",
+      note: "",
+      reasonEn: "Verification timed out or failed.",
+      reasonTh: "\u0E44\u0E21\u0E48\u0E2A\u0E32\u0E21\u0E32\u0E23\u0E16\u0E40\u0E0A\u0E37\u0E48\u0E2D\u0E21\u0E15\u0E48\u0E2D\u0E23\u0E30\u0E1A\u0E1A\u0E15\u0E23\u0E27\u0E08\u0E04\u0E33\u0E15\u0E2D\u0E1A AI \u0E44\u0E14\u0E49",
+      reasonZh: "\u65E0\u6CD5\u8FDE\u63A5 AI \u8BED\u4E49\u5224\u5B9A\u7CFB\u7EDF",
+      error: errorMsg
+    });
   }
 });
 var isProduction = process.env.NODE_ENV === "production";

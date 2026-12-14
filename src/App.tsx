@@ -53,6 +53,17 @@ import {
 } from './services/researcherService';
 import { recordGameVisit } from './services/supportService';
 import {
+  buildGuestPresenceName,
+  getLiveSessionId,
+  LivePresenceInput,
+  LivePresenceMode,
+  LivePresenceStatus,
+  markLivePresenceOffline,
+  publishLivePresence,
+  resetLivePresenceExitState,
+  rotateLiveSessionId,
+} from './services/livePresenceService';
+import {
   AnswerEntry,
   DiveDirection,
   GameMode,
@@ -252,6 +263,90 @@ export default function App() {
     void recordGameVisit();
   }, []);
 
+  const livePresencePayloadRef = useRef<LivePresenceInput | null>(null);
+
+  // Event-driven live player presence reporting (fires only on real state/mode/scale changes)
+  useEffect(() => {
+    const isLobby = gameState === 'TITLE_MENU';
+    const isLoadingEh = gameState === 'EVENT_HORIZON_LOADING';
+
+    const presenceStatus: LivePresenceStatus = isLobby
+      ? 'lobby'
+      : gameState === 'PAUSED'
+      ? 'paused'
+      : gameState === 'GAME_OVER'
+      ? 'gameover'
+      : 'playing';
+
+    const presenceMode: LivePresenceMode = isLobby
+      ? 'lobby'
+      : isLoadingEh || mode === 'event_horizon'
+      ? 'event_horizon'
+      : mode === 'endless'
+      ? 'foam'
+      : 'classic';
+
+    const presenceCategory: PromptCategory =
+      presenceMode === 'event_horizon' ? 'all' : category;
+    const presenceExponent = isLobby || isLoadingEh ? 0 : scaleExponent;
+    const presenceScaleLabel =
+      isLobby || isLoadingEh ? '1 km' : formatQuantumScale(scaleExponent).shortText;
+
+    const playerName =
+      researcherProfile?.displayName ||
+      currentUser?.displayName ||
+      buildGuestPresenceName(getLiveSessionId());
+
+    const payload: LivePresenceInput = {
+      uid: currentUser?.uid ?? null,
+      playerName,
+      status: presenceStatus,
+      mode: presenceMode,
+      category: presenceCategory,
+      scaleLabel: presenceScaleLabel,
+      scaleExponent: presenceExponent,
+    };
+    livePresencePayloadRef.current = payload;
+
+    const debounceMs = isLobby ? 500 : 250;
+    const timer = window.setTimeout(() => {
+      void publishLivePresence(payload);
+    }, debounceMs);
+
+    return () => window.clearTimeout(timer);
+  }, [
+    gameState,
+    mode,
+    category,
+    scaleExponent,
+    currentUser?.uid,
+    currentUser?.displayName,
+    researcherProfile?.displayName,
+  ]);
+
+  // Mark session offline cleanly on page exit (and restore on bfcache pageshow)
+  useEffect(() => {
+    const handleExit = () => {
+      void markLivePresenceOffline();
+    };
+    const handlePageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) {
+        resetLivePresenceExitState();
+        if (livePresencePayloadRef.current) {
+          void publishLivePresence(livePresencePayloadRef.current);
+        }
+      }
+    };
+    window.addEventListener('pagehide', handleExit);
+    window.addEventListener('beforeunload', handleExit);
+    window.addEventListener('pageshow', handlePageShow);
+    return () => {
+      window.removeEventListener('pagehide', handleExit);
+      window.removeEventListener('beforeunload', handleExit);
+      window.removeEventListener('pageshow', handlePageShow);
+    };
+  }, []);
+
   // Sync Firebase Google Auth Player Session & Cloud Save Profile
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, async (user) => {
@@ -340,6 +435,8 @@ export default function App() {
   const handlePlayerSignOut = useCallback(async () => {
     setAuthBusy(true);
     try {
+      await markLivePresenceOffline();
+      rotateLiveSessionId();
       await signOutGoogle();
       setCurrentUser(null);
       setResearcherProfile(null);
@@ -2172,6 +2269,7 @@ export default function App() {
 
       <SupportCreatorButton
         language={language}
+        isLobby={gameState === 'TITLE_MENU'}
         onOpenAdmin={() => setAdminOpen(true)}
       />
     </div>

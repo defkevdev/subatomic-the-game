@@ -22,6 +22,7 @@ import { Language } from '../types/game';
 interface SupportCreatorButtonProps {
   language: Language;
   onOpenAdmin: () => void;
+  isLobby?: boolean;
 }
 
 const ACCOUNT_NUMBER = '4058454859';
@@ -30,6 +31,7 @@ const ACCOUNT_DISPLAY = `SCB : ${ACCOUNT_NUMBER}`;
 export const SupportCreatorButton: React.FC<SupportCreatorButtonProps> = ({
   language,
   onOpenAdmin,
+  isLobby = false,
 }) => {
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -161,13 +163,20 @@ export const SupportCreatorButton: React.FC<SupportCreatorButtonProps> = ({
   };
 
   return (
-    <div ref={containerRef} className="fixed bottom-4 left-4 sm:left-6 z-30">
+    <div
+      ref={containerRef}
+      className={
+        isLobby
+          ? 'relative z-30 flex flex-col items-center w-full px-4 pt-1 pb-6 md:block md:w-auto md:p-0 md:fixed md:bottom-4 md:left-6'
+          : 'fixed bottom-4 left-4 sm:left-6 z-30'
+      }
+    >
       {open && (
         <div
           role="dialog"
           aria-label={zh ? '支持开发者' : 'Support Creator'}
           onKeyDown={(e) => e.stopPropagation()}
-          className="mb-2.5 w-76 sm:w-84 bg-[#071122]/96 border-2 border-[#38BDF8] p-4 pixel-cta-glow space-y-3"
+          className="mb-2.5 w-76 sm:w-84 max-w-[calc(100vw-2rem)] bg-[#071122]/96 border-2 border-[#38BDF8] p-4 pixel-cta-glow space-y-3"
         >
           <div className="flex items-center justify-between gap-2">
             <span className="font-pixel text-[11px] font-bold text-[#38BDF8] tracking-wide">

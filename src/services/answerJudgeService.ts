@@ -1,9 +1,14 @@
+import { TIER_META } from '../data/prompts';
 import { AnswerEntry, GameMode, Language, RarityTier, TriviaPrompt } from '../types/game';
 import { cacheVerifiedAnswer, getCachedAnswersForPrompt } from '../utils/answerCache';
 import { matchAnswerWithCorrection } from '../utils/matcher';
-import { getPromptScale, SCALE_TAG_META } from '../utils/promptScale';
+import { getPromptScale } from '../utils/promptScale';
 import { resolveStaticAnswerNote, stripEmojis } from '../utils/staticAnswerNote';
 import { getCachedZhPromptTranslation, saveCachedZhPromptTranslation } from '../utils/storage';
+import {
+  lookupFirestoreAnswerCache,
+  saveFirestoreAnswerCache,
+} from './answerCacheService';
 
 export type AnswerVerifySource = 'preset_alias' | 'cached_rare' | 'ai_judge' | 'rejected';
 
@@ -29,10 +34,6 @@ const VALID_TIERS = new Set<Exclude<RarityTier, 'miss'>>([
   'krillion',
 ]);
 
-/**
- * Translates an existing static English prompt to Simplified Chinese on-demand
- * with localStorage caching so the 483-question DB remains untouched.
- */
 export async function translatePromptToZh(prompt: TriviaPrompt): Promise<string | null> {
   if (prompt.promptZh?.trim()) {
     return prompt.promptZh.trim();
@@ -41,9 +42,6 @@ export async function translatePromptToZh(prompt: TriviaPrompt): Promise<string 
   if (cached) {
     return cached;
   }
-
-  const scaleTag = getPromptScale(prompt);
-  const scaleMeta = SCALE_TAG_META[scaleTag];
 
   try {
     const res = await fetch('/api/translate-prompt', {
@@ -54,8 +52,6 @@ export async function translatePromptToZh(prompt: TriviaPrompt): Promise<string 
       body: JSON.stringify({
         promptId: prompt.id,
         prompt: prompt.prompt,
-        category: prompt.category,
-        scaleRange: `${scaleMeta.labelEn} (${scaleMeta.comparisonEn})`,
       }),
     });
     if (!res.ok) return null;
@@ -71,22 +67,10 @@ export async function translatePromptToZh(prompt: TriviaPrompt): Promise<string 
   }
 }
 
-/**
- * Two-level Answer Verification Pipeline for SUBATOMIC:
- *
- * 1. Level 1 (In-device / Local):
- *    Normalizes input, strips punctuation/accents, applies phonetic & Damerau-Levenshtein
- *    fuzzy matching against prompt's preset answers + aliases AND all auto-cached rare answers.
- *    Resolves concise trivia/contextual notes locally without calling AI.
- *
- * 2. Level 2 (AI Semantic Judge - gemini-3.1-flash-lite):
- *    If Level 1 fails, sends [prompt + target scale range + playerAnswer] to Gemini via /api/verify-answer.
- *    Verifies if entity exists, satisfies prompt criteria, matches scale, and returns a concise 1-2 sentence note.
- */
 export async function verifyAnswerTwoLevels(
   prompt: TriviaPrompt,
   rawInput: string,
-  mode: GameMode = 'classic',
+  _mode: GameMode = 'classic',
   language: Language = 'th'
 ): Promise<JudgeOutcome> {
   const trimmed = rawInput.trim();
@@ -101,9 +85,8 @@ export async function verifyAnswerTwoLevels(
   }
 
   const scaleTag = getPromptScale(prompt);
-  const scaleMeta = SCALE_TAG_META[scaleTag];
 
-  // === Level 1: In-device Normalization, Fuzzy Matching & Cache Lookup ===
+  // Level 1: In-device local matching (preset answers + local cache)
   const localOutcome = matchAnswerWithCorrection(prompt, trimmed);
   if (localOutcome.matched) {
     const resolvedNotes = resolveStaticAnswerNote(prompt, localOutcome.matched, language);
@@ -119,8 +102,55 @@ export async function verifyAnswerTwoLevels(
     };
   }
 
-  // === Level 2: AI Semantic Judge (gemini-3.1-flash-lite) ===
-  const scaleRange = `${scaleMeta.labelEn} (${scaleMeta.comparisonEn}) / ${scaleMeta.labelZh} (${scaleMeta.comparisonZh})`;
+  // Level 1.5: Shared Firestore answer_cache lookup (avoids duplicate Gemini calls across players)
+  const cloudCached = await lookupFirestoreAnswerCache(prompt.id, trimmed);
+  if (cloudCached && cloudCached.isCorrect) {
+    const cleanNote = stripEmojis(cloudCached.note || '');
+    const noteEn = cloudCached.noteLang === 'en' ? cleanNote : '';
+    const noteTh = cloudCached.noteLang === 'th' ? cleanNote : '';
+    const noteZh = cloudCached.noteLang === 'zh' ? cleanNote : '';
+
+    const matchedEntry: AnswerEntry = {
+      label: cloudCached.matchedEntity || trimmed,
+      tier: cloudCached.tier,
+      sharePct: cloudCached.sharePct,
+      aliases: Array.from(new Set([trimmed, cloudCached.matchedEntity])).filter(Boolean),
+      ...(noteEn ? { noteEn } : {}),
+      ...(noteTh ? { noteTh } : {}),
+      ...(noteZh ? { noteZh } : {}),
+    };
+
+    cacheVerifiedAnswer(prompt.id, {
+      originalInput: trimmed,
+      matchedEntity: matchedEntry.label,
+      tier: matchedEntry.tier,
+      sharePct: matchedEntry.sharePct,
+      noteEn: noteEn || undefined,
+      noteTh: noteTh || undefined,
+      noteZh: noteZh || undefined,
+    });
+
+    const fallbackNotes = resolveStaticAnswerNote(prompt, matchedEntry, language);
+    return {
+      isCorrect: true,
+      matched: matchedEntry,
+      autoCorrected: false,
+      source: 'cached_rare',
+      suggestions: [],
+      aiMatchedEntity: matchedEntry.label,
+      reasonEn: noteEn || cleanNote || fallbackNotes.noteEn,
+      reasonTh: noteTh || cleanNote || fallbackNotes.noteTh,
+      reasonZh: noteZh || cleanNote || fallbackNotes.noteZh,
+    };
+  }
+
+  // Level 2: Compact Gemini API Semantic Judge (gemini-3.1-flash-lite)
+  const activePromptText =
+    language === 'th'
+      ? prompt.promptTh || prompt.prompt
+      : language === 'zh'
+      ? prompt.promptZh || getCachedZhPromptTranslation(prompt.id) || prompt.prompt
+      : prompt.prompt;
 
   try {
     const res = await fetch('/api/verify-answer', {
@@ -129,14 +159,9 @@ export async function verifyAnswerTwoLevels(
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        promptId: prompt.id,
-        prompt: prompt.prompt,
-        promptTh: prompt.promptTh,
-        promptZh: prompt.promptZh || getCachedZhPromptTranslation(prompt.id) || '',
-        category: prompt.category,
-        scaleRange,
+        prompt: activePromptText,
+        scaleUnit: scaleTag,
         playerAnswer: trimmed,
-        mode,
         language,
       }),
     });
@@ -206,7 +231,6 @@ export async function verifyAnswerTwoLevels(
       const finalTh = rawTh || (language === 'th' ? fallbackNotes.noteTh : '');
       const finalZh = rawZh || (language === 'zh' ? fallbackNotes.noteZh : '');
 
-      // Auto-Cache verified rare answer + its AI trivia note for Classic/Foam prompts
       let isNewCache = false;
       if (!prompt.id.startsWith('eh_')) {
         const beforeCount = getCachedAnswersForPrompt(prompt.id).length;
@@ -220,6 +244,19 @@ export async function verifyAnswerTwoLevels(
           noteZh: rawZh || undefined,
         });
         isNewCache = getCachedAnswersForPrompt(prompt.id).length > beforeCount;
+
+        // Persist AI-approved answer into shared Firestore answer_cache
+        void saveFirestoreAnswerCache({
+          questionId: prompt.id,
+          rawInput: trimmed,
+          matchedEntity: canonicalName,
+          tier,
+          sharePct,
+          scaleValue: TIER_META[tier].ordersShrunk,
+          scaleUnit: scaleTag,
+          note: aiNote || finalTh || finalEn || finalZh,
+          noteLang: language,
+        });
       }
 
       return {
@@ -236,7 +273,6 @@ export async function verifyAnswerTwoLevels(
       };
     }
 
-    // AI determined it is NOT correct or does not match scale/prompt
     const missNote = stripEmojis(data.note || '');
     return {
       isCorrect: false,

@@ -15,6 +15,15 @@
     font-family: var(--font-sans);
     image-rendering: pixelated;
   }
+
+  @media (max-width: 767px) {
+    html,
+    body,
+    #root {
+      overflow-x: hidden;
+      max-width: 100%;
+    }
+  }
 }
 
 .font-pixel {

@@ -447,6 +447,171 @@
         }
       },
       "required": ["visitorId", "createdAt"]
+    },
+    "AnswerCache": {
+      "title": "AnswerCache",
+      "description": "Shared cache of AI-verified correct player answers keyed by questionId and normalized answer to prevent duplicate Gemini API requests.",
+      "type": "object",
+      "properties": {
+        "questionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Static prompt ID."
+        },
+        "normalizedAnswer": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Lowercased and trimmed player answer."
+        },
+        "isCorrect": {
+          "type": "boolean",
+          "description": "Always true for cached AI-approved answers."
+        },
+        "matchedEntity": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Canonical entity name resolved by AI."
+        },
+        "tier": {
+          "type": "string",
+          "enum": ["plankton", "too_clever", "schooler", "rare", "deep_cut", "krillion"],
+          "description": "Rarity tier assigned by AI."
+        },
+        "sharePct": {
+          "type": "integer",
+          "description": "Estimated share percentage (1..85)."
+        },
+        "scaleValue": {
+          "type": "number",
+          "description": "Shrink order magnitude value (0..1000)."
+        },
+        "scaleUnit": {
+          "type": "string",
+          "enum": ["km", "m", "cm", "mm", "µm", "nm", "subatomic"],
+          "description": "Metric scale unit for the prompt."
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 240,
+          "description": "Short trivia explanation returned by AI."
+        },
+        "noteLang": {
+          "type": "string",
+          "enum": ["th", "en", "zh"],
+          "description": "Language of the short note."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of cache creation."
+        }
+      },
+      "required": [
+        "questionId",
+        "normalizedAnswer",
+        "isCorrect",
+        "matchedEntity",
+        "tier",
+        "sharePct",
+        "scaleValue",
+        "scaleUnit",
+        "note",
+        "noteLang",
+        "createdAt"
+      ]
+    },
+    "LivePresence": {
+      "title": "LivePresence",
+      "description": "Lightweight event-driven real-time presence snapshot for active players, visible strictly to verified admins.",
+      "type": "object",
+      "properties": {
+        "sessionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Client session identifier matching the document ID."
+        },
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Optional Firebase Auth UID if signed in (nullable for guests)."
+        },
+        "playerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Public researcher display name or guest label (no PII)."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["lobby", "playing", "paused", "gameover", "offline"],
+          "description": "Current session activity status."
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["lobby", "classic", "foam", "event_horizon"],
+          "description": "Current game mode or lobby state."
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "all",
+            "geography",
+            "nature",
+            "science",
+            "food",
+            "movies",
+            "music",
+            "games",
+            "history",
+            "substances",
+            "anime",
+            "art",
+            "creators",
+            "psychology",
+            "poker",
+            "gambling",
+            "china",
+            "thailand",
+            "tech",
+            "fashion",
+            "everyday_objects"
+          ],
+          "description": "Selected or active prompt category."
+        },
+        "scaleLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Formatted metric scale label (e.g. 1 km, 4.5 mm, 12 nm)."
+        },
+        "scaleExponent": {
+          "type": "number",
+          "description": "Cumulative order-of-magnitude scale exponent (0..1000)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest state transition."
+        }
+      },
+      "required": [
+        "sessionId",
+        "uid",
+        "playerName",
+        "status",
+        "mode",
+        "category",
+        "scaleLabel",
+        "scaleExponent",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -469,6 +634,14 @@
     "/game_visits/{visitId}": {
       "schema": { "$ref": "#/entities/GameVisit" },
       "description": "Telemetry collection for game visits and plays; publicly creatable by any visitor, strictly admin-only read/list/delete."
+    },
+    "/answer_cache/{cacheId}": {
+      "schema": { "$ref": "#/entities/AnswerCache" },
+      "description": "Shared AI answer verification cache (zero PII); single-document get by deterministic key and immutable create-only for verified answers, strictly admin-only list/update/delete."
+    },
+    "/live_presence/{sessionId}": {
+      "schema": { "$ref": "#/entities/LivePresence" },
+      "description": "Event-driven live player presence records (zero PII); strictly admin-only read/list/delete, schema-validated session create/update."
     }
   }
 }
