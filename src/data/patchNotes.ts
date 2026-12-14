@@ -28,6 +28,57 @@ export interface PatchNoteEntry {
  */
 export const patchNotes: PatchNoteEntry[] = [
   {
+    version: 'v1.5.0',
+    date: {
+      th: '14 ธ.ค. 2026',
+      en: '14 Dec 2026',
+      zh: '2026-12-14',
+    },
+    title: {
+      th: 'หมวดของใช้ในบ้าน (EVERYDAY OBJECTS) & ภาษาจีนครบ 599 โจทย์',
+      en: 'Everyday Objects Category & Full 599-Prompt Trilingual Pack',
+      zh: '日常用品 (EVERYDAY OBJECTS) 分类及全题库三语升级',
+    },
+    changes: [
+      {
+        type: 'NEW',
+        th: 'เพิ่มหมวดหมู่คำถามใหม่ "ของใช้ในบ้าน (EVERYDAY OBJECTS)" จำนวน 20 ข้อ ครบทั้ง 7 สเกลเมตริก (km → m → cm → mm → µm → nm → subatomic) ครอบคลุมร้านจำหน่ายของใช้ในบ้าน สาธารณูปโภค เฟอร์นิเจอร์ เครื่องใช้ไฟฟ้าในครัว สุขภัณฑ์ เครื่องเขียน เครื่องมือช่าง ชิ้นส่วนเล็ก วัสดุ และวิทยาศาสตร์ในชีวิตประจำวัน พร้อม 248 คำตอบ, Aliases และ AI NOTE ครบทั้ง 3 ภาษา (TH / EN / ZH)',
+        en: 'Added the new "EVERYDAY OBJECTS" category with 20 prompts across all 7 metric scales (km to subatomic), covering home retailers, residential utilities, bedroom furniture, kitchen appliances, bathroom fixtures, stationery, hand tools, fasteners, materials, and household physics with 248 trilingual answers, aliases, and offline AI NOTE explanations',
+        zh: '新增「日常用品 (EVERYDAY OBJECTS)」分类共 20 道题目，完整覆盖从 km 至 subatomic 的 7 阶物理尺度，涵盖家居卖场、住宅管线、卧室家具、厨房电器、卫浴设施、办公文具、五金工具、材质与居家物理常识，内置 248 条三语答案、别名与离线 AI NOTE 解析',
+      },
+      {
+        type: 'NEW',
+        th: 'เพิ่มคำแปลภาษาจีนตัวย่อ (promptZh) แบบออฟไลน์ครบทั้ง 599 โจทย์ในคลังทุกหมวดหมู่ ทำให้ผู้เล่นโหมดภาษาจีนเห็นโจทย์ได้ทันทีโดยไม่ต้องรอแปลสดและไม่เปลืองโควตา AI',
+        en: 'Pre-populated native Simplified Chinese prompts (promptZh) across all 599 static prompts in every category, enabling instant zero-token Chinese prompt rendering without waiting for on-demand AI translation',
+        zh: '为全部 19 个分类共 599 道静态题库全面内置简体中文原生题面（promptZh），中文模式下可零延迟直接显示题目，无需等待在线翻译并节省 AI 配额',
+      },
+      {
+        type: 'IMPROVED',
+        th: 'ปรับโฉมชุดโจทย์หมวดวิทยาศาสตร์ระดับสูง (Science Hard), สารและยาสามัญ (Substances), เทคโนโลยี (Tech / IT) และคลังโจทย์ขยายให้เป็นความรู้รอบตัวสากล 100% ลดศัพท์เฉพาะทางเพื่อให้เข้าถึงง่ายขึ้นในขณะที่ยังคงสเกลคำตอบหายากไว้ครบถ้วน',
+        en: 'Revamped specialist prompt packs (Science Hard, Substances, Tech / IT, and expansion packs) into 100% Universal Common Knowledge, removing dense academic jargon so everyday answers flow naturally while preserving deep rare-tier ceilings',
+        zh: '全面重构高阶科学（Science Hard）、日常物质（Substances）、科技（Tech / IT）及扩展题库为 100% 通用大众常识题面，去除晦涩学术术语，让常规作答更顺畅的同时完整保留冷门高倍尺度上限',
+      },
+      {
+        type: 'IMPROVED',
+        th: 'อัปเดตตัวนับหมวดหมู่บนหน้าหลักและคลังคำถามเป็น 19 หมวดหมู่ (599 โจทย์) พร้อมปรับปรุงหน้าส่องโปรไฟล์สาธารณะ (Public Profile Inspection) ให้กรองแสดงเฉพาะถ้วยรางวัลและเหรียญตราที่ปลดล็อกแล้ว แสดงแท็บสายความสำเร็จที่มีผลงานจริง และใช้สเกลสถิติจาก Leaderboard เป็นค่าสำรองอย่างแม่นยำ',
+        en: 'Updated Title Screen category counters and archive totals to 19 categories (599 prompts), and refined Public Profile Inspection to display only unlocked trophies and achievements, hide empty branch tabs, and fall back accurately to leaderboard scale snapshots',
+        zh: '同步更新主界面分类计数器与总题库统计至 19 个分类（599 题），并优化公开档案查看弹窗（Public Profile Inspection），仅展示已解锁的奖杯与成就徽章、隐藏空分支标签页并精准回退显示排行榜尺度快照',
+      },
+      {
+        type: 'FIX',
+        th: 'ซิงค์หมวด everyday_objects, tech, fashion, poker และ gambling เข้ากับตัวกรองของระบบสุ่มโจทย์สด EVENT HORIZON (server.ts), ระบบตรวจบันทึกอันดับ Top 50 Leaderboard และแผนผังสเกลเมตริก (PROMPT_SCALE_MAP) ครบทั้ง 20 ข้อใหม่',
+        en: 'Synchronized everyday_objects, tech, fashion, poker, and gambling across the EVENT HORIZON live generator whitelist (server.ts), Top 50 Leaderboard sanitizer, and PROMPT_SCALE_MAP for all 20 new prompts',
+        zh: '同步将 everyday_objects、tech、fashion、poker 与 gambling 纳入事件视界实时出题白名单（server.ts）、Top 50 排行榜写入校验器与全部 20 道新题的公制尺度映射表',
+      },
+      {
+        type: 'FIX',
+        th: 'ตรวจสอบและแก้ไขข้อความโจทย์ทั้ง 599 ข้อให้ปลอดจากวงเล็บยกตัวอย่าง คำชี้นำ และคำที่เอนเอียงด้านชื่อเสียงหรือขนาด เพื่อมาตรฐานการให้คะแนนที่ยุติธรรม',
+        en: 'Audited and cleaned all 599 prompt texts across every category pack to eliminate parenthetical examples, hints, and fame-or-size bias wording for fair scale deduction',
+        zh: '全面核查并清理全部 599 道题目的中英泰三语题面，彻底移除括号示例、提示词及知名度/体量倾向性表述，保障纯正公平的尺度推理体验',
+      },
+    ],
+  },
+  {
     version: 'v1.4.0',
     date: {
       th: '13 ธ.ค. 2026',
