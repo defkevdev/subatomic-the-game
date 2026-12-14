@@ -456,17 +456,34 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
               <div className="flex flex-wrap gap-1.5">
                 {CATEGORIES.map((cat) => {
                   const active = category === cat.id;
+                  const isAll = cat.id === 'all';
                   return (
                     <button
                       key={cat.id}
                       type="button"
                       onClick={() => onChangeCategory(cat.id)}
-                      className={`px-2.5 py-1 border text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                        active
-                          ? 'bg-[#38BDF8] border-[#38BDF8] text-slate-950 font-bold'
-                          : 'bg-[#0A172D]/90 border-slate-700 text-slate-300 hover:border-cyan-400/60 hover:text-white'
-                      }`}
+                      className={
+                        isAll
+                          ? `inline-flex items-center gap-1.5 px-3 py-1 border-2 text-xs font-pixel font-bold tracking-wider transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+                              active
+                                ? 'bg-[#FACC15] border-[#FEF08A] text-slate-950 shadow-[0_0_16px_rgba(250,204,21,0.55),2px_2px_0_rgba(2,6,23,0.95)]'
+                                : 'bg-[#19150A]/95 border-[#FACC15]/85 text-[#FACC15] hover:bg-[#29210B] hover:border-[#FEF08A] hover:text-[#FEF08A] shadow-[0_0_12px_rgba(250,204,21,0.25),2px_2px_0_rgba(2,6,23,0.9)]'
+                            }`
+                          : `px-2.5 py-1 border text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                              active
+                                ? 'bg-[#38BDF8] border-[#38BDF8] text-slate-950 font-bold'
+                                : 'bg-[#0A172D]/90 border-slate-700 text-slate-300 hover:border-cyan-400/60 hover:text-white'
+                            }`
+                      }
                     >
+                      {isAll && (
+                        <span
+                          aria-hidden="true"
+                          className={`w-1.5 h-1.5 shrink-0 ${
+                            active ? 'bg-slate-950' : 'bg-[#FACC15]'
+                          }`}
+                        />
+                      )}
                       {th ? cat.labelTh : zh ? cat.labelZh : cat.labelEn}
                     </button>
                   );

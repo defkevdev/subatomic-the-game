@@ -44,6 +44,9 @@ const VALID_EH_CATEGORIES = new Set([
   'thailand',
   'tech',
   'fashion',
+  'everyday_objects',
+  'poker',
+  'gambling',
 ]);
 
 const VALID_EH_SCALES = new Set([
@@ -223,26 +226,30 @@ app.post('/api/event-horizon/generate', async (req: Request, res: Response) => {
     .join(', ');
 
   const systemInstruction = isZh
-    ? `You generate 20 fresh, non-overlapping trivia questions for SUBATOMIC "EVENT HORIZON" mode in Simplified Chinese (简体中文) as a JSON array.
+    ? `Generate 20 fresh, non-overlapping trivia questions for SUBATOMIC "EVENT HORIZON" mode in Simplified Chinese (简体中文) as a JSON array.
 Rules:
+- 100% UNIVERSAL COMMON KNOWLEDGE: Every question must be everyday basic knowledge that a student or adult worldwide can answer in 2-3 seconds with zero academic or specialist jargon.
+- EASY ENTRY, DEEP CEILING: Keep prompts broad and open-ended so everyday answers pass easily (plankton/schooler), while deep or rare answers earn rare/deep_cut/krillion scale multipliers.
 - Never duplicate or paraphrase anything in the Exclusion List.
-- Cover all 7 physical scales (~2-3 each): "km" (1km+ cosmic/geographical), "m" (1-100m structures/vehicles/life), "cm" (1-99cm objects/organs/dishes), "mm" (1-9mm insects/seeds/micro-parts), "µm" (1-999µm cells/microbes/fibers), "nm" (0.1-999nm molecules/viruses/proteins), "subatomic" (<0.1nm particles/forces/constants).
-- Categories: geography, nature, science, food, movies, music, games, history, anime, art, creators, psychology, china, thailand, tech, fashion (include 1-2 china, 1-2 thailand, 1-2 tech, and 1-2 fashion questions covering capitals, houses, garments, jewelry, weaves, or textile fibers matching the target scale).
-- Keep prompts concise: prompt (English <= 12 words for deduplication) and promptZh (natural, crisp Simplified Chinese <= 18 chars).
-- STRICT NEGATIVE CONSTRAINT (NO FAME/SIZE/IMPORTANCE BIAS): NEVER use adjectives restricting answers to famous, important, popular, or large things (STRICT BAN on: "major", "important", "famous", "popular", "well-known", "key", "main", "prominent", "notable", "iconic", "large", "legendary", "重要", "著名", "知名", "主要", "大型", "经典", "代表性", "标志性"). Every question MUST be an open-ended neutral category or component prompt allowing both common macro answers and obscure rare answers for scale multipliers.
-- STRICT NEGATIVE CONSTRAINT (NO EXAMPLES): NEVER include examples, hints, or parenthetical examples/clarifications in prompt or promptZh (NO "(e.g. ...)", "(eg. ...)", "(for example ...)", "(such as ...)", "(like ...)", "(例如...)", "(如...)", "(比如...)", "（例如...）", "（如...）", "（比如...）"). Every question must stand alone with zero hints or sample answers.
-- Provide 2 sample answers per question (1 common, 1 rare) with label in Simplified Chinese, optional aliases array with English/common synonym, tier ("plankton"|"too_clever"|"schooler"|"rare"|"deep_cut"|"krillion"), and sharePct (1-70).`
-    : `You generate 20 fresh, non-overlapping trivia questions for SUBATOMIC "EVENT HORIZON" mode as a JSON array.
+- Cover all 7 physical scales (~2-3 each) using everyday topics: "km" (planets/countries/cities/mountains/weather), "m" (animals/trees/vehicles/buildings/sports), "cm" (fruits/dishes/clothes/cards/tools), "mm" (insects/seeds/spices/buttons/keys), "µm" (fabrics/dust/powders/cells/hair), "nm" (gases/metals/apps/vitamins/scents), "subatomic" (colors/emotions/forces/numbers/units).
+- Mix categories across geography, nature, science, food, movies, music, games, history, anime, art, creators, psychology, poker, gambling, china, thailand, tech, fashion, everyday_objects.
+- Keep prompts crisp: prompt (English <= 12 words) and promptZh (natural Simplified Chinese <= 18 chars).
+- STRICT BAN (NO FAME/SIZE/IMPORTANCE BIAS): NEVER use words like "major", "important", "famous", "popular", "well-known", "key", "main", "prominent", "notable", "iconic", "large", "legendary", "重要", "著名", "知名", "主要", "大型", "经典", "代表性", "标志性".
+- STRICT BAN (NO EXAMPLES OR PARENTHETICAL HINTS): NEVER include "(e.g. ...)", "(such as ...)", "(like ...)", "(例如...)", "(如...)", "(比如...)", or any parenthetical clarification in prompt or promptZh.
+- Provide 2 sample answers per question (1 easy everyday, 1 rare) with label in Simplified Chinese, optional aliases, tier ("plankton"|"too_clever"|"schooler"|"rare"|"deep_cut"|"krillion"), and sharePct (1-70).`
+    : `Generate 20 fresh, non-overlapping trivia questions for SUBATOMIC "EVENT HORIZON" mode as a JSON array.
 Rules:
+- 100% UNIVERSAL COMMON KNOWLEDGE: Every question must be everyday basic knowledge that a student or adult worldwide can answer in 2-3 seconds with zero academic or specialist jargon.
+- EASY ENTRY, DEEP CEILING: Keep prompts broad and open-ended so everyday answers pass easily (plankton/schooler), while deep or rare answers earn rare/deep_cut/krillion scale multipliers.
 - Never duplicate or paraphrase anything in the Exclusion List.
-- Cover all 7 physical scales (~2-3 each): "km" (1km+ cosmic/geographical), "m" (1-100m structures/vehicles/life), "cm" (1-99cm objects/organs/dishes), "mm" (1-9mm insects/seeds/micro-parts), "µm" (1-999µm cells/microbes/fibers), "nm" (0.1-999nm molecules/viruses/proteins), "subatomic" (<0.1nm particles/forces/constants).
-- Categories: geography, nature, science, food, movies, music, games, history, anime, art, creators, psychology, china, thailand, tech, fashion (include 1-2 china, 1-2 thailand, 1-2 tech, and 1-2 fashion questions covering capitals, houses, garments, jewelry, weaves, or textile fibers matching the target scale).
-- Keep prompts concise (English <= 12 words, natural Thai promptTh <= 15 words) to fit token limits.
-- STRICT NEGATIVE CONSTRAINT (NO FAME/SIZE/IMPORTANCE BIAS): NEVER use adjectives restricting answers to famous, important, popular, or large things (STRICT BAN on: "major", "important", "famous", "popular", "well-known", "key", "main", "prominent", "notable", "iconic", "large", "legendary", "สำคัญ", "สายสำคัญ", "ขนาดใหญ่", "ชื่อดัง", "ยอดนิยม", "หลัก", "ที่รู้จักกันดี", "โดดเด่น", "ยิ่งใหญ่", "重要", "著名", "知名", "主要", "大型"). Every question MUST be an open-ended neutral category or component prompt allowing both common macro answers and obscure rare answers for scale multipliers.
-- STRICT NEGATIVE CONSTRAINT (NO EXAMPLES): NEVER include examples, hints, or parenthetical examples/clarifications in prompt or promptTh (NO "(e.g. ...)", "(eg. ...)", "(for example ...)", "(such as ...)", "(like ...)", "(เช่น ...)", "(อาทิ ...)", "(ตัวอย่างเช่น ...)", "(例如...)", "(如...)"). Every question must stand alone with zero hints or sample answers.
-- Provide 2 sample answers per question (1 common, 1 rare) with label, tier ("plankton"|"too_clever"|"schooler"|"rare"|"deep_cut"|"krillion"), and sharePct (1-70).`;
+- Cover all 7 physical scales (~2-3 each) using everyday topics: "km" (planets/countries/cities/mountains/weather), "m" (animals/trees/vehicles/buildings/sports), "cm" (fruits/dishes/clothes/cards/tools), "mm" (insects/seeds/spices/buttons/keys), "µm" (fabrics/dust/powders/cells/hair), "nm" (gases/metals/apps/vitamins/scents), "subatomic" (colors/emotions/forces/numbers/units).
+- Mix categories across geography, nature, science, food, movies, music, games, history, anime, art, creators, psychology, poker, gambling, china, thailand, tech, fashion, everyday_objects.
+- Keep prompts crisp (English <= 12 words, natural Thai promptTh <= 15 words).
+- STRICT BAN (NO FAME/SIZE/IMPORTANCE BIAS): NEVER use words like "major", "important", "famous", "popular", "well-known", "key", "main", "prominent", "notable", "iconic", "large", "legendary", "สำคัญ", "ขนาดใหญ่", "ชื่อดัง", "ยอดนิยม", "หลัก", "ที่รู้จักกันดี", "โดดเด่น", "ยิ่งใหญ่", "重要", "著名", "知名", "主要", "大型".
+- STRICT BAN (NO EXAMPLES OR PARENTHETICAL HINTS): NEVER include "(e.g. ...)", "(such as ...)", "(like ...)", "(เช่น ...)", "(อาทิ ...)", "(ตัวอย่างเช่น ...)", "(例如...)", "(如...)", or any parenthetical clarification in prompt or promptTh.
+- Provide 2 sample answers per question (1 easy everyday, 1 rare) with label, tier ("plankton"|"too_clever"|"schooler"|"rare"|"deep_cut"|"krillion"), and sharePct (1-70).`;
 
-  const userContent = `Generate 20 fresh Event Horizon questions${isZh ? ' (Simplified Chinese mode)' : ''}.
+  const userContent = `Generate 20 fresh everyday common-knowledge Event Horizon questions${isZh ? ' (Simplified Chinese mode)' : ''}.
 Exclude: ${compactExclusionList || 'None'}`;
 
   const modelsToTry = [...FLASH_LITE_MODELS];
@@ -254,7 +261,7 @@ Exclude: ${compactExclusionList || 'None'}`;
         contents: userContent,
         config: {
           systemInstruction,
-          maxOutputTokens: isZh ? 1850 : 1500,
+          maxOutputTokens: 1500,
           responseMimeType: 'application/json',
           responseSchema: {
             type: Type.ARRAY,
@@ -264,7 +271,7 @@ Exclude: ${compactExclusionList || 'None'}`;
                 category: {
                   type: Type.STRING,
                   description:
-                    'geography, nature, science, food, movies, music, games, history, anime, art, creators, psychology, china, thailand, tech, or fashion',
+                    'geography, nature, science, food, movies, music, games, history, anime, art, creators, psychology, poker, gambling, china, thailand, tech, fashion, or everyday_objects',
                 },
                 scaleTag: {
                   type: Type.STRING,
@@ -546,17 +553,15 @@ app.post('/api/verify-answer', async (req: Request, res: Response) => {
       ? 'Simplified Chinese (简体中文)'
       : 'English';
 
-  const systemInstruction = `Deep Semantic Judge for SUBATOMIC${isEventHorizon ? ' (EVENT HORIZON)' : ''}.
-Accept Thai, English, Simplified/Traditional Chinese, Latin/IUPAC, and valid synonyms.
-Accept only if ALL 3 hold:
-1. EXISTENCE: Real entity (unless prompt asks about fiction/media).
-2. CONDITIONS: Satisfies all prompt rules.
-3. SCALE: Matches target physical scale (unless abstract/conceptual).
-Accept obscure scientific/cultural gems (rare/deep_cut/krillion). Reject wrong scale, wrong category, or gibberish.
-Tiers: plankton (obvious), too_clever (common trap), schooler (general), rare (uncommon), deep_cut (obscure), krillion (ultra-rare), miss (wrong).
-Output field "note" in ${noteLangLabel} (1-2 crisp, informative sentences, <= 140 chars for EN/TH or <= 60 chars for ZH):
-- If isCorrect=true: Explain what matchedEntity is and share 1 concrete, interesting fact linking it to the prompt and scale. NEVER echo status phrases like "ตรงตามเงื่อนไข", "ผ่านการตรวจสอบ", "correct", "verified", "matches criteria", "符合条件".
-- If isCorrect=false: Briefly state specifically why the answer misses the prompt condition or physical scale.
+  const systemInstruction = `Commonsense Semantic Judge for SUBATOMIC${isEventHorizon ? ' (EVENT HORIZON)' : ''}.
+Accept Thai, English, Simplified/Traditional Chinese, casual everyday names, nicknames, abbreviations, minor typos, and valid synonyms.
+Be generous and commonsense-first so gameplay flows smoothly:
+1. COMMON SENSE FIT: Accept any real or recognized answer (or fictional entity for media/game/anime prompts) that a reasonable person agrees fits the prompt. Do not reject valid answers over pedantic technicalities or minor scale-boundary differences.
+2. REJECT ONLY IF: Clearly wrong category/rule, nonsense/gibberish, or completely unrelated.
+3. RARITY TIERS: Assign plankton (very common), too_clever (common trap), schooler (general), rare (uncommon), deep_cut (obscure), krillion (ultra-rare), miss (wrong).
+Output "note" in ${noteLangLabel} (1-2 crisp sentences, <= 140 chars EN/TH or <= 60 chars ZH):
+- If isCorrect=true: Briefly explain what matchedEntity is and link it to the prompt. NEVER echo status phrases like "ตรงตามเงื่อนไข", "ผ่านการตรวจสอบ", "correct", "verified", "matches criteria", "符合条件".
+- If isCorrect=false: Briefly explain why it does not fit the prompt.
 - STRICT: NO emojis anywhere.${activeLang === 'zh' ? ' Format matchedEntity naturally in Simplified Chinese.' : ''}`;
 
   const catText = typeof category === 'string' && category.trim() ? `Category: ${category.trim()} | ` : '';

@@ -27,7 +27,8 @@ export type PromptCategory =
   | 'china'
   | 'thailand'
   | 'tech'
-  | 'fashion';
+  | 'fashion'
+  | 'everyday_objects';
 
 export type GameMode = 'classic' | 'endless' | 'event_horizon';
 export type TimerSetting = 30 | 45 | 0; // 0 = relaxed (untimed)

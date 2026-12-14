@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Award, Eye, Lock, Sparkles, Trophy, X } from 'lucide-react';
+import { Award, Eye, Sparkles, Trophy, X } from 'lucide-react';
 import { ALL_PROMPTS, CATEGORIES } from '../data/prompts';
 import type { LeaderboardEntry } from '../lib/leaderboard';
 import { fetchPublicResearcherProfile } from '../services/researcherService';
@@ -121,9 +121,6 @@ export const PublicResearcherModal: React.FC<PublicResearcherModalProps> = ({
   const ehTotalDur = activeProfile?.ehTotalDurationSec ?? 0;
   const ehAvgSpeed = ehTotalAns > 0 ? Number((ehTotalDur / ehTotalAns).toFixed(1)) : 0.0;
   const ehAccuracy = ehTotalAns > 0 ? Math.round((ehTotalCor / ehTotalAns) * 100) : 0;
-  const ehRunsHistory = (activeProfile?.recentRuns ?? []).filter(
-    (r) => r.mode === 'event_horizon'
-  );
 
   const masteryEntries = CATEGORIES.filter((c) => c.id !== 'all')
     .map((cat) => {
@@ -134,6 +131,7 @@ export const PublicResearcherModal: React.FC<PublicResearcherModalProps> = ({
         totalPoints: stat?.totalPoints ?? 0,
       };
     })
+    .filter((item) => item.totalPoints > 0)
     .sort((a, b) => b.totalPoints - a.totalPoints);
 
   const maxCategoryPoints = Math.max(100, ...masteryEntries.map((m) => m.totalPoints));
@@ -145,9 +143,10 @@ export const PublicResearcherModal: React.FC<PublicResearcherModalProps> = ({
       : activeProfile.unlockedRanks.includes(trophyId);
   };
 
-  const unlockedTrophyCount = activeProfile
-    ? ALL_TROPHY_ORDER.filter(isTrophyUnlocked).length
-    : 0;
+  const unlockedTrophyIds = activeProfile
+    ? ALL_TROPHY_ORDER.filter(isTrophyUnlocked)
+    : [];
+  const unlockedTrophyCount = unlockedTrophyIds.length;
 
   const unlockedAchievementIds = new Set<string>(activeProfile?.unlockedAchievements ?? []);
   if (activeProfile) {
@@ -157,11 +156,37 @@ export const PublicResearcherModal: React.FC<PublicResearcherModalProps> = ({
       }
     }
   }
-  const unlockedAchievementCount = unlockedAchievementIds.size;
+  const unlockedAchievements = ACHIEVEMENTS.filter((a) => unlockedAchievementIds.has(a.id));
+  const unlockedAchievementCount = unlockedAchievements.length;
+
+  const achievementBranchTabs = (
+    [
+      { id: 'all', th: 'ทั้งหมด', en: 'All', zh: '全部' },
+      { id: 'speed', th: 'สายความเร็ว', en: 'Speed', zh: '极速' },
+      { id: 'depth', th: 'สายความลึก', en: 'Depth', zh: '深潜' },
+      { id: 'collector', th: 'สายสะสมสถิติ', en: 'Stats', zh: '典藏' },
+      { id: 'secret', th: 'สายลับ', en: 'Secret', zh: '秘密' },
+    ] as const
+  )
+    .map((tab) => ({
+      ...tab,
+      count:
+        tab.id === 'all'
+          ? unlockedAchievementCount
+          : unlockedAchievements.filter((a) => a.branch === tab.id).length,
+    }))
+    .filter((tab) => tab.count > 0);
+
+  const effectiveAchievementFilter =
+    achievementFilter !== 'all' &&
+    !unlockedAchievements.some((a) => a.branch === achievementFilter)
+      ? 'all'
+      : achievementFilter;
+
   const filteredAchievements =
-    achievementFilter === 'all'
-      ? ACHIEVEMENTS
-      : ACHIEVEMENTS.filter((a) => a.branch === achievementFilter);
+    effectiveAchievementFilter === 'all'
+      ? unlockedAchievements
+      : unlockedAchievements.filter((a) => a.branch === effectiveAchievementFilter);
 
   return (
     <div
@@ -397,7 +422,7 @@ export const PublicResearcherModal: React.FC<PublicResearcherModalProps> = ({
                     </div>
                   </div>
 
-                  {/* Category Mastery Bars (18 Categories) */}
+                  {/* Category Mastery Bars (Played Categories > 0 pts) */}
                   <div className="space-y-2">
                     <div className="flex items-center justify-between text-xs font-semibold text-slate-300">
                       <span>
@@ -408,41 +433,47 @@ export const PublicResearcherModal: React.FC<PublicResearcherModalProps> = ({
                           : `Category Mastery (${masteryEntries.length})`}
                       </span>
                     </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                      {masteryEntries.map(({ cat, runs, totalPoints }) => {
-                        const pct =
-                          totalPoints > 0
-                            ? Math.max(8, Math.round((totalPoints / maxCategoryPoints) * 100))
-                            : 0;
-                        return (
-                          <div
-                            key={cat.id}
-                            className="bg-[#0B172B]/75 border border-slate-800 px-3 py-2 space-y-1"
-                          >
-                            <div className="flex items-center justify-between text-xs">
-                              <span className="text-slate-200 font-medium truncate">
-                                {th ? cat.labelTh : zh ? cat.labelZh : cat.labelEn}
-                              </span>
-                              <span className="font-mono-num text-[11px] text-slate-400 shrink-0">
-                                {runs > 0
-                                  ? `${totalPoints.toLocaleString()} pts (${runs})`
-                                  : th
-                                  ? 'ยังไม่เคยเล่น'
-                                  : zh
-                                  ? '尚未涉足'
-                                  : '0 pts'}
-                              </span>
+                    {masteryEntries.length === 0 ? (
+                      <div className="text-xs text-slate-400 py-6 text-center border border-slate-800 bg-[#0B172B]/40">
+                        {th
+                          ? 'ยังไม่มีสถิติความถนัดในหมวดหมู่ใด'
+                          : zh
+                          ? '暂无任何分类专精记录'
+                          : 'No category mastery recorded yet'}
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        {masteryEntries.map(({ cat, runs, totalPoints }) => {
+                          const pct = Math.max(
+                            8,
+                            Math.round((totalPoints / maxCategoryPoints) * 100)
+                          );
+                          return (
+                            <div
+                              key={cat.id}
+                              className="bg-[#0B172B]/75 border border-slate-800 px-3 py-2 space-y-1"
+                            >
+                              <div className="flex items-center justify-between text-xs">
+                                <span className="text-slate-200 font-medium truncate">
+                                  {th ? cat.labelTh : zh ? cat.labelZh : cat.labelEn}
+                                </span>
+                                <span className="font-mono-num text-[11px] text-slate-400 shrink-0">
+                                  {runs > 0
+                                    ? `${totalPoints.toLocaleString()} pts (${runs})`
+                                    : `${totalPoints.toLocaleString()} pts`}
+                                </span>
+                              </div>
+                              <div className="w-full h-1.5 bg-[#050814] overflow-hidden">
+                                <div
+                                  className="h-full bg-gradient-to-r from-[#38BDF8] to-[#A855F7]"
+                                  style={{ width: `${pct}%` }}
+                                />
+                              </div>
                             </div>
-                            <div className="w-full h-1.5 bg-[#050814] overflow-hidden">
-                              <div
-                                className="h-full bg-gradient-to-r from-[#38BDF8] to-[#A855F7]"
-                                style={{ width: `${pct}%` }}
-                              />
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
+                          );
+                        })}
+                      </div>
+                    )}
                   </div>
                 </>
               ) : activeTab === 'event_horizon' ? (
@@ -534,70 +565,10 @@ export const PublicResearcherModal: React.FC<PublicResearcherModalProps> = ({
                       </div>
                     </div>
                   </div>
-
-                  {/* Recent Event Horizon Match History */}
-                  <div className="space-y-2">
-                    <div className="text-xs font-semibold text-purple-200">
-                      {th
-                        ? 'ประวัติการเล่น EVENT HORIZON ล่าสุด'
-                        : zh
-                        ? '近期事件视界排位战绩'
-                        : 'Recent Event Horizon Match History'}
-                    </div>
-                    {ehRunsHistory.length === 0 ? (
-                      <div className="text-xs text-slate-400 py-6 text-center border border-purple-500/30 bg-[#0A0412]/50">
-                        {th
-                          ? 'ยังไม่มีประวัติการเล่นโหมด EVENT HORIZON'
-                          : zh
-                          ? '暂无事件视界排位记录'
-                          : 'No Event Horizon matches recorded yet.'}
-                      </div>
-                    ) : (
-                      <div className="space-y-1.5">
-                        {ehRunsHistory.map((run) => {
-                          const netRp = run.ehNetRp ?? 0;
-                          const correct = run.ehCorrectCount ?? run.promptsCount;
-                          return (
-                            <div
-                              key={run.id}
-                              className="flex items-center justify-between gap-3 bg-[#0A0412] border border-purple-500/30 px-3.5 py-2.5 text-xs"
-                            >
-                              <div>
-                                <div className="font-medium text-white">
-                                  {th
-                                    ? 'การแข่งขัน EVENT HORIZON'
-                                    : zh
-                                    ? '事件视界排位赛'
-                                    : 'Event Horizon Ranked Run'}
-                                </div>
-                                <div className="font-mono-num text-[11px] text-slate-400">
-                                  {new Date(run.dateIso).toLocaleString()} · {correct} /{' '}
-                                  {run.promptsCount}{' '}
-                                  {th ? 'ข้อ' : zh ? '题命中' : 'correct'}
-                                </div>
-                              </div>
-                              <div className="text-right">
-                                <div
-                                  className={`font-mono-num font-bold text-sm ${
-                                    netRp >= 0 ? 'text-[#FACC15]' : 'text-rose-400'
-                                  }`}
-                                >
-                                  {netRp >= 0 ? `+${netRp} RP` : `${netRp} RP`}
-                                </div>
-                                <div className="text-[10px] text-slate-400 uppercase">
-                                  {run.overallTier}
-                                </div>
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
                 </>
               ) : (
                 <>
-                  {/* Trophy Vault (14 Trophies — Read-Only) */}
+                  {/* Trophy Vault (Unlocked Trophies Only — Read-Only) */}
                   <div className="space-y-2.5">
                     <div className="flex items-center justify-between gap-2 text-xs font-semibold text-slate-200">
                       <div className="flex items-center gap-2">
@@ -614,86 +585,77 @@ export const PublicResearcherModal: React.FC<PublicResearcherModalProps> = ({
                         {Math.round((unlockedTrophyCount / 14) * 100)}%
                       </span>
                     </div>
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                      {ALL_TROPHY_ORDER.map((rId) => {
-                        const apex = isApexTrophyId(rId);
-                        const apexMeta = apex ? APEX_TROPHIES[rId] : null;
-                        const rankInfo = !apex ? QUANTUM_RANKS[rId as QuantumRankId] : null;
-                        const unlocked = isTrophyUnlocked(rId);
-                        const accent = apexMeta ? apexMeta.color : rankInfo!.color;
-                        const titleEn = apexMeta ? apexMeta.titleEn : rankInfo!.titleEn;
-                        const subLabel = apexMeta
-                          ? unlocked
+                    {unlockedTrophyIds.length === 0 ? (
+                      <div className="text-xs text-slate-400 py-6 text-center border border-slate-800 bg-[#0B172B]/40">
+                        {th
+                          ? 'ยังไม่มีถ้วยรางวัลที่ปลดล็อก'
+                          : zh
+                          ? '暂未解锁任何奖杯'
+                          : 'No trophies unlocked yet'}
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                        {unlockedTrophyIds.map((rId) => {
+                          const apex = isApexTrophyId(rId);
+                          const apexMeta = apex ? APEX_TROPHIES[rId] : null;
+                          const rankInfo = !apex ? QUANTUM_RANKS[rId as QuantumRankId] : null;
+                          const accent = apexMeta ? apexMeta.color : rankInfo!.color;
+                          const titleEn = apexMeta ? apexMeta.titleEn : rankInfo!.titleEn;
+                          const subLabel = apexMeta
                             ? th
                               ? apexMeta.titleTh
                               : zh
                               ? apexMeta.titleZh
                               : apexMeta.titleEn
                             : th
-                            ? apexMeta.descTh
-                            : zh
-                            ? apexMeta.descZh
-                            : apexMeta.descEn
-                          : unlocked
-                          ? th
                             ? rankInfo!.titleTh
                             : zh
                             ? rankInfo!.titleZh
-                            : rankInfo!.titleEn
-                          : th
-                          ? 'ยังไม่ปลดล็อก'
-                          : zh
-                          ? '未解锁'
-                          : 'Locked';
+                            : rankInfo!.titleEn;
 
-                        const isPinned = (activeProfile.pinnedShowcase ?? []).includes(rId);
+                          const isPinned = (activeProfile.pinnedShowcase ?? []).includes(rId);
 
-                        return (
-                          <div
-                            key={rId}
-                            className={`relative flex flex-col items-center text-center p-2.5 border transition-colors ${
-                              isPinned
-                                ? 'bg-[#0D162E] border-amber-400 shadow-[0_0_12px_rgba(250,204,21,0.25)]'
-                                : unlocked
-                                ? apex
+                          return (
+                            <div
+                              key={rId}
+                              className={`relative flex flex-col items-center text-center p-2.5 border transition-colors ${
+                                isPinned
+                                  ? 'bg-[#0D162E] border-amber-400 shadow-[0_0_12px_rgba(250,204,21,0.25)]'
+                                  : apex
                                   ? 'bg-[#0D162E] border-amber-400/55 shadow-[0_0_12px_rgba(250,204,21,0.12)]'
                                   : 'bg-[#0B172B] border-slate-700'
-                                : 'bg-[#050814]/85 border-slate-800/80'
-                            }`}
-                          >
-                            <div className="w-full flex items-center justify-between text-[9px] font-pixel mb-1">
-                              <span className={apex ? 'text-amber-300/80' : 'text-cyan-400/75'}>
-                                {apex ? 'APEX' : 'RANK'}
-                              </span>
-                              <div className="flex items-center gap-1">
-                                {isPinned ? (
-                                  <span className="px-1 py-0.5 bg-amber-400/20 border border-amber-400 text-[8px] text-amber-300">
-                                    PINNED
-                                  </span>
-                                ) : !unlocked ? (
-                                  <Lock className="w-3 h-3 text-slate-500" />
-                                ) : null}
+                              }`}
+                            >
+                              <div className="w-full flex items-center justify-between text-[9px] font-pixel mb-1">
+                                <span className={apex ? 'text-amber-300/80' : 'text-cyan-400/75'}>
+                                  {apex ? 'APEX' : 'RANK'}
+                                </span>
+                                <div className="flex items-center gap-1">
+                                  {isPinned && (
+                                    <span className="px-1 py-0.5 bg-amber-400/20 border border-amber-400 text-[8px] text-amber-300">
+                                      PINNED
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
+                              <QuantumTrophy rankId={rId} className="w-12 h-12" />
+                              <div
+                                className="font-pixel text-[10px] font-bold mt-1.5 leading-tight line-clamp-2 w-full"
+                                style={{ color: accent }}
+                              >
+                                {titleEn}
+                              </div>
+                              <div className="text-[10px] text-slate-400 leading-tight line-clamp-2 mt-1 w-full">
+                                {subLabel}
                               </div>
                             </div>
-                            <div className={unlocked ? '' : 'brightness-0 opacity-25'}>
-                              <QuantumTrophy rankId={rId} className="w-12 h-12" />
-                            </div>
-                            <div
-                              className="font-pixel text-[10px] font-bold mt-1.5 leading-tight line-clamp-2 w-full"
-                              style={{ color: unlocked ? accent : '#64748B' }}
-                            >
-                              {titleEn}
-                            </div>
-                            <div className="text-[10px] text-slate-400 leading-tight line-clamp-2 mt-1 w-full">
-                              {subLabel}
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
+                          );
+                        })}
+                      </div>
+                    )}
                   </div>
 
-                  {/* Achievements Section (20 Medals — Read-Only, Secret Locked = ???) */}
+                  {/* Achievements Section (Unlocked Medals Only — Read-Only) */}
                   <div className="space-y-3 pt-2 border-t border-slate-800/90">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2 text-xs font-semibold text-slate-200">
@@ -721,189 +683,108 @@ export const PublicResearcherModal: React.FC<PublicResearcherModalProps> = ({
                       </div>
                     </div>
 
-                    {/* Branch Filter Tabs */}
-                    <div className="flex flex-wrap gap-1.5">
-                      {(
-                        [
-                          { id: 'all', th: 'ทั้งหมด (20)', en: 'All (20)', zh: '全部 (20)' },
-                          { id: 'speed', th: 'สายความเร็ว (5)', en: 'Speed (5)', zh: '极速 (5)' },
-                          { id: 'depth', th: 'สายความลึก (5)', en: 'Depth (5)', zh: '深潜 (5)' },
-                          { id: 'collector', th: 'สายสะสมสถิติ (5)', en: 'Stats (5)', zh: '典藏 (5)' },
-                          { id: 'secret', th: 'สายลับ (5)', en: 'Secret (5)', zh: '秘密 (5)' },
-                        ] as const
-                      ).map((tab) => {
-                        const active = achievementFilter === tab.id;
-                        return (
-                          <button
-                            key={tab.id}
-                            type="button"
-                            onClick={() => setAchievementFilter(tab.id)}
-                            className={`px-2.5 py-1 border text-[11px] font-semibold transition-colors cursor-pointer ${
-                              active
-                                ? 'bg-[#38BDF8]/20 border-[#38BDF8] text-white'
-                                : 'bg-[#071122] border-slate-700 text-slate-400 hover:text-slate-200 hover:border-slate-500'
-                            }`}
-                          >
-                            {th ? tab.th : zh ? tab.zh : tab.en}
-                          </button>
-                        );
-                      })}
-                    </div>
-
-                    {/* Achievement Cards Grid */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                      {filteredAchievements.map((ach) => {
-                        const unlocked = unlockedAchievementIds.has(ach.id);
-                        const masked = Boolean(ach.isSecret && !unlocked);
-                        const currentVal = ach.getCurrent(activeProfile);
-                        const pct = unlocked
-                          ? 100
-                          : masked
-                          ? 0
-                          : Math.min(100, Math.round((currentVal / ach.target) * 100));
-
-                        const isPinned = (activeProfile.pinnedShowcase ?? []).includes(ach.id);
-
-                        return (
-                          <div
-                            key={ach.id}
-                            className={`flex items-start gap-3 p-3 border transition-colors ${
-                              isPinned
-                                ? 'bg-[#0D162E] border-amber-400 shadow-[0_0_12px_rgba(250,204,21,0.22)]'
-                                : unlocked
-                                ? 'bg-[#0B172B] border-slate-600'
-                                : 'bg-[#050814]/85 border-slate-800/90'
-                            }`}
-                            style={
-                              !isPinned && unlocked
-                                ? { borderColor: `${ach.accentColor}88` }
-                                : undefined
-                            }
-                          >
-                            <div className="bg-[#040814] border border-slate-800 p-1 shrink-0">
-                              <AchievementBadge
-                                branch={ach.branch}
-                                unlocked={unlocked}
-                                isSecret={ach.isSecret}
-                                accentColor={ach.accentColor}
-                                className="w-10 h-10"
-                              />
-                            </div>
-                            <div className="flex-1 min-w-0 space-y-1.5">
-                              <div className="flex items-start justify-between gap-2">
-                                <div
-                                  className="text-xs font-bold leading-snug truncate"
-                                  style={{ color: unlocked ? ach.accentColor : '#94A3B8' }}
-                                >
-                                  {masked
-                                    ? '???'
-                                    : th
-                                    ? ach.titleTh
-                                    : zh
-                                    ? ach.titleZh
-                                    : ach.titleEn}
-                                </div>
-                                <div className="flex items-center gap-1.5 shrink-0">
-                                  {isPinned && (
-                                    <span className="px-1 py-0.5 bg-amber-400/20 border border-amber-400 font-pixel text-[8px] text-amber-300">
-                                      PINNED
-                                    </span>
-                                  )}
-                                  <span
-                                    className={`font-mono-num text-[10px] font-bold px-1.5 py-0.5 border shrink-0 ${
-                                      unlocked
-                                        ? 'bg-amber-500/15 border-[#FACC15]/70 text-[#FACC15]'
-                                        : 'bg-[#091224] border-slate-700 text-slate-400'
-                                    }`}
-                                  >
-                                    +{ach.expReward} EXP
-                                  </span>
-                                </div>
-                              </div>
-                              <div className="text-[11px] text-slate-400 leading-snug line-clamp-2">
-                                {masked
-                                  ? '???'
-                                  : th
-                                  ? ach.descTh
-                                  : zh
-                                  ? ach.descZh
-                                  : ach.descEn}
-                              </div>
-                              <div className="flex items-center gap-2 pt-0.5">
-                                <div className="flex-1 h-1.5 bg-[#040814] border border-slate-800 overflow-hidden">
-                                  <div
-                                    className="h-full transition-all duration-300"
-                                    style={{
-                                      width: `${pct}%`,
-                                      backgroundColor: unlocked ? ach.accentColor : '#38BDF8',
-                                    }}
-                                  />
-                                </div>
-                                <span className="font-mono-num text-[10px] text-slate-300 shrink-0">
-                                  {masked
-                                    ? '???'
-                                    : unlocked
-                                    ? `${ach.target}/${ach.target}`
-                                    : `${currentVal}/${ach.target}`}
-                                </span>
-                              </div>
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  {/* Rarest Discoveries Archive */}
-                  <div className="space-y-2">
-                    <div className="flex items-center gap-2 text-xs font-semibold text-slate-200">
-                      <Sparkles className="w-4 h-4 text-[#F472B6]" />
-                      <span>
+                    {unlockedAchievements.length === 0 ? (
+                      <div className="text-xs text-slate-400 py-6 text-center border border-slate-800 bg-[#0B172B]/40">
                         {th
-                          ? `คลังคำตอบระดับตำนาน (Quark & Planck · ${activeProfile.rarestAnswers.length})`
+                          ? 'ยังไม่มีเหรียญตราที่ปลดล็อก'
                           : zh
-                          ? `稀有观测档案馆（夸克 & 普朗克 · ${activeProfile.rarestAnswers.length}）`
-                          : `Rarest Discoveries Archive (${activeProfile.rarestAnswers.length})`}
-                      </span>
-                    </div>
-                    {activeProfile.rarestAnswers.length === 0 ? (
-                      <div className="text-xs text-slate-400 py-5 text-center border border-slate-800 bg-[#0B172B]/40">
-                        {th
-                          ? 'ยังไม่มีรายการค้นพบระดับตำนาน'
-                          : zh
-                          ? '暂无稀有观测记录'
-                          : 'No Quark or Planck discoveries archived yet.'}
+                          ? '暂未解锁任何成就徽章'
+                          : 'No achievements unlocked yet'}
                       </div>
                     ) : (
-                      <div className="space-y-1.5">
-                        {activeProfile.rarestAnswers.map((item, idx) => (
-                          <div
-                            key={`${item.promptId}-${idx}`}
-                            className="flex items-center justify-between gap-3 bg-[#0B172B] border border-slate-800 px-3 py-2 text-xs"
-                          >
-                            <div className="min-w-0">
-                              <div className="font-bold text-white truncate">
-                                {item.answerLabel}
-                              </div>
-                              <div className="text-[11px] text-slate-400 truncate">
-                                {item.promptText}
-                              </div>
-                            </div>
-                            <div className="text-right shrink-0">
-                              <div
-                                className={`font-pixel text-[10px] ${
-                                  item.tier === 'krillion' ? 'text-[#FACC15]' : 'text-[#F472B6]'
+                      <>
+                        {/* Branch Filter Tabs (Only branches with unlocked achievements) */}
+                        <div className="flex flex-wrap gap-1.5">
+                          {achievementBranchTabs.map((tab) => {
+                            const active = effectiveAchievementFilter === tab.id;
+                            const label = th ? tab.th : zh ? tab.zh : tab.en;
+                            return (
+                              <button
+                                key={tab.id}
+                                type="button"
+                                onClick={() => setAchievementFilter(tab.id)}
+                                className={`px-2.5 py-1 border text-[11px] font-semibold transition-colors cursor-pointer ${
+                                  active
+                                    ? 'bg-[#38BDF8]/20 border-[#38BDF8] text-white'
+                                    : 'bg-[#071122] border-slate-700 text-slate-400 hover:text-slate-200 hover:border-slate-500'
                                 }`}
                               >
-                                {item.tier === 'krillion' ? 'PLANCK' : 'QUARK'}
+                                {`${label} (${tab.count})`}
+                              </button>
+                            );
+                          })}
+                        </div>
+
+                        {/* Unlocked Achievement Cards Grid */}
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                          {filteredAchievements.map((ach) => {
+                            const isPinned = (activeProfile.pinnedShowcase ?? []).includes(ach.id);
+
+                            return (
+                              <div
+                                key={ach.id}
+                                className={`flex items-start gap-3 p-3 border transition-colors ${
+                                  isPinned
+                                    ? 'bg-[#0D162E] border-amber-400 shadow-[0_0_12px_rgba(250,204,21,0.22)]'
+                                    : 'bg-[#0B172B] border-slate-600'
+                                }`}
+                                style={
+                                  !isPinned
+                                    ? { borderColor: `${ach.accentColor}88` }
+                                    : undefined
+                                }
+                              >
+                                <div className="bg-[#040814] border border-slate-800 p-1 shrink-0">
+                                  <AchievementBadge
+                                    branch={ach.branch}
+                                    unlocked={true}
+                                    isSecret={ach.isSecret}
+                                    accentColor={ach.accentColor}
+                                    className="w-10 h-10"
+                                  />
+                                </div>
+                                <div className="flex-1 min-w-0 space-y-1.5">
+                                  <div className="flex items-start justify-between gap-2">
+                                    <div
+                                      className="text-xs font-bold leading-snug truncate"
+                                      style={{ color: ach.accentColor }}
+                                    >
+                                      {th ? ach.titleTh : zh ? ach.titleZh : ach.titleEn}
+                                    </div>
+                                    <div className="flex items-center gap-1.5 shrink-0">
+                                      {isPinned && (
+                                        <span className="px-1 py-0.5 bg-amber-400/20 border border-amber-400 font-pixel text-[8px] text-amber-300">
+                                          PINNED
+                                        </span>
+                                      )}
+                                      <span className="font-mono-num text-[10px] font-bold px-1.5 py-0.5 border shrink-0 bg-amber-500/15 border-[#FACC15]/70 text-[#FACC15]">
+                                        +{ach.expReward} EXP
+                                      </span>
+                                    </div>
+                                  </div>
+                                  <div className="text-[11px] text-slate-400 leading-snug line-clamp-2">
+                                    {th ? ach.descTh : zh ? ach.descZh : ach.descEn}
+                                  </div>
+                                  <div className="flex items-center gap-2 pt-0.5">
+                                    <div className="flex-1 h-1.5 bg-[#040814] border border-slate-800 overflow-hidden">
+                                      <div
+                                        className="h-full transition-all duration-300"
+                                        style={{
+                                          width: '100%',
+                                          backgroundColor: ach.accentColor,
+                                        }}
+                                      />
+                                    </div>
+                                    <span className="font-mono-num text-[10px] text-slate-300 shrink-0">
+                                      {ach.target}/{ach.target}
+                                    </span>
+                                  </div>
+                                </div>
                               </div>
-                              <div className="font-mono-num text-[11px] text-slate-300">
-                                {item.sharePct}%
-                              </div>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
+                            );
+                          })}
+                        </div>
+                      </>
                     )}
                   </div>
                 </>

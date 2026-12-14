@@ -14,6 +14,7 @@ import { CHINA_PROMPTS } from './promptsChina';
 import { THAILAND_PROMPTS } from './promptsThailand';
 import { TECH_PROMPTS } from './promptsTech';
 import { FASHION_PROMPTS } from './promptsFashion';
+import { EVERYDAY_OBJECTS_PROMPTS } from './promptsEverydayObjects';
 import { THAI_ALIASES } from './thaiAliases';
 import { AnswerEntry, PromptCategory, RarityTier, TriviaPrompt } from '../types/game';
 import {
@@ -40,6 +41,7 @@ const RAW_PROMPTS: TriviaPrompt[] = [
   ...THAILAND_PROMPTS,
   ...TECH_PROMPTS,
   ...FASHION_PROMPTS,
+  ...EVERYDAY_OBJECTS_PROMPTS,
 ];
 
 export const ALL_PROMPTS: TriviaPrompt[] = RAW_PROMPTS.map((prompt) => ({
@@ -222,6 +224,12 @@ export const CATEGORIES: CategoryMeta[] = [
     labelEn: 'Fashion',
     labelTh: 'แฟชั่น (FASHION)',
     labelZh: '时尚与服饰 (FASHION)',
+  },
+  {
+    id: 'everyday_objects',
+    labelEn: 'Everyday Objects',
+    labelTh: 'ของใช้ในบ้าน (EVERYDAY OBJECTS)',
+    labelZh: '日常用品 (EVERYDAY OBJECTS)',
   },
 ];
 

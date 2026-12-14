@@ -168,6 +168,7 @@ const VALID_CATEGORIES = new Set<PromptCategory>([
   'thailand',
   'tech',
   'fashion',
+  'everyday_objects',
 ]);
 
 export function toLeaderboardMode(mode: GameMode | LeaderboardMode): LeaderboardMode {

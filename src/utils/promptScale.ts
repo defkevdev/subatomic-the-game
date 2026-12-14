@@ -527,6 +527,28 @@ export const PROMPT_SCALE_MAP: Record<string, MetricScaleTag> = {
   'fashion-sub-subcultures': 'subatomic',
   'fashion-sub-couture-terms': 'subatomic',
   'fashion-sub-phenomena': 'subatomic',
+
+  // === Everyday Objects (20 prompts) ===
+  'everyday-km-home-stores': 'km',
+  'everyday-km-home-utilities': 'km',
+  'everyday-m-bedroom-furniture': 'm',
+  'everyday-m-kitchen-appliances': 'm',
+  'everyday-m-bathroom-fixtures': 'm',
+  'everyday-cm-kitchen-utensils': 'cm',
+  'everyday-cm-desk-stationery': 'cm',
+  'everyday-cm-hand-tools': 'cm',
+  'everyday-cm-cleaning-tools': 'cm',
+  'everyday-mm-fasteners': 'mm',
+  'everyday-mm-pen-pencil-parts': 'mm',
+  'everyday-mm-electrical-parts': 'mm',
+  'everyday-mm-mechanical-parts': 'mm',
+  'everyday-um-household-fibers': 'µm',
+  'everyday-um-kitchen-powders': 'µm',
+  'everyday-um-filters-wraps': 'µm',
+  'everyday-nm-household-plastics': 'nm',
+  'everyday-nm-cookware-coatings': 'nm',
+  'everyday-sub-cooking-heating': 'subatomic',
+  'everyday-sub-household-physics': 'subatomic',
 };
 
 /**
