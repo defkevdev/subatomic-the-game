@@ -54,9 +54,15 @@ export const patchNotes: PatchNoteEntry[] = [
       },
       {
         type: 'IMPROVED',
-        th: 'เพิ่มระบบ Firestore Answer Cache และรวมคำสั่งโหมด Event Horizon เพื่อลดการเรียก API ซ้ำและเพิ่มความเร็วในการตรวจคำตอบ',
-        en: 'Integrated Firestore Answer Cache and consolidated Event Horizon mode instructions to eliminate duplicate Gemini API calls and significantly accelerate semantic answer evaluation',
-        zh: '引入 Firestore 答案缓存系统 (Answer Cache) 并整合事件视界模式预检指令，大幅减少重复调用 Gemini API 并提升语义答题判定响应速度',
+        th: 'เพิ่มระบบ Firestore Answer Cache เพื่อลดการเรียก API ซ้ำและเพิ่มความเร็วในการตรวจคำตอบ',
+        en: 'Integrated Firestore Answer Cache to eliminate duplicate Gemini API calls and speed up semantic evaluation',
+        zh: '引入 Firestore 答案缓存系统 (Answer Cache) 减少重复调用 Gemini API 并提升判定速度',
+      },
+      {
+        type: 'IMPROVED',
+        th: 'ปรับสมดุลการสังเคราะห์คำถามสดในโหมด Event Horizon (15s Live AI) ให้เน้นคำถามความรู้รอบตัวทั่วไปที่ชัดเจน เข้าใจง่าย ครอบคลุมหลากหลายหมวดหมู่ (ภูมิศาสตร์, วิทยาศาสตร์พื้นฐาน, อาหาร, สัตว์โลก, ป๊อปคัลเจอร์ และสิ่งของรอบตัว) และตัดคำถามศัพท์เฉพาะทางที่คลุมเครือออก เพื่อให้ตอบได้ทันภายใน 15 วินาที',
+        en: 'Rebalanced live question synthesis in Event Horizon mode (15s Live AI) to focus on clear, accessible General Knowledge across diverse categories (geography, basic science, food, animals, pop culture, and everyday objects) while removing ambiguous specialist jargon so players can answer comfortably within 15 seconds',
+        zh: '优化事件视界模式（15s Live AI）实时出题平衡，聚焦清晰易懂的通用百科常识，涵盖多元类别（地理、基础科学、美食、动物、流行文化与日常物品），并剔除晦涩冷僻的专业术语，确保玩家能在 15 秒内从容作答',
       },
       {
         type: 'IMPROVED',

@@ -232,14 +232,16 @@ app.post('/api/event-horizon/generate', async (req: Request, res: Response) => {
     .filter(Boolean)
     .join(', ');
 
-  const locLang = isZh ? 'Simplified Chinese (<=16 chars)' : 'Thai (<=12 words)';
-  const systemInstruction = `Generate 20 fresh everyday common-knowledge trivia prompts for SUBATOMIC Event Horizon as a compact JSON array.
+  const locLang = isZh ? 'Simplified Chinese (<=14 chars)' : 'Thai (<=12 words)';
+  const systemInstruction = `Generate 20 fun everyday General Knowledge trivia prompts for SUBATOMIC Event Horizon as a compact JSON array.
 Rules:
-- Open-ended, fast to answer, zero jargon; mix all 7 scales (km,m,cm,mm,µm,nm,subatomic) and categories (geography,nature,science,food,movies,music,games,history,anime,art,creators,psychology,poker,gambling,china,thailand,tech,fashion,everyday_objects).
-- Never repeat Exclusion items.
+- Everyday common knowledge an average person recalls in 5-10s; answers must be short, common nouns easy to type within 15s.
+- Mix fun familiar categories evenly: geography (countries,landmarks,capitals), food (dishes,fruits,drinks), nature (common animals), movies/music/games (pop culture), science (basic science,space), history (basic well-known history), everyday_objects (daily items).
+- STRICTLY FORBID: technical jargon, lab equipment, rare grains/botany, microchip/silicon parts, or obscure sizes/measurements (never burette, sorghum, microgroove, silicon wafer patterns, or niche specs).
+- Use natural scales s from (km,m,cm,mm) matching the topic; never repeat Skip items.
 - No fame/size words (famous,major,important,popular,large,ชื่อดัง,สำคัญ,ยอดนิยม,著名,重要,主要).
 - No examples or parenthetical hints like (e.g. ...), (เช่น ...), (例如...).
-- Keys per item: c(category), s(scale), p(EN <=10 words), l(${locLang}), a(2 sample answers: 1 common, 1 rare with l=label${isZh ? ' in ZH' : ''}, t=tier, p=sharePct 1-70).`;
+- Keys: c(category), s(scale), p(EN <=10 words), l(${locLang}), a(2 short common-noun sample answers: 1 common, 1 rare with l=label${isZh ? ' in ZH' : ''}, t=tier, p=sharePct 1-70).`;
 
   const userContent = `Batch:20|Lang:${isZh ? 'zh' : 'th'}|Skip:${compactExclusionList || 'none'}`;
 
@@ -313,6 +315,9 @@ Rules:
       const promptZh = isZh ? localized : '';
       const promptTh = isZh ? localized || promptEn : localized || promptEn;
       if (!promptEn || promptEn.length < 6) continue;
+      if (/\b(?:burette|sorghum|microgroove|silicon\s+wafer|photolithography|pipette|spectrometer)\b/i.test(`${promptEn} ${localized}`)) {
+        continue;
+      }
 
       const normKey = normalizeTopicKey(promptEn);
       if (exclusionSet.has(normKey) || localSeen.has(normKey)) {
