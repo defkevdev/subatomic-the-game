@@ -1,6 +1,7 @@
 import {
   doc,
   getDoc,
+  runTransaction,
   serverTimestamp,
   setDoc,
   updateDoc,
@@ -29,6 +30,11 @@ import {
   pickHigherTier,
 } from '../utils/researcherProfile';
 import type { LeaderboardEntry } from '../lib/leaderboard';
+import {
+  SHOP_ITEM_PRICE_BY_ID,
+  ShopItemId,
+  VALID_SHOP_ITEM_IDS,
+} from '../data/shopItems';
 import {
   appendSeenIdsOrdered,
   loadLocalProgression,
@@ -59,6 +65,7 @@ const VALID_AVATARS = new Set<PixelAvatarId>([
   'horizon_warden_16',
   'pure_singularity_17',
   'cosmic_architect_18',
+  'quantum_sovereign_19',
 ]);
 
 const VALID_FRAMES = new Set<PixelFrameId>([
@@ -78,6 +85,7 @@ const VALID_FRAMES = new Set<PixelFrameId>([
   'trilingual_prism',
   'event_horizon_flare',
   'eternal_starlight',
+  'quantum_aureole',
 ]);
 
 const VALID_TITLES = new Set<ResearcherTitleId>([
@@ -180,6 +188,17 @@ function hydrateProfileFromDoc(
     pinnedShowcase: Array.isArray(data.pinnedShowcase)
       ? data.pinnedShowcase.map(String).slice(0, 3)
       : [],
+    quantaCoins: Math.max(0, Math.min(100000000, Math.floor(Number(data.quantaCoins ?? 0)))),
+    quantaWelcomeClaimed: Boolean(data.quantaWelcomeClaimed),
+    ownedShopItems: Array.isArray(data.ownedShopItems)
+      ? Array.from(
+          new Set(
+            data.ownedShopItems
+              .map(String)
+              .filter((id) => VALID_SHOP_ITEM_IDS.has(id))
+          )
+        ).slice(0, 2)
+      : [],
   };
 }
 
@@ -218,6 +237,9 @@ function buildCreatePayload(profile: ResearcherProfile) {
     ehTotalAnswers: Math.max(0, Math.floor(profile.ehTotalAnswers ?? 0)),
     ehTotalCorrect: Math.max(0, Math.floor(profile.ehTotalCorrect ?? 0)),
     ehTotalDurationSec: Number((profile.ehTotalDurationSec ?? 0).toFixed(2)),
+    quantaCoins: 0,
+    quantaWelcomeClaimed: false,
+    ownedShopItems: [],
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   };
@@ -579,6 +601,133 @@ export async function fetchPublicResearcherProfile(
   } catch (err) {
     console.warn('[SUBATOMIC Inspect Profile] Fallback to leaderboard snapshot:', err);
     return { profile: buildFallbackProfileFromEntry(entry), isFallbackOnly: true };
+  }
+}
+
+export const WELCOME_QUANTA_COINS_AMOUNT = 50;
+
+export interface ClaimWelcomeQuantaResult {
+  claimed: boolean;
+  alreadyClaimed: boolean;
+  quantaCoins: number;
+}
+
+/**
+ * Atomically claims the one-time 50 Quanta Coin welcome grant for a signed-in user.
+ * Enforced both transactionally on the client and strictly by Firestore security rules.
+ */
+export async function claimWelcomeQuantaCoins(
+  uid: string
+): Promise<ClaimWelcomeQuantaResult> {
+  const path = `${USERS_COLLECTION}/${uid}`;
+  const docRef = doc(db, USERS_COLLECTION, uid);
+  try {
+    return await runTransaction(db, async (tx) => {
+      const snap = await tx.get(docRef);
+      if (!snap.exists()) {
+        throw new Error('Researcher profile does not exist.');
+      }
+      const data = snap.data() as Record<string, unknown>;
+      const currentCoins = Math.max(0, Math.floor(Number(data.quantaCoins ?? 0)));
+      if (data.quantaWelcomeClaimed === true) {
+        return {
+          claimed: false,
+          alreadyClaimed: true,
+          quantaCoins: currentCoins,
+        };
+      }
+      const nextCoins = WELCOME_QUANTA_COINS_AMOUNT;
+      tx.update(docRef, {
+        quantaCoins: nextCoins,
+        quantaWelcomeClaimed: true,
+        updatedAt: serverTimestamp(),
+      });
+      return {
+        claimed: true,
+        alreadyClaimed: false,
+        quantaCoins: nextCoins,
+      };
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+export interface PurchaseShopItemResult {
+  purchased: boolean;
+  reason: 'purchased' | 'already_owned' | 'insufficient_coins';
+  quantaCoins: number;
+  ownedShopItems: string[];
+}
+
+/**
+ * Atomically purchases one of the 2 exclusive shop items using Quanta Coins.
+ * Verifies balance >= price and prevents duplicate purchases inside a Firestore transaction.
+ */
+export async function purchaseShopItem(
+  uid: string,
+  itemId: ShopItemId
+): Promise<PurchaseShopItemResult> {
+  if (!VALID_SHOP_ITEM_IDS.has(itemId)) {
+    throw new Error('Invalid shop item.');
+  }
+  const price = SHOP_ITEM_PRICE_BY_ID[itemId];
+  const path = `${USERS_COLLECTION}/${uid}`;
+  const docRef = doc(db, USERS_COLLECTION, uid);
+  try {
+    return await runTransaction(db, async (tx) => {
+      const snap = await tx.get(docRef);
+      if (!snap.exists()) {
+        throw new Error('Researcher profile does not exist.');
+      }
+      const data = snap.data() as Record<string, unknown>;
+      const currentCoins = Math.max(0, Math.floor(Number(data.quantaCoins ?? 0)));
+      const currentOwned = Array.isArray(data.ownedShopItems)
+        ? Array.from(
+            new Set(
+              data.ownedShopItems
+                .map(String)
+                .filter((id) => VALID_SHOP_ITEM_IDS.has(id))
+            )
+          ).slice(0, 2)
+        : [];
+
+      if (currentOwned.includes(itemId)) {
+        return {
+          purchased: false,
+          reason: 'already_owned' as const,
+          quantaCoins: currentCoins,
+          ownedShopItems: currentOwned,
+        };
+      }
+
+      if (currentCoins < price) {
+        return {
+          purchased: false,
+          reason: 'insufficient_coins' as const,
+          quantaCoins: currentCoins,
+          ownedShopItems: currentOwned,
+        };
+      }
+
+      const nextCoins = currentCoins - price;
+      const nextOwned = [...currentOwned, itemId].slice(0, 2);
+
+      tx.update(docRef, {
+        quantaCoins: nextCoins,
+        ownedShopItems: nextOwned,
+        updatedAt: serverTimestamp(),
+      });
+
+      return {
+        purchased: true,
+        reason: 'purchased' as const,
+        quantaCoins: nextCoins,
+        ownedShopItems: nextOwned,
+      };
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
   }
 }
 

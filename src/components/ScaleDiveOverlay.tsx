@@ -69,6 +69,8 @@ function getVisorAccent(avatarId?: PixelAvatarId): string {
       return '#FFFFFF';
     case 'cosmic_architect_18':
       return '#38BDF8';
+    case 'quantum_sovereign_19':
+      return '#FACC15';
     default:
       return '#22D3EE';
   }

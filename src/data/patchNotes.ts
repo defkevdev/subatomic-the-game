@@ -28,6 +28,45 @@ export interface PatchNoteEntry {
  */
 export const patchNotes: PatchNoteEntry[] = [
   {
+    version: 'v1.8.0',
+    date: {
+      th: '15 ธ.ค. 2026',
+      en: '15 Dec 2026',
+      zh: '2026-12-15',
+    },
+    title: {
+      th: 'ระบบค่าเงิน QUANTA COIN, ร้านค้าควอนตัม & ปรับปรุงประสิทธิภาพเซิร์ฟเวอร์',
+      en: 'QUANTA COIN Currency System, Quantum Shop & Server Performance Optimization',
+      zh: '量子币 (QUANTA COIN) 货币系统、量子商店与服务器性能优化',
+    },
+    changes: [
+      {
+        type: 'NEW',
+        th: 'เพิ่มระบบค่าเงิน "Quanta Coin" (ยอดเริ่มต้น 0 สำหรับผู้เล่นที่ไม่ได้เข้าสู่ระบบ ปุ่มรับฟรี 50 Quanta Coin ได้ 1 ครั้งต่อบัญชีเมื่อเข้าสู่ระบบ และแสดงยอดแบบไร้กรอบคู่ไอคอนเหรียญทองมีแสงเรืองเบาๆ บนแถบขวาบนและหน้าโปรไฟล์ส่วนตัว)',
+        en: 'Added "Quanta Coin" currency system: default balance of 0 for guest players, a one-time 50 Quanta Coin welcome gift per logged-in account, and a clean frameless balance readout paired with a soft glowing gold coin icon on the top-right header and player profile',
+        zh: '新增「量子币 (Quanta Coin)」货币系统：未登录游客默认余额为 0，登录账号可领取每账号限领 1 次的 50 量子币新手礼包，右上角导航栏与个人档案页以无边框质感搭配微光金币图标呈现余额',
+      },
+      {
+        type: 'NEW',
+        th: 'เพิ่มหน้าต่าง "ร้านค้าควอนตัม" พร้อมไอเทมพิเศษ 2 ชิ้น ("ราชันย์เอกภพควอนตัม" 30 Quanta Coin และ "กรอบออร่าควอนตัมทองคำ" 20 Quanta Coin) รองรับแอนิเมชันวนลูป เอฟเฟกต์ออร่าพุ่งด้านหลัง Avatar และการสวมใส่ผ่านร้านค้าหรือโปรไฟล์ส่วนตัว',
+        en: 'Introduced the "Quantum Shop" modal with 2 exclusive cosmetics: "Quantum Universe Sovereign" for 30 Quanta Coins and "Golden Quantum Aura Frame" for 20 Quanta Coins, featuring looping animations, radiant background aura flares behind avatars, and seamless equipping directly from the shop or player profile',
+        zh: '新增「量子商店」弹窗并上架 2 款专属限定外观：30 量子币的「量子宇宙之冠」与 20 量子币的「黄金量子光环框」，配备循环流动动画与头像后方辐射光环特效，支持在商店或个人档案中即时装配使用',
+      },
+      {
+        type: 'IMPROVED',
+        th: 'เพิ่มระบบ Firestore Answer Cache และรวมคำสั่งโหมด Event Horizon เพื่อลดการเรียก API ซ้ำและเพิ่มความเร็วในการตรวจคำตอบ',
+        en: 'Integrated Firestore Answer Cache and consolidated Event Horizon mode instructions to eliminate duplicate Gemini API calls and significantly accelerate semantic answer evaluation',
+        zh: '引入 Firestore 答案缓存系统 (Answer Cache) 并整合事件视界模式预检指令，大幅减少重复调用 Gemini API 并提升语义答题判定响应速度',
+      },
+      {
+        type: 'IMPROVED',
+        th: 'เพิ่มแท็บ "ผู้เล่นสด" ในระบบหลังบ้านแอดมินสำหรับติดตามสถานะผู้เล่นออนไลน์แบบเรียลไทม์',
+        en: 'Added "Live Players" tab in Admin dashboard for real-time monitoring of online player status, active room states, and lobby presence',
+        zh: '在管理员后台新增「实时玩家」标签页，支持实时监测在线玩家活跃状态、房间对局进度及大厅驻留情况',
+      },
+    ],
+  },
+  {
     version: 'v1.7.0',
     date: {
       th: '14 ธ.ค. 2026',

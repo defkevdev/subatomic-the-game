@@ -117,6 +117,7 @@ const VALID_AVATARS = new Set<PixelAvatarId>([
   'horizon_warden_16',
   'pure_singularity_17',
   'cosmic_architect_18',
+  'quantum_sovereign_19',
 ]);
 
 const VALID_FRAMES = new Set<PixelFrameId>([
@@ -136,6 +137,7 @@ const VALID_FRAMES = new Set<PixelFrameId>([
   'trilingual_prism',
   'event_horizon_flare',
   'eternal_starlight',
+  'quantum_aureole',
 ]);
 
 const VALID_TITLES = new Set<ResearcherTitleId>([

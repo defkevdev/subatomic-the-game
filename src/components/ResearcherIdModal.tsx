@@ -10,6 +10,7 @@ import {
   LogOut,
   Palette,
   Pin,
+  ShoppingBag,
   Sparkles,
   Trophy,
   UserCheck,
@@ -17,6 +18,7 @@ import {
   X,
 } from 'lucide-react';
 import { ALL_PROMPTS, CATEGORIES } from '../data/prompts';
+import { SHOP_ITEMS } from '../data/shopItems';
 import {
   saveResearcherCustomization,
   saveResearcherShowcase,
@@ -68,6 +70,7 @@ interface ResearcherIdModalProps {
   onProfileUpdated: (next: ResearcherProfile) => void;
   onOpenLeaderboard: () => void;
   onOpenLogbook: () => void;
+  onOpenShop?: () => void;
   onSignOut: () => void;
   onClose: () => void;
 }
@@ -81,6 +84,7 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
   onProfileUpdated,
   onOpenLeaderboard,
   onOpenLogbook,
+  onOpenShop,
   onSignOut,
   onClose,
 }) => {
@@ -612,6 +616,136 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
                   <div className="font-mono-num text-sm md:text-base font-bold text-emerald-400 mt-0.5 break-words">
                     {profile.seenPromptIds.length}/{ALL_PROMPTS.length}
                   </div>
+                </div>
+              </div>
+
+              {/* Shop Exclusives Quick Equip / Unequip Toggles */}
+              <div className="space-y-2 min-w-0 max-w-full bg-[#091224]/95 border border-[#FACC15]/45 p-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 text-xs font-pixel text-[#FEF08A]">
+                    <ShoppingBag className="w-3.5 h-3.5 text-[#FACC15] shrink-0" />
+                    <span>
+                      {th
+                        ? 'ไอเทมพิเศษจากร้านค้า (สวมใส่ / ถอดออก)'
+                        : zh
+                        ? '商店典藏外观（装备 / 卸下切换）'
+                        : 'SHOP EXCLUSIVES (EQUIP / UNEQUIP)'}
+                    </span>
+                  </div>
+                  {onOpenShop && (
+                    <button
+                      type="button"
+                      onClick={onOpenShop}
+                      className="px-2 py-1 bg-[#0B172B] hover:bg-[#132242] border border-[#FACC15]/60 text-[10px] font-pixel text-[#FEF08A] cursor-pointer"
+                    >
+                      {th ? 'เปิดร้านค้า' : zh ? '前往商店' : 'OPEN SHOP'}
+                    </button>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                  {SHOP_ITEMS.map((item) => {
+                    const owned = Boolean(profile.ownedShopItems?.includes(item.id));
+                    const isEquipped =
+                      item.kind === 'avatar'
+                        ? profile.selectedAvatar === item.avatarId
+                        : profile.selectedFrame === item.frameId;
+                    const itemTitle = th ? item.nameTh : zh ? item.nameZh : item.nameEn;
+
+                    return (
+                      <div
+                        key={item.id}
+                        className={`flex items-center justify-between gap-2.5 px-2.5 py-2 border ${
+                          isEquipped
+                            ? 'bg-[#0D1A33] border-emerald-400/75'
+                            : owned
+                            ? 'bg-[#0B172B] border-[#FACC15]/45'
+                            : 'bg-[#050814]/85 border-slate-800'
+                        }`}
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <div className="shrink-0">
+                            {item.kind === 'avatar' && item.avatarId ? (
+                              <PixelAvatar
+                                avatarId={item.avatarId}
+                                className={`w-10 h-10 ${owned ? '' : 'grayscale opacity-40'}`}
+                              />
+                            ) : (
+                              <PixelFrame
+                                frameId={item.frameId ?? 'quantum_aureole'}
+                                avatarId={profile.selectedAvatar}
+                                sizeClass={`w-10 h-10 ${owned ? '' : 'grayscale opacity-40'}`}
+                              />
+                            )}
+                          </div>
+                          <div className="min-w-0">
+                            <div className="text-xs font-bold text-white truncate">
+                              {itemTitle}
+                            </div>
+                            <div className="font-mono-num text-[10px] text-slate-400 truncate">
+                              {owned
+                                ? isEquipped
+                                  ? th
+                                    ? 'กำลังสวมใส่อยู่'
+                                    : zh
+                                    ? '当前已装备'
+                                    : 'Currently equipped'
+                                  : th
+                                  ? 'ครอบครองแล้ว'
+                                  : zh
+                                  ? '已拥有 · 未装备'
+                                  : 'Owned · Ready'
+                                : th
+                                ? `ยังไม่ครอบครอง (${item.price} Quanta Coin)`
+                                : zh
+                                ? `未解锁 (${item.price} 量子币)`
+                                : `Not owned (${item.price} Quanta Coin)`}
+                            </div>
+                          </div>
+                        </div>
+
+                        {owned ? (
+                          <button
+                            type="button"
+                            disabled={saving}
+                            onClick={() => {
+                              if (item.kind === 'avatar' && item.avatarId) {
+                                void persistCustomization({
+                                  selectedAvatar: isEquipped ? 'scientist_01' : item.avatarId,
+                                });
+                              } else if (item.kind === 'frame' && item.frameId) {
+                                void persistCustomization({
+                                  selectedFrame: isEquipped ? 'standard_steel' : item.frameId,
+                                });
+                              }
+                            }}
+                            className={`px-2.5 py-1.5 border font-pixel text-[10px] font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors disabled:opacity-50 ${
+                              isEquipped
+                                ? 'bg-slate-900 hover:bg-rose-950/60 border-slate-600 hover:border-rose-400/70 text-slate-200'
+                                : 'bg-[#38BDF8]/20 hover:bg-[#38BDF8]/35 border-[#38BDF8] text-[#BAE6FD]'
+                            }`}
+                          >
+                            {isEquipped
+                              ? th
+                                ? 'ถอดออก (ค่าเริ่มต้น)'
+                                : zh
+                                ? '卸下 (恢复默认)'
+                                : 'UNEQUIP (DEFAULT)'
+                              : th
+                              ? 'สวมใส่'
+                              : zh
+                              ? '装备'
+                              : 'EQUIP'}
+                          </button>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 px-2 py-1 border border-slate-800 bg-[#050814] font-pixel text-[9px] text-slate-500 shrink-0">
+                            <Lock className="w-2.5 h-2.5" />
+                            <span>{item.price} QC</span>
+                          </span>
+                        )}
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
 

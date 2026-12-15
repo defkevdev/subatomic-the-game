@@ -151,10 +151,10 @@ export const VerticalScaleBar: React.FC<VerticalScaleBarProps> = React.memo(
         : expNumeric.toFixed(1);
 
     const hereHeading = th
-      ? 'ตำแหน่งปัจจุบัน · YOU ARE HERE'
+      ? 'ตำแหน่งปัจจุบัน'
       : zh
-      ? '当前位置 · YOU ARE HERE'
-      : 'YOU ARE HERE';
+      ? '当前位置'
+      : '';
 
     const minorOrders = Array.from({ length: maxRulerExp + 1 }, (_, i) => i);
 
@@ -331,26 +331,39 @@ export const VerticalScaleBar: React.FC<VerticalScaleBarProps> = React.memo(
                       style={{ backgroundColor: activeLight }}
                     />
 
-                    {/* Header Line: YOU ARE HERE (TH / EN / ZH) */}
-                    <div
-                      className="relative font-pixel text-[8px] xl:text-[9px] font-bold tracking-wider leading-tight flex items-center gap-1.5"
-                      style={{ color: activeLight }}
-                    >
-                      <span
-                        aria-hidden="true"
-                        className="w-1.5 h-1.5 shrink-0 animate-scale-callout-pulse"
-                        style={{ backgroundColor: activeAccent }}
-                      />
-                      <span className="truncate">{hereHeading}</span>
-                    </div>
+                    {hereHeading && (
+                      <>
+                        {/* Header Line (TH / ZH) */}
+                        <div
+                          className="relative font-pixel text-[8px] xl:text-[9px] font-bold tracking-wider leading-tight flex items-center gap-1.5"
+                          style={{ color: activeLight }}
+                        >
+                          <span
+                            aria-hidden="true"
+                            className="w-1.5 h-1.5 shrink-0 animate-scale-callout-pulse"
+                            style={{ backgroundColor: activeAccent }}
+                          />
+                          <span className="truncate">{hereHeading}</span>
+                        </div>
 
-                    <div className="relative h-px w-full bg-slate-700/80 my-1" />
+                        <div className="relative h-px w-full bg-slate-700/80 my-1" />
+                      </>
+                    )}
 
                     {/* Current Scale Value & Scientific Power */}
-                    <div className="relative flex items-baseline justify-between gap-2">
-                      <span className="font-mono-num text-xs xl:text-sm font-bold text-white tracking-tight tabular-nums whitespace-nowrap">
-                        {formattedScale.shortText.toUpperCase()}
-                      </span>
+                    <div className="relative flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        {!hereHeading && (
+                          <span
+                            aria-hidden="true"
+                            className="w-1.5 h-1.5 shrink-0 animate-scale-callout-pulse"
+                            style={{ backgroundColor: activeAccent }}
+                          />
+                        )}
+                        <span className="font-mono-num text-xs xl:text-sm font-bold text-white tracking-tight tabular-nums whitespace-nowrap">
+                          {formattedScale.shortText.toUpperCase()}
+                        </span>
+                      </div>
                       <span className="font-mono-num text-[9px] xl:text-[10px] text-slate-300 tabular-nums whitespace-nowrap">
                         10^{expFormatted} M
                       </span>

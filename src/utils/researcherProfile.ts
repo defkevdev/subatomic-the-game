@@ -467,6 +467,19 @@ export const PIXEL_AVATARS: PixelAvatarMeta[] = [
     unlockHintEn: 'Unlock 12/14 trophies',
     unlockHintZh: '累计解锁 12/14 座荣誉奖杯',
   },
+  {
+    id: 'quantum_sovereign_19',
+    code: 'EX-01',
+    nameEn: 'Quantum Sovereign',
+    nameTh: 'ราชันย์เอกภพควอนตัม',
+    nameZh: '量子至尊',
+    descTh: 'ตัวตนแห่งผู้พิทักษ์เอกฐานในชุดเกราะออบซิเดียนขลิบทองคำ พร้อมกระบังแสงควอนตัมเรืองรอง',
+    descEn: 'Ascended obsidian-and-gold guardian clad in a radiant quantum singularity visor',
+    descZh: '身披黑曜金甲与聚变光棱护目镜的高维量子至尊化身',
+    unlockHintTh: 'ซื้อในร้านค้า (30 Quanta Coin)',
+    unlockHintEn: 'Purchase in Shop (30 Quanta Coin)',
+    unlockHintZh: '商店购买解锁 (30 量子币)',
+  },
 ];
 
 export function isAvatarUnlocked(
@@ -475,7 +488,7 @@ export function isAvatarUnlocked(
     Partial<
       Pick<
         ResearcherProfile,
-        'categoryStats' | 'unlockedRanks' | 'ehPeakRankStep' | 'ehRankStep' | 'progressionStats'
+        'categoryStats' | 'unlockedRanks' | 'ehPeakRankStep' | 'ehRankStep' | 'progressionStats' | 'ownedShopItems'
       >
     >
 ): boolean {
@@ -505,6 +518,8 @@ export function isAvatarUnlocked(
       return profile.level >= 150;
     case 'cosmic_architect_18':
       return (profile.unlockedRanks?.length ?? 0) >= 12;
+    case 'quantum_sovereign_19':
+      return Boolean(profile.ownedShopItems?.includes('quantum_sovereign_19'));
     default:
       return true;
   }
@@ -682,6 +697,16 @@ export const PIXEL_FRAMES: PixelFrameMeta[] = [
     unlockHintEn: 'Reach SINGULARITY ★ 1',
     unlockHintZh: '达成 SINGULARITY ★ 1',
   },
+  {
+    id: 'quantum_aureole',
+    nameEn: 'Quantum Aureole',
+    nameTh: 'กรอบออร่าควอนตัมทองคำ',
+    nameZh: '量子金辉御环',
+    accentColor: '#FACC15',
+    unlockHintTh: 'ซื้อในร้านค้า (20 Quanta Coin)',
+    unlockHintEn: 'Purchase in Shop (20 Quanta Coin)',
+    unlockHintZh: '商店购买解锁 (20 量子币)',
+  },
 ];
 
 export function isFrameUnlocked(
@@ -690,7 +715,7 @@ export function isFrameUnlocked(
     Partial<
       Pick<
         ResearcherProfile,
-        'rarestAnswers' | 'ehPeakRankStep' | 'ehRankStep' | 'progressionStats'
+        'rarestAnswers' | 'ehPeakRankStep' | 'ehRankStep' | 'progressionStats' | 'ownedShopItems'
       >
     >
 ): boolean {
@@ -752,6 +777,8 @@ export function isFrameUnlocked(
       return (
         profile.unlockedRanks.includes('eternal_singularity_star') || peakEh >= 18
       );
+    case 'quantum_aureole':
+      return Boolean(profile.ownedShopItems?.includes('quantum_aureole'));
   }
 }
 
@@ -809,6 +836,9 @@ export function createDefaultResearcherProfile(
     ehTotalCorrect: 0,
     ehTotalDurationSec: 0,
     pinnedShowcase: [],
+    quantaCoins: 0,
+    quantaWelcomeClaimed: false,
+    ownedShopItems: [],
   };
 }
 
@@ -971,6 +1001,9 @@ export function applyRunToResearcherProfile(
     ehTotalCorrect: nextEhTotalCorrect,
     ehTotalDurationSec: Number(nextEhTotalDurationSec.toFixed(2)),
     pinnedShowcase: prev.pinnedShowcase ?? [],
+    quantaCoins: prev.quantaCoins ?? 0,
+    quantaWelcomeClaimed: Boolean(prev.quantaWelcomeClaimed),
+    ownedShopItems: prev.ownedShopItems ?? [],
   };
 
   return {

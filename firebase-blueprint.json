@@ -129,7 +129,8 @@
             "probability_king_15",
             "horizon_warden_16",
             "pure_singularity_17",
-            "cosmic_architect_18"
+            "cosmic_architect_18",
+            "quantum_sovereign_19"
           ],
           "description": "Selected pixel art avatar ID."
         },
@@ -151,7 +152,8 @@
             "omniscient_gold",
             "trilingual_prism",
             "event_horizon_flare",
-            "eternal_starlight"
+            "eternal_starlight",
+            "quantum_aureole"
           ],
           "description": "Selected pixel art frame ID."
         },
@@ -244,6 +246,18 @@
           "type": "number",
           "description": "Total duration in seconds spent answering Event Horizon questions."
         },
+        "quantaCoins": {
+          "type": "integer",
+          "description": "Player Quanta Coin balance (default 0; 50 granted once on verified login claim)."
+        },
+        "quantaWelcomeClaimed": {
+          "type": "boolean",
+          "description": "Permanent one-time flag indicating whether the 50 Quanta Coin welcome grant has been claimed."
+        },
+        "ownedShopItems": {
+          "type": "array",
+          "description": "Exclusive Quanta Coin shop items owned by the player (max 2: quantum_sovereign_19, quantum_aureole)."
+        },
         "createdAt": {
           "type": "string",
           "format": "date-time",
@@ -312,7 +326,8 @@
             "probability_king_15",
             "horizon_warden_16",
             "pure_singularity_17",
-            "cosmic_architect_18"
+            "cosmic_architect_18",
+            "quantum_sovereign_19"
           ],
           "description": "Equipped pixel art avatar ID."
         },
@@ -334,7 +349,8 @@
             "omniscient_gold",
             "trilingual_prism",
             "event_horizon_flare",
-            "eternal_starlight"
+            "eternal_starlight",
+            "quantum_aureole"
           ],
           "description": "Equipped pixel art frame ID."
         },

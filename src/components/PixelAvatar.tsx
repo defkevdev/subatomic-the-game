@@ -470,6 +470,48 @@ const AVATAR_RECTS: Record<PixelAvatarId, PixelRect[]> = {
     { x: 10, y: 19, w: 4, h: 4, fill: '#F472B6' },
     { x: 11, y: 20, w: 2, h: 2, fill: '#FFFFFF' },
   ],
+
+  // 19. Quantum Sovereign (Shop Exclusive: Obsidian-gold guardian with cyan singularity visor)
+  quantum_sovereign_19: [
+    { x: 0, y: 0, w: 24, h: 24, fill: '#060816' },
+    // Ambient gold & cyan quantum stardust
+    { x: 2, y: 3, w: 2, h: 1, fill: '#FACC15', opacity: 0.7 },
+    { x: 20, y: 4, w: 2, h: 1, fill: '#38BDF8', opacity: 0.75 },
+    { x: 3, y: 12, w: 1, h: 2, fill: '#38BDF8', opacity: 0.65 },
+    { x: 20, y: 13, w: 1, h: 2, fill: '#FACC15', opacity: 0.65 },
+    // Radiant Sovereign Crown & Gold Crest
+    { x: 11, y: 1, w: 2, h: 2, fill: '#38BDF8' },
+    { x: 7, y: 2, w: 2, h: 2, fill: '#FACC15' },
+    { x: 15, y: 2, w: 2, h: 2, fill: '#FACC15' },
+    { x: 6, y: 3, w: 12, h: 2, fill: '#EAB308' },
+    { x: 9, y: 3, w: 6, h: 1, fill: '#FEF08A' },
+    // Obsidian Sovereign Helm & Gilded Trim
+    { x: 6, y: 5, w: 12, h: 10, fill: '#0F172A' },
+    { x: 7, y: 5, w: 10, h: 2, fill: '#1E293B' },
+    { x: 6, y: 6, w: 1, h: 8, fill: '#FACC15' },
+    { x: 17, y: 6, w: 1, h: 8, fill: '#FACC15' },
+    // Luminous Singularity Visor (Cyan-Gold Fusion)
+    { x: 7, y: 8, w: 10, h: 3, fill: '#020617' },
+    { x: 8, y: 8, w: 3, h: 2, fill: '#38BDF8' },
+    { x: 13, y: 8, w: 3, h: 2, fill: '#38BDF8' },
+    { x: 11, y: 8, w: 2, h: 2, fill: '#FEF08A' },
+    { x: 9, y: 8, w: 1, h: 1, fill: '#FFFFFF' },
+    { x: 14, y: 8, w: 1, h: 1, fill: '#FFFFFF' },
+    // Chin plate & gold jawline
+    { x: 8, y: 12, w: 8, h: 3, fill: '#1E293B' },
+    { x: 10, y: 13, w: 4, h: 1, fill: '#FACC15' },
+    { x: 10, y: 15, w: 4, h: 2, fill: '#0F172A' },
+    // Gilded Obsidian Mantle & Sovereign Quantum Core
+    { x: 3, y: 16, w: 18, h: 8, fill: '#0F172A' },
+    { x: 3, y: 16, w: 4, h: 3, fill: '#FACC15' },
+    { x: 17, y: 16, w: 4, h: 3, fill: '#FACC15' },
+    { x: 4, y: 17, w: 2, h: 1, fill: '#FEF08A' },
+    { x: 18, y: 17, w: 2, h: 1, fill: '#FEF08A' },
+    { x: 7, y: 17, w: 10, h: 7, fill: '#1E1B4B' },
+    { x: 9, y: 18, w: 6, h: 5, fill: '#0284C7' },
+    { x: 10, y: 19, w: 4, h: 3, fill: '#38BDF8' },
+    { x: 11, y: 20, w: 2, h: 1, fill: '#FEF08A' },
+  ],
 };
 
 export function getPixelAvatarSvgMarkup(avatarId: PixelAvatarId, pixelSize = 144): string {
@@ -485,31 +527,208 @@ export function getPixelAvatarSvgMarkup(avatarId: PixelAvatarId, pixelSize = 144
 interface PixelAvatarProps {
   avatarId: PixelAvatarId;
   className?: string;
+  inFrame?: boolean;
 }
+
+export const QuantumSovereignAura: React.FC<{ className?: string }> = ({
+  className = '-inset-[26%]',
+}) => (
+  <span
+    aria-hidden="true"
+    className={`pointer-events-none absolute ${className} flex items-center justify-center`}
+  >
+    <span
+      className="absolute inset-[14%] animate-sovereign-core"
+      style={{
+        background:
+          'radial-gradient(circle, rgba(250,204,21,0.34) 0%, rgba(56,189,248,0.22) 45%, transparent 72%)',
+      }}
+    />
+    <svg
+      viewBox="0 0 64 64"
+      className="absolute inset-0 w-full h-full animate-sovereign-burst-a"
+    >
+      <g transform="translate(32 32)">
+        {[
+          { angle: 0, fill: '#FACC15' },
+          { angle: 45, fill: '#38BDF8' },
+          { angle: 90, fill: '#FEF08A' },
+          { angle: 135, fill: '#38BDF8' },
+          { angle: 180, fill: '#FACC15' },
+          { angle: 225, fill: '#7DD3FC' },
+          { angle: 270, fill: '#FEF08A' },
+          { angle: 315, fill: '#38BDF8' },
+        ].map((ray, i) => (
+          <polygon
+            key={i}
+            points="-1.1,-10 1.1,-10 0.35,-30 -0.35,-30"
+            fill={ray.fill}
+            fillOpacity={0.85}
+            transform={`rotate(${ray.angle})`}
+          />
+        ))}
+      </g>
+    </svg>
+    <svg
+      viewBox="0 0 64 64"
+      className="absolute inset-0 w-full h-full animate-sovereign-burst-b"
+    >
+      <g transform="translate(32 32)">
+        {[
+          { angle: 22.5, fill: '#38BDF8' },
+          { angle: 67.5, fill: '#FACC15' },
+          { angle: 112.5, fill: '#7DD3FC' },
+          { angle: 157.5, fill: '#FEF08A' },
+          { angle: 202.5, fill: '#38BDF8' },
+          { angle: 247.5, fill: '#FACC15' },
+          { angle: 292.5, fill: '#7DD3FC' },
+          { angle: 337.5, fill: '#FEF08A' },
+        ].map((ray, i) => (
+          <polygon
+            key={i}
+            points="-0.9,-11 0.9,-11 0.25,-28 -0.25,-28"
+            fill={ray.fill}
+            fillOpacity={0.78}
+            transform={`rotate(${ray.angle})`}
+          />
+        ))}
+      </g>
+    </svg>
+  </span>
+);
 
 export const PixelAvatar: React.FC<PixelAvatarProps> = ({
   avatarId,
   className = 'w-16 h-16',
+  inFrame = false,
 }) => {
   const rects = AVATAR_RECTS[avatarId];
+  const isExclusive = avatarId === 'quantum_sovereign_19';
+
+  if (!isExclusive) {
+    return (
+      <svg
+        viewBox="0 0 24 24"
+        shapeRendering="crispEdges"
+        className={className}
+        aria-hidden="true"
+      >
+        {rects.map((r, idx) => (
+          <rect
+            key={idx}
+            x={r.x}
+            y={r.y}
+            width={r.w}
+            height={r.h}
+            fill={r.fill}
+            fillOpacity={r.opacity}
+          />
+        ))}
+      </svg>
+    );
+  }
+
+  // Split quantum_sovereign_19: [0] backdrop, [1..4] ambient pixel dust, [5..] character
+  const dustA = [rects[1], rects[4]];
+  const dustB = [rects[2], rects[3]];
+  const bodyRects = rects.slice(5);
+
   return (
-    <svg
-      viewBox="0 0 24 24"
-      shapeRendering="crispEdges"
-      className={className}
-      aria-hidden="true"
-    >
-      {rects.map((r, idx) => (
-        <rect
-          key={idx}
-          x={r.x}
-          y={r.y}
-          width={r.w}
-          height={r.h}
-          fill={r.fill}
-          fillOpacity={r.opacity}
-        />
-      ))}
-    </svg>
+    <span className={`relative inline-block ${className}`}>
+      {!inFrame && (
+        <>
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 z-0 bg-[#060816]"
+          />
+          <QuantumSovereignAura className="-inset-[26%] z-[2]" />
+        </>
+      )}
+
+      {/* Clipped 24x24 stage for floating character, pulsing crown/visor, and alternating dust */}
+      <span className="relative z-10 block w-full h-full overflow-hidden">
+        {/* Character body floating smoothly -2px to 2px */}
+        <span className="block w-full h-full animate-sovereign-float">
+          <svg
+            viewBox="0 0 24 24"
+            shapeRendering="crispEdges"
+            className="w-full h-full"
+            aria-hidden="true"
+          >
+            {bodyRects.map((r, idx) => (
+              <rect
+                key={idx}
+                x={r.x}
+                y={r.y}
+                width={r.w}
+                height={r.h}
+                fill={r.fill}
+                fillOpacity={r.opacity}
+              />
+            ))}
+
+            {/* Gold crown + cyan crest rhythmic glow */}
+            <g className="animate-sovereign-crown">
+              <rect x={11} y={1} width={2} height={2} fill="#BAE6FD" />
+              <rect x={7} y={2} width={2} height={2} fill="#FEF9C3" />
+              <rect x={15} y={2} width={2} height={2} fill="#FEF9C3" />
+              <rect x={9} y={3} width={6} height={1} fill="#FFFFFF" />
+            </g>
+
+            {/* Cyan singularity visor rhythmic blink/glow */}
+            <g>
+              <rect x={8} y={8} width={3} height={2} fill="#0284C7" />
+              <rect x={13} y={8} width={3} height={2} fill="#0284C7" />
+              <g className="animate-sovereign-visor">
+                <rect x={8} y={8} width={3} height={2} fill="#38BDF8" />
+                <rect x={13} y={8} width={3} height={2} fill="#38BDF8" />
+                <rect x={11} y={8} width={2} height={2} fill="#FEF9C3" />
+                <rect x={9} y={8} width={1} height={1} fill="#FFFFFF" />
+                <rect x={14} y={8} width={1} height={1} fill="#FFFFFF" />
+              </g>
+            </g>
+          </svg>
+        </span>
+
+        {/* Alternating pixel stardust layers */}
+        <svg
+          viewBox="0 0 24 24"
+          shapeRendering="crispEdges"
+          className="pointer-events-none absolute inset-0 w-full h-full animate-sovereign-dust-a"
+          aria-hidden="true"
+        >
+          {dustA.map((r, idx) => (
+            <rect
+              key={idx}
+              x={r.x}
+              y={r.y}
+              width={r.w}
+              height={r.h}
+              fill={r.fill}
+              fillOpacity={r.opacity}
+            />
+          ))}
+        </svg>
+
+        <svg
+          viewBox="0 0 24 24"
+          shapeRendering="crispEdges"
+          className="pointer-events-none absolute inset-0 w-full h-full animate-sovereign-dust-b"
+          aria-hidden="true"
+        >
+          {dustB.map((r, idx) => (
+            <rect
+              key={idx}
+              x={r.x}
+              y={r.y}
+              width={r.w}
+              height={r.h}
+              fill={r.fill}
+              fillOpacity={r.opacity}
+            />
+          ))}
+        </svg>
+      </span>
+    </span>
   );
 };

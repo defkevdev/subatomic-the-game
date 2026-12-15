@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Volume2, VolumeX, BookOpen, Atom, Infinity as InfinityIcon, Timer, ShieldCheck, LogIn, Trophy, Sparkles, Lock, Zap, Terminal } from 'lucide-react';
+import { Volume2, VolumeX, BookOpen, Atom, Infinity as InfinityIcon, Timer, ShieldCheck, LogIn, Trophy, Sparkles, Lock, Zap, Terminal, ShoppingBag } from 'lucide-react';
 import { LATEST_PATCH_VERSION } from '../data/patchNotes';
 import { ALL_PROMPTS, CATEGORIES } from '../data/prompts';
 import { GameMode, Language, PromptCategory, QuantumStats, ResearcherProfile, TimerSetting } from '../types/game';
@@ -12,6 +12,7 @@ import { getLevelStateFromTotalXp, MAX_RESEARCHER_LEVEL } from '../utils/researc
 import { formatQuantumScale } from '../utils/quantumScale';
 import { EventHorizonBadge } from './EventHorizonBadge';
 import { PixelFrame } from './PixelFrame';
+import { QuantaCoinHeaderControl } from './QuantaCoinBadge';
 
 interface TitleScreenProps {
   language: Language;
@@ -22,6 +23,7 @@ interface TitleScreenProps {
   stats: QuantumStats;
   researcherProfile: ResearcherProfile | null;
   authBusy: boolean;
+  quantaClaimBusy: boolean;
   ehRankStep: number;
   ehRp: number;
   ehLastPlayedAtMs: number;
@@ -36,8 +38,11 @@ interface TitleScreenProps {
   onOpenGuide: () => void;
   onOpenPatchNotes: () => void;
   onOpenLeaderboard: () => void;
+  onOpenShop: () => void;
   onOpenAdmin: () => void;
   onPlayerLogin: () => void;
+  onOpenQuantaLoginModal: () => void;
+  onClaimWelcomeQuanta: () => void;
   onOpenResearcherCard: () => void;
   onOpenTerms: () => void;
   onOpenPrivacy: () => void;
@@ -54,6 +59,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   stats,
   researcherProfile,
   authBusy,
+  quantaClaimBusy,
   ehRankStep,
   ehRp,
   ehLastPlayedAtMs,
@@ -68,8 +74,11 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   onOpenGuide,
   onOpenPatchNotes,
   onOpenLeaderboard,
+  onOpenShop,
   onOpenAdmin,
   onPlayerLogin,
+  onOpenQuantaLoginModal,
+  onClaimWelcomeQuanta,
   onOpenResearcherCard,
   onOpenTerms,
   onOpenPrivacy,
@@ -137,7 +146,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             <button
               type="button"
               onClick={onOpenResearcherCard}
-              className="inline-flex items-center gap-2 pl-1 pr-2 py-1 md:gap-2.5 md:pl-1.5 md:pr-3 md:py-1 bg-[#0B1428]/95 hover:bg-[#132242] border-2 border-[#38BDF8] text-left transition-colors whitespace-nowrap shrink-0 max-w-full cursor-pointer shadow-[2px_2px_0_rgba(2,6,23,0.9)]"
+              className="inline-flex items-center gap-2.5 pl-1.5 pr-2.5 py-1.5 md:gap-3 md:pl-2 md:pr-3 md:py-1.5 bg-[#0B1428]/95 hover:bg-[#132242] border-2 border-[#38BDF8] text-left transition-colors whitespace-nowrap shrink-0 max-w-full cursor-pointer shadow-[2px_2px_0_rgba(2,6,23,0.9)]"
             >
               <PixelFrame
                 frameId={researcherProfile.selectedFrame}
@@ -226,15 +235,35 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
         </div>
 
         {/* Stacked Right Square Pixel Utility Icons (row on mobile < 768px, stacked right on >= 768px) */}
-        <div className="flex flex-row items-center justify-end gap-1.5 w-full md:w-auto md:flex-col md:items-end md:justify-start md:gap-1.5 shrink-0">
-          <button
-            type="button"
-            onClick={onOpenLeaderboard}
-            className="mr-auto md:mr-0 inline-flex items-center gap-1.5 px-2.5 py-1.5 md:gap-2 md:px-3 md:py-2 bg-[#0B1428]/95 hover:bg-[#132242] border-2 border-[#FACC15]/75 hover:border-[#FACC15] text-[10px] md:text-xs font-pixel text-amber-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-[2px_2px_0_rgba(2,6,23,0.85)]"
-          >
-            <Trophy className="w-3.5 h-3.5 md:w-4 md:h-4 text-[#FACC15] shrink-0" />
-            <span>{th ? 'อันดับโลก (Top 50)' : zh ? '全球排行榜 (前50)' : 'TOP 50 RANK'}</span>
-          </button>
+        <div className="flex flex-row flex-wrap items-center justify-end gap-1.5 w-full md:w-auto md:flex-col md:items-end md:justify-start md:gap-1.5 shrink-0">
+          <div className="flex flex-wrap items-center justify-end gap-1.5 mr-auto md:mr-0">
+            <QuantaCoinHeaderControl
+              language={language}
+              balance={researcherProfile?.quantaCoins ?? 0}
+              isLoggedIn={Boolean(researcherProfile)}
+              hasClaimedWelcome={Boolean(researcherProfile?.quantaWelcomeClaimed)}
+              claimBusy={quantaClaimBusy}
+              authBusy={authBusy}
+              onOpenLoginModal={onOpenQuantaLoginModal}
+              onClaimWelcomeQuanta={onClaimWelcomeQuanta}
+            />
+            <button
+              type="button"
+              onClick={onOpenShop}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 md:gap-2 md:px-3 md:py-2 bg-[#0B1428]/95 hover:bg-[#162344] border-2 border-[#FACC15]/80 hover:border-[#FEF08A] text-[10px] md:text-xs font-pixel text-[#FEF08A] transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-[0_0_12px_rgba(250,204,21,0.18),2px_2px_0_rgba(2,6,23,0.85)]"
+            >
+              <ShoppingBag className="w-3.5 h-3.5 md:w-4 md:h-4 text-[#FACC15] shrink-0" />
+              <span>{th ? 'ร้านค้า' : zh ? '商店' : 'SHOP'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={onOpenLeaderboard}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 md:gap-2 md:px-3 md:py-2 bg-[#0B1428]/95 hover:bg-[#132242] border-2 border-[#FACC15]/75 hover:border-[#FACC15] text-[10px] md:text-xs font-pixel text-amber-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-[2px_2px_0_rgba(2,6,23,0.85)]"
+            >
+              <Trophy className="w-3.5 h-3.5 md:w-4 md:h-4 text-[#FACC15] shrink-0" />
+              <span>{th ? 'อันดับโลก (Top 50)' : zh ? '全球排行榜 (前50)' : 'TOP 50 RANK'}</span>
+            </button>
+          </div>
           <button
             type="button"
             onClick={onToggleMute}

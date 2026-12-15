@@ -1,6 +1,6 @@
 import React from 'react';
 import { PixelAvatarId, PixelFrameId } from '../types/game';
-import { PixelAvatar } from './PixelAvatar';
+import { PixelAvatar, QuantumSovereignAura } from './PixelAvatar';
 
 interface PixelRect {
   x: number;
@@ -358,6 +358,43 @@ const FRAME_RECTS: Record<PixelFrameId, PixelRect[]> = {
     { x: 15, y: 0, w: 2, h: 3, fill: '#FFFFFF' },
     { x: 15, y: 29, w: 2, h: 3, fill: '#FFFFFF' },
   ],
+
+  // 17. Quantum Aureole (Shop Exclusive: Gilded filigree frame with cyan quantum crests)
+  quantum_aureole: [
+    // Deep gilded obsidian base border
+    { x: 0, y: 0, w: 32, h: 4, fill: '#451A03' },
+    { x: 0, y: 28, w: 32, h: 4, fill: '#451A03' },
+    { x: 0, y: 4, w: 4, h: 24, fill: '#451A03' },
+    { x: 28, y: 4, w: 4, h: 24, fill: '#451A03' },
+    // Outer gold trim
+    { x: 1, y: 0, w: 30, h: 2, fill: '#FACC15' },
+    { x: 1, y: 30, w: 30, h: 2, fill: '#EAB308' },
+    { x: 0, y: 1, w: 2, h: 30, fill: '#FACC15' },
+    { x: 30, y: 1, w: 2, h: 30, fill: '#EAB308' },
+    // Bright inner quantum bevel
+    { x: 3, y: 3, w: 26, h: 1, fill: '#FEF08A' },
+    { x: 3, y: 28, w: 26, h: 1, fill: '#FEF08A' },
+    { x: 3, y: 3, w: 1, h: 26, fill: '#FEF08A' },
+    { x: 28, y: 3, w: 1, h: 26, fill: '#FEF08A' },
+    // Cardinal quantum cyan gem nodes
+    { x: 14, y: 0, w: 4, h: 3, fill: '#38BDF8' },
+    { x: 15, y: 1, w: 2, h: 1, fill: '#E0F2FE' },
+    { x: 14, y: 29, w: 4, h: 3, fill: '#38BDF8' },
+    { x: 15, y: 30, w: 2, h: 1, fill: '#E0F2FE' },
+    { x: 0, y: 14, w: 3, h: 4, fill: '#38BDF8' },
+    { x: 1, y: 15, w: 1, h: 2, fill: '#E0F2FE' },
+    { x: 29, y: 14, w: 3, h: 4, fill: '#38BDF8' },
+    { x: 30, y: 15, w: 1, h: 2, fill: '#E0F2FE' },
+    // Four radiant gold-diamond corners
+    { x: 0, y: 0, w: 4, h: 4, fill: '#FEF08A' },
+    { x: 1, y: 1, w: 2, h: 2, fill: '#38BDF8' },
+    { x: 28, y: 0, w: 4, h: 4, fill: '#FEF08A' },
+    { x: 29, y: 1, w: 2, h: 2, fill: '#38BDF8' },
+    { x: 0, y: 28, w: 4, h: 4, fill: '#FEF08A' },
+    { x: 1, y: 29, w: 2, h: 2, fill: '#38BDF8' },
+    { x: 28, y: 28, w: 4, h: 4, fill: '#FEF08A' },
+    { x: 29, y: 29, w: 2, h: 2, fill: '#38BDF8' },
+  ],
 };
 
 export function getPixelFrameSvgMarkup(frameId: PixelFrameId, pixelSize = 192): string {
@@ -376,24 +413,61 @@ interface PixelFrameProps {
   sizeClass?: string;
 }
 
+const AUREOLE_BORDER_CLIP =
+  'polygon(evenodd, 0% 0%, 100% 0%, 100% 100%, 0% 100%, 0% 0%, 12.5% 12.5%, 87.5% 12.5%, 87.5% 87.5%, 12.5% 87.5%, 12.5% 12.5%)';
+
 export const PixelFrame: React.FC<PixelFrameProps> = ({
   frameId,
   avatarId,
   sizeClass = 'w-20 h-20',
 }) => {
   const rects = FRAME_RECTS[frameId];
+  const isExclusive = frameId === 'quantum_aureole';
+  const isSovereign = avatarId === 'quantum_sovereign_19';
+
   return (
     <div className={`relative inline-block shrink-0 ${sizeClass}`}>
+      {/* Fixed dark aperture backdrop for floating Quantum Sovereign avatar */}
+      {isSovereign && (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-[12.5%] z-0 bg-[#060816]"
+        />
+      )}
+
+      {/* Quantum Aureole: gently expanding & contracting golden aura rings around the frame */}
+      {isExclusive && (
+        <>
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute -inset-[8%] z-[1] border border-[#FACC15]/85 shadow-[0_0_12px_rgba(250,204,21,0.55),0_0_20px_rgba(56,189,248,0.28)] animate-aureole-ring"
+          />
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute -inset-[15%] z-[1] border border-[#FEF08A]/45 animate-aureole-ring-outer"
+          />
+        </>
+      )}
+
+      {/* Quantum Sovereign: radiating gold & cyan bursts strictly behind avatar and main frame */}
+      {isSovereign && <QuantumSovereignAura className="-inset-[24%] z-[2]" />}
+
       {/* Inner 24x24 Avatar fits seamlessly inside 4..28 of 32x32 frame (12.5% inset) */}
       {avatarId && (
-        <div className="absolute inset-[12.5%]">
-          <PixelAvatar avatarId={avatarId} className="w-full h-full" />
+        <div className="absolute inset-[12.5%] z-10 overflow-hidden">
+          <PixelAvatar
+            avatarId={avatarId}
+            inFrame={isSovereign}
+            className="w-full h-full"
+          />
         </div>
       )}
+
+      {/* Main 32x32 pixel frame */}
       <svg
         viewBox="0 0 32 32"
         shapeRendering="crispEdges"
-        className="relative z-10 w-full h-full pointer-events-none"
+        className="relative z-20 w-full h-full pointer-events-none"
         aria-hidden="true"
       >
         {rects.map((r, idx) => (
@@ -408,6 +482,54 @@ export const PixelFrame: React.FC<PixelFrameProps> = ({
           />
         ))}
       </svg>
+
+      {/* Quantum Aureole: continuous rotating shimmer sweep masked strictly to the gold frame border */}
+      {isExclusive && (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-[25] overflow-hidden"
+          style={{ clipPath: AUREOLE_BORDER_CLIP }}
+        >
+          <span
+            className="absolute w-[170%] h-[170%] -left-[35%] -top-[35%] animate-aureole-sweep"
+            style={{
+              background:
+                'conic-gradient(from 0deg, transparent 0deg, rgba(250,204,21,0.22) 18deg, rgba(254,240,138,0.85) 36deg, rgba(255,255,255,0.95) 45deg, rgba(56,189,248,0.55) 56deg, transparent 78deg, transparent 180deg, rgba(250,204,21,0.18) 198deg, rgba(254,240,138,0.78) 216deg, rgba(255,255,255,0.9) 225deg, rgba(56,189,248,0.5) 236deg, transparent 258deg, transparent 360deg)',
+            }}
+          />
+        </span>
+      )}
+
+      {/* Quantum Aureole: 4 cardinal blue quantum gems sparkling in alternating rhythm */}
+      {isExclusive && (
+        <svg
+          viewBox="0 0 32 32"
+          shapeRendering="crispEdges"
+          className="pointer-events-none absolute inset-0 z-30 w-full h-full"
+          aria-hidden="true"
+        >
+          {/* Top Gem */}
+          <g className="animate-aureole-gem" style={{ animationDelay: '0s' }}>
+            <rect x={14} y={0} width={4} height={3} fill="#7DD3FC" />
+            <rect x={15} y={1} width={2} height={1} fill="#FFFFFF" />
+          </g>
+          {/* Right Gem */}
+          <g className="animate-aureole-gem" style={{ animationDelay: '0.6s' }}>
+            <rect x={29} y={14} width={3} height={4} fill="#7DD3FC" />
+            <rect x={30} y={15} width={1} height={2} fill="#FFFFFF" />
+          </g>
+          {/* Bottom Gem */}
+          <g className="animate-aureole-gem" style={{ animationDelay: '1.2s' }}>
+            <rect x={14} y={29} width={4} height={3} fill="#7DD3FC" />
+            <rect x={15} y={30} width={2} height={1} fill="#FFFFFF" />
+          </g>
+          {/* Left Gem */}
+          <g className="animate-aureole-gem" style={{ animationDelay: '1.8s' }}>
+            <rect x={0} y={14} width={3} height={4} fill="#7DD3FC" />
+            <rect x={1} y={15} width={1} height={2} fill="#FFFFFF" />
+          </g>
+        </svg>
+      )}
     </div>
   );
 };

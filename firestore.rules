@@ -55,7 +55,8 @@ service cloud.firestore {
         'probability_king_15',
         'horizon_warden_16',
         'pure_singularity_17',
-        'cosmic_architect_18'
+        'cosmic_architect_18',
+        'quantum_sovereign_19'
       ];
     }
 
@@ -76,7 +77,8 @@ service cloud.firestore {
         'omniscient_gold',
         'trilingual_prism',
         'event_horizon_flare',
-        'eternal_starlight'
+        'eternal_starlight',
+        'quantum_aureole'
       ];
     }
 
@@ -250,6 +252,9 @@ service cloud.firestore {
           'ehTotalCorrect',
           'ehTotalDurationSec',
           'pinnedShowcase',
+          'quantaCoins',
+          'quantaWelcomeClaimed',
+          'ownedShopItems',
           'createdAt',
           'updatedAt'
         ])
@@ -293,6 +298,16 @@ service cloud.firestore {
         && (!('ehTotalAnswers' in data) || (data.ehTotalAnswers is int && data.ehTotalAnswers >= 0 && data.ehTotalAnswers <= 1000000))
         && (!('ehTotalCorrect' in data) || (data.ehTotalCorrect is int && data.ehTotalCorrect >= 0 && data.ehTotalCorrect <= 1000000))
         && (!('ehTotalDurationSec' in data) || ((data.ehTotalDurationSec is int || data.ehTotalDurationSec is float) && data.ehTotalDurationSec >= 0 && data.ehTotalDurationSec <= 100000000))
+        && (!('quantaCoins' in data) || (data.quantaCoins is int && data.quantaCoins >= 0 && data.quantaCoins <= 100000000))
+        && (!('quantaWelcomeClaimed' in data) || data.quantaWelcomeClaimed is bool)
+        && (!('ownedShopItems' in data) || (
+          data.ownedShopItems is list
+          && data.ownedShopItems.size() <= 2
+          && (data.ownedShopItems.size() == 0 || (data.ownedShopItems[0] is string && data.ownedShopItems[0] in ['quantum_sovereign_19', 'quantum_aureole']))
+          && (data.ownedShopItems.size() <= 1 || (data.ownedShopItems[1] is string && data.ownedShopItems[1] in ['quantum_sovereign_19', 'quantum_aureole']))
+        ))
+        && (data.selectedAvatar != 'quantum_sovereign_19' || ('ownedShopItems' in data && 'quantum_sovereign_19' in data.ownedShopItems))
+        && (data.selectedFrame != 'quantum_aureole' || ('ownedShopItems' in data && 'quantum_aureole' in data.ownedShopItems))
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -486,6 +501,9 @@ service cloud.firestore {
         && isValidId(userId)
         && isValidUserProfile(incoming())
         && incoming().uid == userId
+        && (!('quantaCoins' in incoming()) || incoming().quantaCoins == 0)
+        && (!('quantaWelcomeClaimed' in incoming()) || incoming().quantaWelcomeClaimed == false)
+        && (!('ownedShopItems' in incoming()) || incoming().ownedShopItems.size() == 0)
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
       allow update: if isValidId(userId)
@@ -554,7 +572,54 @@ service cloud.firestore {
           incoming().diff(existing()).affectedKeys().hasOnly([
             'pinnedShowcase',
             'updatedAt'
-          ])
+          ]) ||
+          // Action 7: One-time 50 Quanta Coin welcome claim (strictly 0 -> 50, once per account forever)
+          (
+            (!('quantaWelcomeClaimed' in existing()) || existing().quantaWelcomeClaimed == false)
+            && (!('quantaCoins' in existing()) || existing().quantaCoins == 0)
+            && incoming().quantaWelcomeClaimed == true
+            && incoming().quantaCoins == 50
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'quantaCoins',
+              'quantaWelcomeClaimed',
+              'updatedAt'
+            ])
+          ) ||
+          // Action 8: Atomic Quanta Coin Shop Purchase (Avatar = 30, Frame = 20)
+          (
+            'quantaCoins' in existing()
+            && existing().quantaCoins is int
+            && 'ownedShopItems' in incoming()
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'quantaCoins',
+              'ownedShopItems',
+              'updatedAt'
+            ])
+            && (
+              (
+                existing().quantaCoins >= 30
+                && incoming().quantaCoins == existing().quantaCoins - 30
+                && (!('ownedShopItems' in existing()) || !('quantum_sovereign_19' in existing().ownedShopItems))
+                && 'quantum_sovereign_19' in incoming().ownedShopItems
+                && (
+                  (!('ownedShopItems' in existing()) && incoming().ownedShopItems.size() == 1) ||
+                  ('ownedShopItems' in existing() && existing().ownedShopItems.size() == 0 && incoming().ownedShopItems.size() == 1) ||
+                  ('ownedShopItems' in existing() && existing().ownedShopItems.size() == 1 && 'quantum_aureole' in existing().ownedShopItems && 'quantum_aureole' in incoming().ownedShopItems && incoming().ownedShopItems.size() == 2)
+                )
+              ) ||
+              (
+                existing().quantaCoins >= 20
+                && incoming().quantaCoins == existing().quantaCoins - 20
+                && (!('ownedShopItems' in existing()) || !('quantum_aureole' in existing().ownedShopItems))
+                && 'quantum_aureole' in incoming().ownedShopItems
+                && (
+                  (!('ownedShopItems' in existing()) && incoming().ownedShopItems.size() == 1) ||
+                  ('ownedShopItems' in existing() && existing().ownedShopItems.size() == 0 && incoming().ownedShopItems.size() == 1) ||
+                  ('ownedShopItems' in existing() && existing().ownedShopItems.size() == 1 && 'quantum_sovereign_19' in existing().ownedShopItems && 'quantum_sovereign_19' in incoming().ownedShopItems && incoming().ownedShopItems.size() == 2)
+                )
+              )
+            )
+          )
         );
       allow delete: if isValidId(userId) && isOwner(userId);
     }

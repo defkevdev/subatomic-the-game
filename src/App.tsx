@@ -28,6 +28,8 @@ import { SupportCreatorButton } from './components/SupportCreatorButton';
 import { TermsOfServiceModal, LegalTab } from './components/TermsOfServiceModal';
 import { ReportIssueContext, ReportIssueModal } from './components/ReportIssueModal';
 import { PatchNotesModal } from './components/PatchNotesModal';
+import { QuantaLoginModal } from './components/QuantaLoginModal';
+import { ShopModal } from './components/ShopModal';
 import {
   AchievementToastStack,
   buildAchievementToast,
@@ -35,6 +37,7 @@ import {
   ProgressionToastItem,
 } from './components/AchievementBadge';
 import { LATEST_PATCH_VERSION } from './data/patchNotes';
+import { SHOP_AVATAR_ID, SHOP_FRAME_ID, ShopItemId } from './data/shopItems';
 import {
   getOverallQuantumTier,
   selectQuantumPromptsStrict,
@@ -44,8 +47,11 @@ import { auth, isVerifiedAdminUser, signInWithGoogle, signOutGoogle } from './fi
 import { submitLeaderboardScore, syncLeaderboardProfile } from './lib/leaderboard';
 import { generateEventHorizonQuestions } from './services/eventHorizonService';
 import {
+  claimWelcomeQuantaCoins,
   loadOrCreateResearcherProfile,
+  purchaseShopItem,
   resetCloudSeenPrompts,
+  saveResearcherCustomization,
   syncResearcherProgression,
   syncResearcherRunProgress,
   updateCloudEventHorizonCooldown,
@@ -155,6 +161,10 @@ export default function App() {
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [researcherProfile, setResearcherProfile] = useState<ResearcherProfile | null>(null);
   const [authBusy, setAuthBusy] = useState(false);
+  const [quantaLoginModalOpen, setQuantaLoginModalOpen] = useState(false);
+  const [quantaLoginError, setQuantaLoginError] = useState<string | null>(null);
+  const [quantaClaimBusy, setQuantaClaimBusy] = useState(false);
+  const [shopOpen, setShopOpen] = useState(false);
   const [guestXp, setGuestXp] = useState(() => loadLocalProgression('guest')?.guestXp ?? 0);
   const [guestProgression, setGuestProgression] = useState<StoredLocalProgression>(() => {
     const saved = loadLocalProgression('guest');
@@ -390,6 +400,8 @@ export default function App() {
           });
         }
         setResearcherProfile(finalProfile);
+        setQuantaLoginModalOpen(false);
+        setQuantaLoginError(null);
         setStats((prev) => ({
           totalRuns: Math.max(prev.totalRuns, finalProfile.stats.totalRuns),
           bestClassicExponent: Math.max(
@@ -420,17 +432,110 @@ export default function App() {
 
   const handlePlayerLogin = useCallback(async () => {
     setAuthBusy(true);
+    setQuantaLoginError(null);
     try {
       await signInWithGoogle();
     } catch (err) {
       const msg = err instanceof Error ? err.message : '';
       if (!msg.includes('popup-closed-by-user')) {
         console.error('Player sign-in error:', err);
+        setQuantaLoginError(
+          language === 'th'
+            ? 'ไม่สามารถเข้าสู่ระบบได้ กรุณาลองใหม่อีกครั้ง'
+            : language === 'zh'
+            ? '登录失败，请重试'
+            : 'Unable to sign in. Please try again.'
+        );
       }
     } finally {
       setAuthBusy(false);
     }
-  }, []);
+  }, [language]);
+
+  const handleClaimWelcomeQuanta = useCallback(async () => {
+    if (!currentUser || !researcherProfile || researcherProfile.quantaWelcomeClaimed || quantaClaimBusy) {
+      return;
+    }
+    setQuantaClaimBusy(true);
+    try {
+      const res = await claimWelcomeQuantaCoins(currentUser.uid);
+      setResearcherProfile((prev) =>
+        prev
+          ? {
+              ...prev,
+              quantaCoins: res.quantaCoins,
+              quantaWelcomeClaimed: true,
+            }
+          : null
+      );
+    } catch (err) {
+      console.error('Failed to claim welcome Quanta Coin:', err);
+    } finally {
+      setQuantaClaimBusy(false);
+    }
+  }, [currentUser, researcherProfile, quantaClaimBusy]);
+
+  const handlePurchaseShopItem = useCallback(
+    async (itemId: ShopItemId) => {
+      if (!currentUser || !researcherProfile) {
+        return {
+          purchased: false,
+          reason: 'insufficient_coins' as const,
+          quantaCoins: 0,
+        };
+      }
+      const res = await purchaseShopItem(currentUser.uid, itemId);
+      setResearcherProfile((prev) =>
+        prev
+          ? {
+              ...prev,
+              quantaCoins: res.quantaCoins,
+              ownedShopItems: res.ownedShopItems,
+            }
+          : null
+      );
+      if (res.purchased) {
+        soundEngine.playTierSound('krillion');
+      } else {
+        soundEngine.playTierSound('miss');
+      }
+      return {
+        purchased: res.purchased,
+        reason: res.reason,
+        quantaCoins: res.quantaCoins,
+      };
+    },
+    [currentUser, researcherProfile]
+  );
+
+  const handleEquipShopItem = useCallback(
+    async (itemId: ShopItemId) => {
+      if (!currentUser || !researcherProfile) return;
+      const nextAvatar =
+        itemId === SHOP_AVATAR_ID ? SHOP_AVATAR_ID : researcherProfile.selectedAvatar;
+      const nextFrame =
+        itemId === SHOP_FRAME_ID ? SHOP_FRAME_ID : researcherProfile.selectedFrame;
+
+      await saveResearcherCustomization(researcherProfile.uid, {
+        displayName: researcherProfile.displayName,
+        selectedAvatar: nextAvatar,
+        selectedFrame: nextFrame,
+        equippedTitle: researcherProfile.equippedTitle,
+      });
+
+      const updated: ResearcherProfile = {
+        ...researcherProfile,
+        selectedAvatar: nextAvatar,
+        selectedFrame: nextFrame,
+      };
+      setResearcherProfile(updated);
+      soundEngine.playTierSound('rare');
+      void syncLeaderboardProfile(currentUser, updated).catch((err) => {
+        console.error('Leaderboard profile sync error:', err);
+      });
+    },
+    [currentUser, researcherProfile]
+  );
 
   const handlePlayerSignOut = useCallback(async () => {
     setAuthBusy(true);
@@ -1925,6 +2030,7 @@ export default function App() {
                 stats={stats}
                 researcherProfile={researcherProfile}
                 authBusy={authBusy}
+                quantaClaimBusy={quantaClaimBusy}
                 ehRankStep={effectiveEhRankStep}
                 ehRp={effectiveEhRp}
                 ehLastPlayedAtMs={effectiveEhLastPlayedAtMs}
@@ -1951,8 +2057,14 @@ export default function App() {
                   setHasUnreadPatchNotes(false);
                 }}
                 onOpenLeaderboard={() => setLeaderboardOpen(true)}
+                onOpenShop={() => setShopOpen(true)}
                 onOpenAdmin={() => setAdminOpen(true)}
                 onPlayerLogin={() => void handlePlayerLogin()}
+                onOpenQuantaLoginModal={() => {
+                  setQuantaLoginError(null);
+                  setQuantaLoginModalOpen(true);
+                }}
+                onClaimWelcomeQuanta={() => void handleClaimWelcomeQuanta()}
                 onOpenResearcherCard={() => setResearcherCardOpen(true)}
                 onOpenTerms={() => setLegalModalTab('terms')}
                 onOpenPrivacy={() => setLegalModalTab('privacy')}
@@ -2187,6 +2299,10 @@ export default function App() {
             setResearcherCardOpen(false);
             setLogbookOpen(true);
           }}
+          onOpenShop={() => {
+            setResearcherCardOpen(false);
+            setShopOpen(true);
+          }}
           onSignOut={() => void handlePlayerSignOut()}
           onClose={() => setResearcherCardOpen(false)}
         />
@@ -2236,6 +2352,31 @@ export default function App() {
         <PatchNotesModal
           language={language}
           onClose={() => setPatchNotesOpen(false)}
+        />
+      )}
+
+      {shopOpen && gameState === 'TITLE_MENU' && (
+        <ShopModal
+          language={language}
+          profile={researcherProfile}
+          authBusy={authBusy}
+          onRequestSignIn={() => void handlePlayerLogin()}
+          onPurchaseItem={handlePurchaseShopItem}
+          onEquipItem={handleEquipShopItem}
+          onClose={() => setShopOpen(false)}
+        />
+      )}
+
+      {quantaLoginModalOpen && !researcherProfile && gameState === 'TITLE_MENU' && (
+        <QuantaLoginModal
+          language={language}
+          authBusy={authBusy}
+          errorMessage={quantaLoginError}
+          onConfirmLogin={() => void handlePlayerLogin()}
+          onClose={() => {
+            setQuantaLoginModalOpen(false);
+            setQuantaLoginError(null);
+          }}
         />
       )}
 

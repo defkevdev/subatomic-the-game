@@ -155,7 +155,8 @@ export type PixelAvatarId =
   | 'probability_king_15'
   | 'horizon_warden_16'
   | 'pure_singularity_17'
-  | 'cosmic_architect_18';
+  | 'cosmic_architect_18'
+  | 'quantum_sovereign_19';
 
 export type PixelFrameId =
   | 'standard_steel'
@@ -173,7 +174,8 @@ export type PixelFrameId =
   | 'omniscient_gold'
   | 'trilingual_prism'
   | 'event_horizon_flare'
-  | 'eternal_starlight';
+  | 'eternal_starlight'
+  | 'quantum_aureole';
 
 export type ApexTrophyId =
   | 'event_horizon_sovereign'
@@ -293,6 +295,11 @@ export interface ResearcherProfile {
   ehTotalDurationSec?: number;
   /** Pinned Showcase (3 slots for trophies or achievements) */
   pinnedShowcase?: string[];
+  /** Quanta Coin balance & one-time welcome claim flag */
+  quantaCoins?: number;
+  quantaWelcomeClaimed?: boolean;
+  /** Exclusive items purchased from the Quanta Coin shop */
+  ownedShopItems?: string[];
 }
 
 

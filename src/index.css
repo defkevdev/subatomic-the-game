@@ -642,6 +642,290 @@
   will-change: transform, opacity;
 }
 
+@keyframes quanta-coin-glint {
+  0% {
+    transform: translateX(-140%) rotate(25deg);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.9;
+  }
+  80% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translateX(180%) rotate(25deg);
+    opacity: 0;
+  }
+}
+
+.animate-quanta-coin-glint {
+  animation: quanta-coin-glint 780ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes quanta-sparkle {
+  0% {
+    transform: scale(0.4) rotate(0deg);
+    opacity: 0;
+  }
+  35% {
+    transform: scale(1.15) rotate(20deg);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(0.3) rotate(45deg);
+    opacity: 0;
+  }
+}
+
+.animate-quanta-sparkle {
+  animation: quanta-sparkle 820ms ease-out forwards;
+}
+
+/* === Exclusive Shop Premium Item Loop Animations (GPU-Composited Only) === */
+@keyframes shop-aura-pulse {
+  0%, 100% {
+    opacity: 0.42;
+    transform: scale(0.98);
+  }
+  50% {
+    opacity: 0.85;
+    transform: scale(1.03);
+  }
+}
+
+.animate-shop-aura-pulse {
+  animation: shop-aura-pulse 3.2s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes shop-sheen-sweep {
+  0% {
+    transform: translate3d(-150%, 0, 0) skewX(-22deg);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.65;
+  }
+  52% {
+    opacity: 0.65;
+  }
+  72%, 100% {
+    transform: translate3d(280%, 0, 0) skewX(-22deg);
+    opacity: 0;
+  }
+}
+
+.shop-premium-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 0;
+}
+
+.shop-premium-card::after {
+  content: '';
+  position: absolute;
+  top: -15%;
+  bottom: -15%;
+  left: 0;
+  width: 30%;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(250, 204, 21, 0.08) 35%,
+    rgba(254, 240, 138, 0.22) 50%,
+    rgba(56, 189, 248, 0.1) 65%,
+    transparent 100%
+  );
+  animation: shop-sheen-sweep 4.6s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+/* === Quantum Sovereign Avatar & Quantum Aureole Frame Loop FX (transform & opacity only) === */
+@keyframes sovereign-idle-float {
+  0%, 100% {
+    transform: translate3d(0, -2px, 0);
+  }
+  50% {
+    transform: translate3d(0, 2px, 0);
+  }
+}
+
+.animate-sovereign-float {
+  animation: sovereign-idle-float 2.8s ease-in-out infinite;
+  will-change: transform;
+}
+
+@keyframes sovereign-visor-blink {
+  0%, 100% {
+    opacity: 0.4;
+  }
+  32% {
+    opacity: 1;
+  }
+  52% {
+    opacity: 0.85;
+  }
+  68% {
+    opacity: 0.28;
+  }
+  80% {
+    opacity: 1;
+  }
+}
+
+.animate-sovereign-visor {
+  animation: sovereign-visor-blink 2.4s ease-in-out infinite;
+  will-change: opacity;
+}
+
+@keyframes sovereign-crown-glow {
+  0%, 100% {
+    opacity: 0.25;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.animate-sovereign-crown {
+  animation: sovereign-crown-glow 1.9s ease-in-out infinite;
+  will-change: opacity;
+}
+
+@keyframes sovereign-dust-a {
+  0%, 100% {
+    transform: translate3d(0, -2px, 0);
+    opacity: 0.45;
+  }
+  50% {
+    transform: translate3d(0, 2px, 0);
+    opacity: 1;
+  }
+}
+
+@keyframes sovereign-dust-b {
+  0%, 100% {
+    transform: translate3d(0, 2px, 0);
+    opacity: 1;
+  }
+  50% {
+    transform: translate3d(0, -2px, 0);
+    opacity: 0.45;
+  }
+}
+
+.animate-sovereign-dust-a {
+  animation: sovereign-dust-a 2.6s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.animate-sovereign-dust-b {
+  animation: sovereign-dust-b 2.6s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes sovereign-ray-burst {
+  0% {
+    transform: scale(0.32);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.92;
+  }
+  65% {
+    opacity: 0.5;
+  }
+  100% {
+    transform: scale(1.22);
+    opacity: 0;
+  }
+}
+
+.animate-sovereign-burst-a {
+  animation: sovereign-ray-burst 2.4s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+  will-change: transform, opacity;
+}
+
+.animate-sovereign-burst-b {
+  animation: sovereign-ray-burst 2.4s cubic-bezier(0.16, 1, 0.3, 1) -1.2s infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes sovereign-core-pulse {
+  0%, 100% {
+    transform: scale(0.86);
+    opacity: 0.38;
+  }
+  50% {
+    transform: scale(1.06);
+    opacity: 0.78;
+  }
+}
+
+.animate-sovereign-core {
+  animation: sovereign-core-pulse 2.4s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes aureole-border-sweep {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-aureole-sweep {
+  animation: aureole-border-sweep 3.2s linear infinite;
+  will-change: transform;
+}
+
+@keyframes aureole-gem-twinkle {
+  0%, 100% {
+    opacity: 0.15;
+    transform: scale(0.88);
+  }
+  28% {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+  55% {
+    opacity: 0.32;
+    transform: scale(0.95);
+  }
+}
+
+.animate-aureole-gem {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: aureole-gem-twinkle 2.4s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes aureole-ring-breathe {
+  0%, 100% {
+    transform: scale(0.95);
+    opacity: 0.36;
+  }
+  50% {
+    transform: scale(1.06);
+    opacity: 0.88;
+  }
+}
+
+.animate-aureole-ring {
+  animation: aureole-ring-breathe 2.8s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.animate-aureole-ring-outer {
+  animation: aureole-ring-breathe 2.8s ease-in-out -1.4s infinite;
+  will-change: transform, opacity;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-input-shake,
   .animate-pixel-float,
@@ -677,7 +961,23 @@
   .animate-longtake-input-enter,
   .animate-longtake-hint-enter,
   .animate-longtake-landmarks-enter,
-  .animate-longtake-scalebar-enter {
+  .animate-longtake-scalebar-enter,
+  .animate-quanta-coin-glint,
+  .animate-quanta-sparkle,
+  .animate-shop-aura-pulse,
+  .shop-premium-card::after,
+  .animate-sovereign-float,
+  .animate-sovereign-visor,
+  .animate-sovereign-crown,
+  .animate-sovereign-dust-a,
+  .animate-sovereign-dust-b,
+  .animate-sovereign-burst-a,
+  .animate-sovereign-burst-b,
+  .animate-sovereign-core,
+  .animate-aureole-sweep,
+  .animate-aureole-gem,
+  .animate-aureole-ring,
+  .animate-aureole-ring-outer {
     animation: none !important;
   }
 }
