@@ -300,7 +300,6 @@ export const ShopModal: React.FC<ShopModalProps> = ({
                       ) : (
                         <PixelFrame
                           frameId={item.frameId ?? 'quantum_aureole'}
-                          avatarId={profile?.selectedAvatar ?? 'scientist_01'}
                           sizeClass="w-20 h-20"
                         />
                       )}
