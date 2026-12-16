@@ -174,14 +174,16 @@ app.post("/api/event-horizon/generate", async (req, res) => {
   const recentHistory = safeHistory.slice(-20);
   const sampledExisting = pickRandomItems(safeExisting, Math.max(0, 30 - recentHistory.length));
   const compactExclusionList = [...recentHistory, ...sampledExisting].slice(0, 30).map((item) => item.replace(/[\r\n,]+/g, " ").replace(/\s+/g, " ").trim()).filter(Boolean).join(", ");
-  const locLang = isZh ? "Simplified Chinese (<=16 chars)" : "Thai (<=12 words)";
-  const systemInstruction = `Generate 20 fresh everyday common-knowledge trivia prompts for SUBATOMIC Event Horizon as a compact JSON array.
+  const locLang = isZh ? "Simplified Chinese (<=14 chars)" : "Thai (<=12 words)";
+  const systemInstruction = `Generate 20 fun everyday General Knowledge trivia prompts for SUBATOMIC Event Horizon as a compact JSON array.
 Rules:
-- Open-ended, fast to answer, zero jargon; mix all 7 scales (km,m,cm,mm,\xB5m,nm,subatomic) and categories (geography,nature,science,food,movies,music,games,history,anime,art,creators,psychology,poker,gambling,china,thailand,tech,fashion,everyday_objects).
-- Never repeat Exclusion items.
+- Everyday common knowledge an average person recalls in 5-10s; answers must be short, common nouns easy to type within 15s.
+- Mix fun familiar categories evenly: geography (countries,landmarks,capitals), food (dishes,fruits,drinks), nature (common animals), movies/music/games (pop culture), science (basic science,space), history (basic well-known history), everyday_objects (daily items).
+- STRICTLY FORBID: technical jargon, lab equipment, rare grains/botany, microchip/silicon parts, or obscure sizes/measurements (never burette, sorghum, microgroove, silicon wafer patterns, or niche specs).
+- Use natural scales s from (km,m,cm,mm) matching the topic; never repeat Skip items.
 - No fame/size words (famous,major,important,popular,large,\u0E0A\u0E37\u0E48\u0E2D\u0E14\u0E31\u0E07,\u0E2A\u0E33\u0E04\u0E31\u0E0D,\u0E22\u0E2D\u0E14\u0E19\u0E34\u0E22\u0E21,\u8457\u540D,\u91CD\u8981,\u4E3B\u8981).
 - No examples or parenthetical hints like (e.g. ...), (\u0E40\u0E0A\u0E48\u0E19 ...), (\u4F8B\u5982...).
-- Keys per item: c(category), s(scale), p(EN <=10 words), l(${locLang}), a(2 sample answers: 1 common, 1 rare with l=label${isZh ? " in ZH" : ""}, t=tier, p=sharePct 1-70).`;
+- Keys: c(category), s(scale), p(EN <=10 words), l(${locLang}), a(2 short common-noun sample answers: 1 common, 1 rare with l=label${isZh ? " in ZH" : ""}, t=tier, p=sharePct 1-70).`;
   const userContent = `Batch:20|Lang:${isZh ? "zh" : "th"}|Skip:${compactExclusionList || "none"}`;
   try {
     const response = await ai.models.generateContent({
@@ -237,6 +239,9 @@ Rules:
       const promptZh = isZh ? localized : "";
       const promptTh = isZh ? localized || promptEn : localized || promptEn;
       if (!promptEn || promptEn.length < 6) continue;
+      if (/\b(?:burette|sorghum|microgroove|silicon\s+wafer|photolithography|pipette|spectrometer)\b/i.test(`${promptEn} ${localized}`)) {
+        continue;
+      }
       const normKey = normalizeTopicKey(promptEn);
       if (exclusionSet.has(normKey) || localSeen.has(normKey)) {
         continue;

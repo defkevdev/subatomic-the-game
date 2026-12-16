@@ -16,7 +16,10 @@ import { CATEGORIES } from '../data/prompts';
 import {
   ADMIN_EMAIL,
   auth,
+  getAuthFailureMessage,
+  isInAppBrowser,
   isVerifiedAdminUser,
+  parseAuthFailure,
   signInAdminWithGoogle,
   signOutAdmin,
 } from '../firebase';
@@ -252,14 +255,23 @@ export const AdminModal: React.FC<AdminModalProps> = ({
   }, [authReady, isAdmin, activeTab]);
 
   const handleGoogleSignIn = async () => {
-    setAuthLoading(true);
     setAuthError(null);
+    if (isInAppBrowser()) {
+      setAuthError(
+        getAuthFailureMessage(
+          { kind: 'in_app_browser', code: 'auth/in-app-browser' },
+          language
+        )
+      );
+      return;
+    }
+    setAuthLoading(true);
     try {
       await signInAdminWithGoogle();
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Sign-in failed';
-      if (!msg.includes('popup-closed-by-user')) {
-        setAuthError(msg);
+      const failure = parseAuthFailure(err);
+      if (failure) {
+        setAuthError(getAuthFailureMessage(failure, language));
       }
     } finally {
       setAuthLoading(false);
@@ -433,7 +445,9 @@ export const AdminModal: React.FC<AdminModalProps> = ({
               </p>
             </div>
             {authError && (
-              <div className="text-xs text-rose-300 font-mono-num">{authError}</div>
+              <div className="bg-rose-950/75 border border-rose-500/70 px-3 py-2 text-xs text-rose-200 font-sans max-w-md mx-auto break-words">
+                {authError}
+              </div>
             )}
             <button
               type="button"

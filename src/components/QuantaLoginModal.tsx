@@ -73,7 +73,7 @@ export const QuantaLoginModal: React.FC<QuantaLoginModalProps> = ({
         </p>
 
         {errorMessage && (
-          <div className="bg-rose-950/75 border border-rose-500/70 px-3 py-2 font-sans text-xs text-rose-200">
+          <div className="bg-rose-950/75 border border-rose-500/70 px-3 py-2 font-sans text-xs text-rose-200 break-words">
             {errorMessage}
           </div>
         )}

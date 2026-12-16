@@ -15,6 +15,16 @@ import { THAILAND_PROMPTS } from './promptsThailand';
 import { TECH_PROMPTS } from './promptsTech';
 import { FASHION_PROMPTS } from './promptsFashion';
 import { EVERYDAY_OBJECTS_PROMPTS } from './promptsEverydayObjects';
+import { CURATED_EXPANSION_PROMPTS } from './promptsCuratedPack';
+import { GEOGRAPHY_EXPANSION_PROMPTS } from './promptsGeographyPack';
+import { NATURE_EXPANSION_PROMPTS } from './promptsNaturePack';
+import { FOOD_EXPANSION_PROMPTS } from './promptsFoodPack';
+import { MOVIES_EXPANSION_PROMPTS } from './promptsMoviesPack';
+import { MUSIC_EXPANSION_PROMPTS } from './promptsMusicPack';
+import { GAMES_EXPANSION_PROMPTS } from './promptsGamesPack';
+import { ANIME_EXPANSION_PROMPTS } from './promptsAnimePack';
+import { YOUTUBER_EXPANSION_PROMPTS } from './promptsYouTuberPack';
+import { THAILAND_EXPANSION_PROMPTS } from './promptsThailandPack';
 import { THAI_ALIASES } from './thaiAliases';
 import { AnswerEntry, PromptCategory, RarityTier, TriviaPrompt } from '../types/game';
 import {
@@ -42,6 +52,16 @@ const RAW_PROMPTS: TriviaPrompt[] = [
   ...TECH_PROMPTS,
   ...FASHION_PROMPTS,
   ...EVERYDAY_OBJECTS_PROMPTS,
+  ...CURATED_EXPANSION_PROMPTS,
+  ...GEOGRAPHY_EXPANSION_PROMPTS,
+  ...NATURE_EXPANSION_PROMPTS,
+  ...FOOD_EXPANSION_PROMPTS,
+  ...MOVIES_EXPANSION_PROMPTS,
+  ...MUSIC_EXPANSION_PROMPTS,
+  ...GAMES_EXPANSION_PROMPTS,
+  ...ANIME_EXPANSION_PROMPTS,
+  ...YOUTUBER_EXPANSION_PROMPTS,
+  ...THAILAND_EXPANSION_PROMPTS,
 ];
 
 export const ALL_PROMPTS: TriviaPrompt[] = RAW_PROMPTS.map((prompt) => ({

@@ -28,11 +28,50 @@ export interface PatchNoteEntry {
  */
 export const patchNotes: PatchNoteEntry[] = [
   {
+    version: 'v1.9.0',
+    date: {
+      th: '16 ธ.ค. 2026',
+      en: '16 Dec 2026',
+      zh: '2026-12-16',
+    },
+    title: {
+      th: 'อัปเดตแพทช์ใหญ่: ขยายคลังคำถามเป็น 799 โจทย์ & 8 หมวดหมู่ใหม่',
+      en: 'Major Patch Update: Question Bank Expanded to 799 Prompts & 8 Category Expansions',
+      zh: '重大版本更新：题库扩充至 799 题与 8 大分类专题新增',
+    },
+    changes: [
+      {
+        type: 'NEW',
+        th: 'ขยายคลังคำถามหลักจาก 599 ข้อ เป็น 799 โจทย์ (+200 โจทย์ใหม่ครบ 3 ภาษา TH / EN / ZH) พร้อมระบบนับจำนวนโจทย์และหมวดหมู่แบบเรียลไทม์บนหน้าหลัก',
+        en: 'Expanded the main question bank from 599 to 799 prompts (+200 new trilingual TH / EN / ZH prompts) with real-time prompt and category counters on the Title Screen',
+        zh: '将主线题库从 599 题扩充至 799 题（新增 200 道完整支持泰/英/中三语的新题），并在主界面配备实时题目与分类数量统计',
+      },
+      {
+        type: 'NEW',
+        th: 'เพิ่มคลังคำถามใหม่ในหมวด Geography, Nature & Animals, Food & Drink, Movies & Cinema, Music & Sound, Video Games & Esports, Anime & Manga, YouTuber / Streamer และ Thailand',
+        en: 'Added new question packs across Geography, Nature & Animals, Food & Drink, Movies & Cinema, Music & Sound, Video Games & Esports, Anime & Manga, YouTuber / Streamer, and Thailand',
+        zh: '在 Geography、Nature & Animals、Food & Drink、Movies & Cinema、Music & Sound、Video Games & Esports、Anime & Manga、YouTuber / Streamer 及 Thailand 分类中新增大量扩充题目',
+      },
+      {
+        type: 'IMPROVED',
+        th: 'ปรับสมดุลคำถามสดในโหมด Event Horizon (15s Live AI) ให้เป็นความรู้รอบตัวที่ชัดเจน เข้าใจง่าย ตอบได้ทันภายใน 15 วินาที',
+        en: 'Rebalanced live questions in Event Horizon mode (15s Live AI) to focus on clear, accessible general knowledge that players can answer within 15 seconds',
+        zh: '优化事件视界模式（15s Live AI）实时出题平衡，聚焦清晰易懂的通用百科常识，确保玩家可在 15 秒内顺利作答',
+      },
+      {
+        type: 'FIX',
+        th: 'แก้ไขระบบเข้าสู่ระบบด้วย Google บนมือถือ iOS และปรับ UI ร้านค้าควอนตัมให้เลื่อนดูรายการและกดซื้อได้ครบถ้วนบนทุกขนาดหน้าจอ',
+        en: 'Fixed Google sign-in on iOS mobile devices and refined the Quantum Shop UI so all items scroll cleanly and can be purchased across every screen size',
+        zh: '修复 iOS 移动端 Google 登录问题，并优化量子商店界面布局，确保所有屏幕尺寸下均可顺畅滑动浏览并完成购买',
+      },
+    ],
+  },
+  {
     version: 'v1.8.0',
     date: {
-      th: '15 ธ.ค. 2026',
-      en: '15 Dec 2026',
-      zh: '2026-12-15',
+      th: '16 ธ.ค. 2026',
+      en: '16 Dec 2026',
+      zh: '2026-12-16',
     },
     title: {
       th: 'ระบบค่าเงิน QUANTA COIN, ร้านค้าควอนตัม & ปรับปรุงประสิทธิภาพเซิร์ฟเวอร์',
@@ -40,6 +79,24 @@ export const patchNotes: PatchNoteEntry[] = [
       zh: '量子币 (QUANTA COIN) 货币系统、量子商店与服务器性能优化',
     },
     changes: [
+      {
+        type: 'IMPROVED',
+        th: 'ปรับสมดุลการสังเคราะห์คำถามสดในโหมด Event Horizon (15s Live AI) ให้เน้นคำถามความรู้รอบตัวทั่วไปที่ชัดเจน เข้าใจง่าย ครอบคลุมหลากหลายหมวดหมู่ (ภูมิศาสตร์, วิทยาศาสตร์พื้นฐาน, อาหาร, สัตว์โลก, ป๊อปคัลเจอร์ และสิ่งของรอบตัว) และตัดคำถามศัพท์เฉพาะทางที่คลุมเครือออก เพื่อให้ตอบได้ทันภายใน 15 วินาที',
+        en: 'Rebalanced live question synthesis in Event Horizon mode (15s Live AI) to focus on clear, accessible General Knowledge across diverse categories (geography, basic science, food, animals, pop culture, and everyday objects) while removing ambiguous specialist jargon so players can answer comfortably within 15 seconds',
+        zh: '优化事件视界模式（15s Live AI）实时出题平衡，聚焦清晰易懂的通用百科常识，涵盖多元类别（地理、基础科学、美食、动物、流行文化与日常物品），并剔除晦涩冷僻的专业术语，确保玩家能在 15 秒内从容作答',
+      },
+      {
+        type: 'FIX',
+        th: 'ปรับปรุงระบบเข้าสู่ระบบด้วย Google (Gmail) ให้รองรับการใช้งานบนมือถือ iOS และทุกเบราว์เซอร์ได้อย่างเสถียร พร้อมระบบแจ้งเตือนให้เปิดใน Safari / Chrome เมื่อเข้าผ่านเบราว์เซอร์ในแอป',
+        en: 'Improved Google (Gmail) sign-in stability across iOS mobile and all web browsers, with an automatic prompt advising players to open in Safari or Chrome when accessing from an in-app browser',
+        zh: '优化 Google (Gmail) 登录流程，全面提升 iOS 移动端与各主流浏览器的兼容性与稳定性，并在检测到应用内浏览器时自动提示切换至 Safari 或 Chrome 打开',
+      },
+      {
+        type: 'FIX',
+        th: 'ปรับปรุง UI หน้าต่างร้านค้าควอนตัมบนหน้าจอมือถือให้สามารถเลื่อนดูรายการสินค้าได้ลื่นไหล และแสดงชื่อไอเทมพร้อมปุ่มกดซื้อ/สวมใส่ครบถ้วนทุกชิ้น',
+        en: 'Refined the Quantum Shop modal UI on mobile screens for smooth item-list scrolling while ensuring every item displays its full title alongside buy and equip buttons',
+        zh: '优化移动端量子商店弹窗界面，确保商品列表在手机屏幕上可流畅滑动浏览，并完整显示每件物品的名称及购买/装配按钮',
+      },
       {
         type: 'NEW',
         th: 'เพิ่มระบบค่าเงิน "Quanta Coin" (ยอดเริ่มต้น 0 สำหรับผู้เล่นที่ไม่ได้เข้าสู่ระบบ ปุ่มรับฟรี 50 Quanta Coin ได้ 1 ครั้งต่อบัญชีเมื่อเข้าสู่ระบบ และแสดงยอดแบบไร้กรอบคู่ไอคอนเหรียญทองมีแสงเรืองเบาๆ บนแถบขวาบนและหน้าโปรไฟล์ส่วนตัว)',
@@ -57,12 +114,6 @@ export const patchNotes: PatchNoteEntry[] = [
         th: 'เพิ่มระบบ Firestore Answer Cache เพื่อลดการเรียก API ซ้ำและเพิ่มความเร็วในการตรวจคำตอบ',
         en: 'Integrated Firestore Answer Cache to eliminate duplicate Gemini API calls and speed up semantic evaluation',
         zh: '引入 Firestore 答案缓存系统 (Answer Cache) 减少重复调用 Gemini API 并提升判定速度',
-      },
-      {
-        type: 'IMPROVED',
-        th: 'ปรับสมดุลการสังเคราะห์คำถามสดในโหมด Event Horizon (15s Live AI) ให้เน้นคำถามความรู้รอบตัวทั่วไปที่ชัดเจน เข้าใจง่าย ครอบคลุมหลากหลายหมวดหมู่ (ภูมิศาสตร์, วิทยาศาสตร์พื้นฐาน, อาหาร, สัตว์โลก, ป๊อปคัลเจอร์ และสิ่งของรอบตัว) และตัดคำถามศัพท์เฉพาะทางที่คลุมเครือออก เพื่อให้ตอบได้ทันภายใน 15 วินาที',
-        en: 'Rebalanced live question synthesis in Event Horizon mode (15s Live AI) to focus on clear, accessible General Knowledge across diverse categories (geography, basic science, food, animals, pop culture, and everyday objects) while removing ambiguous specialist jargon so players can answer comfortably within 15 seconds',
-        zh: '优化事件视界模式（15s Live AI）实时出题平衡，聚焦清晰易懂的通用百科常识，涵盖多元类别（地理、基础科学、美食、动物、流行文化与日常物品），并剔除晦涩冷僻的专业术语，确保玩家能在 15 秒内从容作答',
       },
       {
         type: 'IMPROVED',

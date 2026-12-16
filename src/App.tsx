@@ -20,7 +20,7 @@ import {
   LogbookModal,
   PauseModal,
 } from './components/Modals';
-import { RotateCcw, Sparkles } from 'lucide-react';
+import { AlertTriangle, RotateCcw, Sparkles, X } from 'lucide-react';
 import { AdminModal } from './components/AdminModal';
 import { ResearcherIdModal } from './components/ResearcherIdModal';
 import { LeaderboardModal } from './components/LeaderboardModal';
@@ -43,7 +43,16 @@ import {
   selectQuantumPromptsStrict,
   TIER_META,
 } from './data/prompts';
-import { auth, isVerifiedAdminUser, signInWithGoogle, signOutGoogle } from './firebase';
+import {
+  auth,
+  AuthFailureNotice,
+  getAuthFailureMessage,
+  isInAppBrowser,
+  isVerifiedAdminUser,
+  parseAuthFailure,
+  signInWithGoogle,
+  signOutGoogle,
+} from './firebase';
 import { submitLeaderboardScore, syncLeaderboardProfile } from './lib/leaderboard';
 import { generateEventHorizonQuestions } from './services/eventHorizonService';
 import {
@@ -162,7 +171,7 @@ export default function App() {
   const [researcherProfile, setResearcherProfile] = useState<ResearcherProfile | null>(null);
   const [authBusy, setAuthBusy] = useState(false);
   const [quantaLoginModalOpen, setQuantaLoginModalOpen] = useState(false);
-  const [quantaLoginError, setQuantaLoginError] = useState<string | null>(null);
+  const [authNotice, setAuthNotice] = useState<AuthFailureNotice | null>(null);
   const [quantaClaimBusy, setQuantaClaimBusy] = useState(false);
   const [shopOpen, setShopOpen] = useState(false);
   const [guestXp, setGuestXp] = useState(() => loadLocalProgression('guest')?.guestXp ?? 0);
@@ -247,6 +256,8 @@ export default function App() {
   const ehRunStartRpRef = useRef(0);
   const statsRef = useRef(stats);
   statsRef.current = stats;
+  const lastSyncedUidRef = useRef<string | null>(null);
+  const profileSyncPromiseRef = useRef<{ uid: string; promise: Promise<void> } | null>(null);
 
   useEffect(() => {
     return () => {
@@ -357,17 +368,17 @@ export default function App() {
     };
   }, []);
 
-  // Sync Firebase Google Auth Player Session & Cloud Save Profile
-  useEffect(() => {
-    const unsub = onAuthStateChanged(auth, async (user) => {
-      if (!user || !user.emailVerified) {
-        setCurrentUser(null);
-        setResearcherProfile(null);
-        setResearcherCardOpen(false);
-        return;
-      }
-      setCurrentUser(user);
-      setAuthBusy(true);
+  const syncAuthenticatedUser = useCallback(async (user: User): Promise<void> => {
+    if (!user.emailVerified) return;
+    if (lastSyncedUidRef.current === user.uid) return;
+    if (profileSyncPromiseRef.current?.uid === user.uid) {
+      return profileSyncPromiseRef.current.promise;
+    }
+
+    setCurrentUser(user);
+    setAuthBusy(true);
+
+    const syncPromise = (async () => {
       try {
         const cloudProfile = await loadOrCreateResearcherProfile(user, statsRef.current);
         const retro = evaluateProgressionUnlocks(cloudProfile);
@@ -399,9 +410,10 @@ export default function App() {
             console.error('Retroactive progression sync error:', err);
           });
         }
+        lastSyncedUidRef.current = user.uid;
         setResearcherProfile(finalProfile);
         setQuantaLoginModalOpen(false);
-        setQuantaLoginError(null);
+        setAuthNotice(null);
         setStats((prev) => ({
           totalRuns: Math.max(prev.totalRuns, finalProfile.stats.totalRuns),
           bestClassicExponent: Math.max(
@@ -423,34 +435,66 @@ export default function App() {
         }));
       } catch (err) {
         console.error('Failed to load Researcher Profile:', err);
+        const failure = parseAuthFailure(err);
+        if (failure) {
+          setAuthNotice(failure);
+        }
       } finally {
+        if (profileSyncPromiseRef.current?.uid === user.uid) {
+          profileSyncPromiseRef.current = null;
+        }
         setAuthBusy(false);
       }
-    });
-    return unsub;
+    })();
+
+    profileSyncPromiseRef.current = { uid: user.uid, promise: syncPromise };
+    return syncPromise;
   }, []);
 
+  // Sync Firebase Google Auth Player Session & Cloud Save Profile
+  useEffect(() => {
+    let active = true;
+
+    const unsub = onAuthStateChanged(auth, (user) => {
+      if (!active) return;
+      if (!user || !user.emailVerified) {
+        lastSyncedUidRef.current = null;
+        setCurrentUser(null);
+        setResearcherProfile(null);
+        setResearcherCardOpen(false);
+        return;
+      }
+      void syncAuthenticatedUser(user);
+    });
+
+    return () => {
+      active = false;
+      unsub();
+    };
+  }, [syncAuthenticatedUser]);
+
   const handlePlayerLogin = useCallback(async () => {
+    setAuthNotice(null);
+    if (isInAppBrowser()) {
+      setAuthNotice({ kind: 'in_app_browser', code: 'auth/in-app-browser' });
+      return;
+    }
     setAuthBusy(true);
-    setQuantaLoginError(null);
     try {
-      await signInWithGoogle();
+      const cred = await signInWithGoogle();
+      if (cred?.user && cred.user.emailVerified) {
+        await syncAuthenticatedUser(cred.user);
+      }
     } catch (err) {
-      const msg = err instanceof Error ? err.message : '';
-      if (!msg.includes('popup-closed-by-user')) {
+      const failure = parseAuthFailure(err);
+      if (failure) {
         console.error('Player sign-in error:', err);
-        setQuantaLoginError(
-          language === 'th'
-            ? 'ไม่สามารถเข้าสู่ระบบได้ กรุณาลองใหม่อีกครั้ง'
-            : language === 'zh'
-            ? '登录失败，请重试'
-            : 'Unable to sign in. Please try again.'
-        );
+        setAuthNotice(failure);
       }
     } finally {
       setAuthBusy(false);
     }
-  }, [language]);
+  }, [syncAuthenticatedUser]);
 
   const handleClaimWelcomeQuanta = useCallback(async () => {
     if (!currentUser || !researcherProfile || researcherProfile.quantaWelcomeClaimed || quantaClaimBusy) {
@@ -511,10 +555,22 @@ export default function App() {
   const handleEquipShopItem = useCallback(
     async (itemId: ShopItemId) => {
       if (!currentUser || !researcherProfile) return;
+      const isEquipped =
+        itemId === SHOP_AVATAR_ID
+          ? researcherProfile.selectedAvatar === SHOP_AVATAR_ID
+          : researcherProfile.selectedFrame === SHOP_FRAME_ID;
       const nextAvatar =
-        itemId === SHOP_AVATAR_ID ? SHOP_AVATAR_ID : researcherProfile.selectedAvatar;
+        itemId === SHOP_AVATAR_ID
+          ? isEquipped
+            ? 'scientist_01'
+            : SHOP_AVATAR_ID
+          : researcherProfile.selectedAvatar;
       const nextFrame =
-        itemId === SHOP_FRAME_ID ? SHOP_FRAME_ID : researcherProfile.selectedFrame;
+        itemId === SHOP_FRAME_ID
+          ? isEquipped
+            ? 'standard_steel'
+            : SHOP_FRAME_ID
+          : researcherProfile.selectedFrame;
 
       await saveResearcherCustomization(researcherProfile.uid, {
         displayName: researcherProfile.displayName,
@@ -543,9 +599,11 @@ export default function App() {
       await markLivePresenceOffline();
       rotateLiveSessionId();
       await signOutGoogle();
+      lastSyncedUidRef.current = null;
       setCurrentUser(null);
       setResearcherProfile(null);
       setResearcherCardOpen(false);
+      setAuthNotice(null);
       setStats(loadStats());
     } finally {
       setAuthBusy(false);
@@ -2061,7 +2119,7 @@ export default function App() {
                 onOpenAdmin={() => setAdminOpen(true)}
                 onPlayerLogin={() => void handlePlayerLogin()}
                 onOpenQuantaLoginModal={() => {
-                  setQuantaLoginError(null);
+                  setAuthNotice(null);
                   setQuantaLoginModalOpen(true);
                 }}
                 onClaimWelcomeQuanta={() => void handleClaimWelcomeQuanta()}
@@ -2371,13 +2429,68 @@ export default function App() {
         <QuantaLoginModal
           language={language}
           authBusy={authBusy}
-          errorMessage={quantaLoginError}
+          errorMessage={authNotice ? getAuthFailureMessage(authNotice, language) : null}
           onConfirmLogin={() => void handlePlayerLogin()}
           onClose={() => {
             setQuantaLoginModalOpen(false);
-            setQuantaLoginError(null);
+            setAuthNotice(null);
           }}
         />
+      )}
+
+      {authNotice && !quantaLoginModalOpen && !adminOpen && (
+        <div
+          role="alert"
+          className="fixed top-4 left-1/2 -translate-x-1/2 z-[80] px-3 sm:px-4 max-w-xl w-full"
+        >
+          <div
+            className={`pixel-panel px-4 py-3 flex items-start gap-3 ${
+              authNotice.kind === 'in_app_browser'
+                ? 'bg-[#071122]/98 border-[#FACC15] text-amber-100 shadow-[0_0_24px_rgba(250,204,21,0.35),4px_4px_0_rgba(2,6,23,0.95)]'
+                : 'bg-[#071122]/98 border-rose-500 text-rose-100 shadow-[0_0_24px_rgba(244,63,94,0.35),4px_4px_0_rgba(2,6,23,0.95)]'
+            }`}
+          >
+            <div
+              className={`w-8 h-8 flex items-center justify-center shrink-0 border ${
+                authNotice.kind === 'in_app_browser'
+                  ? 'bg-amber-950/80 border-[#FACC15]/80 text-[#FACC15]'
+                  : 'bg-rose-950/80 border-rose-400/80 text-rose-400'
+              }`}
+            >
+              <AlertTriangle className="w-4 h-4" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <div
+                className={`font-pixel text-[10px] tracking-wider ${
+                  authNotice.kind === 'in_app_browser' ? 'text-[#FACC15]' : 'text-rose-400'
+                }`}
+              >
+                {authNotice.kind === 'in_app_browser'
+                  ? language === 'th'
+                    ? 'เบราว์เซอร์ไม่รองรับ'
+                    : language === 'zh'
+                    ? '浏览器限制提示'
+                    : 'IN-APP BROWSER NOTICE'
+                  : language === 'th'
+                  ? 'แจ้งเตือนการเข้าสู่ระบบ'
+                  : language === 'zh'
+                  ? '登录异常提示'
+                  : 'SIGN-IN ERROR'}
+              </div>
+              <div className="font-sans text-xs sm:text-sm leading-snug mt-0.5 text-white break-words">
+                {getAuthFailureMessage(authNotice, language)}
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setAuthNotice(null)}
+              aria-label={language === 'th' ? 'ปิดการแจ้งเตือน' : language === 'zh' ? '关闭提示' : 'Dismiss'}
+              className="w-7 h-7 flex items-center justify-center bg-[#0B1428] hover:bg-[#132242] border border-slate-700 text-slate-300 hover:text-white transition-colors shrink-0 cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
       )}
 
       {/* Strict Pool Reset Cyberpunk Notification Banner */}

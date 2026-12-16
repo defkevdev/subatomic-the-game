@@ -718,11 +718,17 @@
 
 .shop-premium-card {
   position: relative;
-  overflow: hidden;
   border-radius: 0;
 }
 
-.shop-premium-card::after {
+.shop-premium-card-sheen {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.shop-premium-card-sheen::after {
   content: '';
   position: absolute;
   top: -15%;
@@ -965,7 +971,7 @@
   .animate-quanta-coin-glint,
   .animate-quanta-sparkle,
   .animate-shop-aura-pulse,
-  .shop-premium-card::after,
+  .shop-premium-card-sheen::after,
   .animate-sovereign-float,
   .animate-sovereign-visor,
   .animate-sovereign-crown,

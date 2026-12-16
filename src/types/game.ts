@@ -28,7 +28,11 @@ export type PromptCategory =
   | 'thailand'
   | 'tech'
   | 'fashion'
-  | 'everyday_objects';
+  | 'everyday_objects'
+  | 'astronomy'
+  | 'biology'
+  | 'architecture'
+  | 'hardware';
 
 export type GameMode = 'classic' | 'endless' | 'event_horizon';
 export type TimerSetting = 30 | 45 | 0; // 0 = relaxed (untimed)

@@ -118,7 +118,12 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
     ? researcherProfile.seenPromptIds
     : stats.seenPromptIds;
   const seenIdSet = new Set(effectiveSeenIds);
-  const totalCategoryCount = CATEGORIES.filter((c) => c.id !== 'all').length;
+  const activeCategoryIds = new Set(ALL_PROMPTS.map((p) => p.category));
+  const totalCategoryCount = CATEGORIES.filter(
+    (c) => c.id !== 'all' && activeCategoryIds.has(c.id)
+  ).length;
+  const totalPromptCount = ALL_PROMPTS.length;
+  const totalSeenCount = ALL_PROMPTS.filter((p) => seenIdSet.has(p.id)).length;
   const categoryPrompts =
     category === 'all'
       ? ALL_PROMPTS
@@ -305,10 +310,10 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
           </div>
           <p className="font-mono-num text-xs text-slate-300/90 max-w-xl mx-auto">
             {th
-              ? `${ALL_PROMPTS.length} โจทย์ · ยิ่งตอบหายาก ยิ่งย่อเล็กลงจากระดับ Kilometer (km) สู่ Nanometer (nm)`
+              ? `${totalPromptCount} โจทย์ · ยิ่งตอบหายาก ยิ่งย่อเล็กลงจากระดับ Kilometer (km) สู่ Nanometer (nm)`
               : zh
-              ? `收录 ${ALL_PROMPTS.length} 道题目 · 答案越冷门罕见，坍缩尺度便从千米 (km) 锐减至纳米 (nm)`
-              : `${ALL_PROMPTS.length} prompts · rarer answers shrink from Kilometer (km) down to Nanometer (nm)`}
+              ? `收录 ${totalPromptCount} 道题目 · 答案越冷门罕见，坍缩尺度便从千米 (km) 锐减至纳米 (nm)`
+              : `${totalPromptCount} prompts · rarer answers shrink from Kilometer (km) down to Nanometer (nm)`}
           </p>
         </div>
 
@@ -487,7 +492,9 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                 </span>
               </div>
               <div className="flex flex-wrap gap-1.5">
-                {CATEGORIES.map((cat) => {
+                {CATEGORIES.filter(
+                  (cat) => cat.id === 'all' || activeCategoryIds.has(cat.id)
+                ).map((cat) => {
                   const active = category === cat.id;
                   const isAll = cat.id === 'all';
                   return (
@@ -575,7 +582,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             </span>
             <span aria-hidden="true">·</span>
             <span>
-              {th ? 'พบแล้ว' : zh ? '已收集' : 'ARCHIVE'}: {effectiveSeenIds.length}/{ALL_PROMPTS.length}
+              {th ? 'พบแล้ว' : zh ? '已收集' : 'ARCHIVE'}: {totalSeenCount}/{totalPromptCount}
             </span>
           </div>
         </div>
