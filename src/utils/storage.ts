@@ -1,8 +1,10 @@
-import { GameMode, Language, PromptCategory, QuantumRunRecord, QuantumStats, TimerSetting } from '../types/game';
+import { GameMode, Language, PromptCategory, QuantumRunRecord, QuantumStats, ThemeSkinId, TimerSetting } from '../types/game';
+import { DEFAULT_THEME_SKIN, isValidThemeSkin } from './themeSkins';
 
 const STATS_KEY = 'subatomic_unlimited_stats_v2';
 const LEGACY_STATS_KEY = 'subatomic_unlimited_stats_v1';
 const PREFS_KEY = 'subatomic_unlimited_prefs_v1';
+const THEME_SKIN_KEY = 'subatomic_theme_skin_v1';
 
 export interface UserPrefs {
   language: Language;
@@ -11,9 +13,10 @@ export interface UserPrefs {
   mode: GameMode;
   category: PromptCategory;
   timerSetting: TimerSetting;
+  themeSkin: ThemeSkinId;
 }
 
-const DEFAULT_STATS: QuantumStats = {
+export const DEFAULT_STATS: QuantumStats = {
   totalRuns: 0,
   bestClassicExponent: 0,
   bestEndlessExponent: 0,
@@ -23,6 +26,18 @@ const DEFAULT_STATS: QuantumStats = {
   recentRuns: [],
 };
 
+export function createEmptyStats(): QuantumStats {
+  return {
+    totalRuns: 0,
+    bestClassicExponent: 0,
+    bestEndlessExponent: 0,
+    totalPlanckHits: 0,
+    totalQuarkCuts: 0,
+    seenPromptIds: [],
+    recentRuns: [],
+  };
+}
+
 const DEFAULT_PREFS: UserPrefs = {
   language: 'th',
   muted: false,
@@ -30,6 +45,7 @@ const DEFAULT_PREFS: UserPrefs = {
   mode: 'classic',
   category: 'all',
   timerSetting: 30,
+  themeSkin: DEFAULT_THEME_SKIN,
 };
 
 export function loadStats(): QuantumStats {
@@ -38,7 +54,7 @@ export function loadStats(): QuantumStats {
     if (raw) {
       const parsed = JSON.parse(raw) as Partial<QuantumStats>;
       return {
-        ...DEFAULT_STATS,
+        ...createEmptyStats(),
         ...parsed,
         seenPromptIds: Array.isArray(parsed.seenPromptIds) ? parsed.seenPromptIds : [],
         recentRuns: Array.isArray(parsed.recentRuns) ? parsed.recentRuns : [],
@@ -49,13 +65,13 @@ export function loadStats(): QuantumStats {
     if (legacyRaw) {
       const legacyParsed = JSON.parse(legacyRaw) as Partial<QuantumStats>;
       return {
-        ...DEFAULT_STATS,
+        ...createEmptyStats(),
         seenPromptIds: Array.isArray(legacyParsed.seenPromptIds) ? legacyParsed.seenPromptIds : [],
       };
     }
-    return DEFAULT_STATS;
+    return createEmptyStats();
   } catch {
-    return DEFAULT_STATS;
+    return createEmptyStats();
   }
 }
 
@@ -146,10 +162,39 @@ export function removeCategorySeenPrompts(
   return next;
 }
 
+export function loadLocalThemeSkin(): ThemeSkinId {
+  try {
+    const rawTheme = localStorage.getItem(THEME_SKIN_KEY);
+    if (isValidThemeSkin(rawTheme)) {
+      return rawTheme;
+    }
+    const rawPrefs = localStorage.getItem(PREFS_KEY);
+    if (rawPrefs) {
+      const parsed = JSON.parse(rawPrefs) as Partial<UserPrefs>;
+      if (isValidThemeSkin(parsed.themeSkin)) {
+        return parsed.themeSkin;
+      }
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return DEFAULT_THEME_SKIN;
+}
+
+export function saveLocalThemeSkin(skin: ThemeSkinId): void {
+  const valid = isValidThemeSkin(skin) ? skin : DEFAULT_THEME_SKIN;
+  try {
+    localStorage.setItem(THEME_SKIN_KEY, valid);
+  } catch {
+    // ignore storage errors
+  }
+}
+
 export function loadPrefs(): UserPrefs {
+  const fallbackTheme = loadLocalThemeSkin();
   try {
     const raw = localStorage.getItem(PREFS_KEY);
-    if (!raw) return DEFAULT_PREFS;
+    if (!raw) return { ...DEFAULT_PREFS, themeSkin: fallbackTheme };
     const parsed = JSON.parse(raw) as Partial<UserPrefs>;
     const merged = { ...DEFAULT_PREFS, ...parsed };
     if (merged.language !== 'th' && merged.language !== 'en' && merged.language !== 'zh') {
@@ -158,15 +203,19 @@ export function loadPrefs(): UserPrefs {
     if ((merged.category as string) === 'culture') {
       merged.category = 'all';
     }
+    merged.themeSkin = isValidThemeSkin(merged.themeSkin) ? merged.themeSkin : fallbackTheme;
     return merged;
   } catch {
-    return DEFAULT_PREFS;
+    return { ...DEFAULT_PREFS, themeSkin: fallbackTheme };
   }
 }
 
 export function savePrefs(prefs: UserPrefs) {
   try {
     localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
+    if (isValidThemeSkin(prefs.themeSkin)) {
+      localStorage.setItem(THEME_SKIN_KEY, prefs.themeSkin);
+    }
   } catch {
     // ignore
   }
@@ -242,12 +291,16 @@ export interface LocalEventHorizonState {
   runs: number;
 }
 
-const DEFAULT_EH_STATE: LocalEventHorizonState = {
-  rankStep: 0,
-  rp: 0,
-  lastPlayedAtMs: 0,
-  runs: 0,
-};
+export function createDefaultEventHorizonState(): LocalEventHorizonState {
+  return {
+    rankStep: 0,
+    rp: 0,
+    lastPlayedAtMs: 0,
+    runs: 0,
+  };
+}
+
+const DEFAULT_EH_STATE: LocalEventHorizonState = createDefaultEventHorizonState();
 
 export function loadLocalEventHorizonState(): LocalEventHorizonState {
   try {
@@ -433,6 +486,29 @@ export function setLastReadPatchVersion(version: string): void {
     localStorage.setItem(PATCH_NOTES_READ_VERSION_KEY, version.trim());
   } catch {
     // ignore storage quota errors
+  }
+}
+
+export function clearGuestSessionStorage(): void {
+  try {
+    localStorage.removeItem(STATS_KEY);
+    localStorage.removeItem(LEGACY_STATS_KEY);
+    localStorage.removeItem(`${PROGRESSION_KEY_PREFIX}guest`);
+    localStorage.removeItem(`${SHOWCASE_KEY_PREFIX}guest`);
+    localStorage.removeItem(EH_STATE_KEY);
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function clearUserLocalCache(uid: string): void {
+  if (!uid) return;
+  try {
+    localStorage.removeItem(`${PROGRESSION_KEY_PREFIX}${uid}`);
+    localStorage.removeItem(`${SHOWCASE_KEY_PREFIX}${uid}`);
+    localStorage.removeItem(`${LOOK_KEY_PREFIX}${uid}`);
+  } catch {
+    // ignore storage errors
   }
 }
 

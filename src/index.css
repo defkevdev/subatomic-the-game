@@ -1,11 +1,82 @@
 @import "tailwindcss";
 
 @layer base {
-  :root {
+  :root,
+  :root[data-theme='quantum-void'] {
     --font-pixel: 'Silkscreen', 'Noto Sans Thai', 'Noto Sans SC', monospace;
     --font-display: 'Silkscreen', 'Noto Sans Thai', 'Noto Sans SC', monospace;
     --font-sans: 'Plus Jakarta Sans', 'Noto Sans Thai', 'Noto Sans SC', system-ui, -apple-system, sans-serif;
     --font-mono: 'JetBrains Mono', 'Noto Sans Thai', 'Noto Sans SC', ui-monospace, SFMono-Regular, monospace;
+
+    --theme-bg-root: #050814;
+    --theme-bg-deep: #040A16;
+    --theme-bg-card: #060D1C;
+    --theme-bg-panel: #071122;
+    --theme-bg-header: #0B1428;
+    --theme-bg-surface: #0B172B;
+    --theme-bg-elevated: #0A172D;
+    --theme-bg-hover: #132242;
+    --theme-bg-pill: #050A17;
+    --theme-accent: #38BDF8;
+    --theme-accent-light: #7DD3FC;
+    --theme-accent-text: #BAE6FD;
+    --theme-accent-secondary: #A855F7;
+    --theme-accent-secondary-light: #C084FC;
+    --theme-glow-rgb: 56, 189, 248;
+    --theme-secondary-rgb: 168, 85, 247;
+    --theme-grid-rgb: 56, 189, 248;
+    --theme-title-shadow-a: #ff3b7f;
+    --theme-title-shadow-b: #38bdf8;
+    --theme-selection-bg: rgba(56, 189, 248, 0.3);
+    --theme-selection-text: #cffafe;
+  }
+
+  :root[data-theme='event-horizon'] {
+    --theme-bg-root: #040817;
+    --theme-bg-deep: #030612;
+    --theme-bg-card: #070C1F;
+    --theme-bg-panel: #091026;
+    --theme-bg-header: #0D1531;
+    --theme-bg-surface: #0F1838;
+    --theme-bg-elevated: #121D42;
+    --theme-bg-hover: #1B2858;
+    --theme-bg-pill: #060A1D;
+    --theme-accent: #F97316;
+    --theme-accent-light: #FBBF24;
+    --theme-accent-text: #FED7AA;
+    --theme-accent-secondary: #EF4444;
+    --theme-accent-secondary-light: #FB7185;
+    --theme-glow-rgb: 249, 115, 22;
+    --theme-secondary-rgb: 239, 68, 68;
+    --theme-grid-rgb: 249, 115, 22;
+    --theme-title-shadow-a: #ef4444;
+    --theme-title-shadow-b: #f97316;
+    --theme-selection-bg: rgba(249, 115, 22, 0.32);
+    --theme-selection-text: #ffedd5;
+  }
+
+  :root[data-theme='planck-lattice'] {
+    --theme-bg-root: #0B0E11;
+    --theme-bg-deep: #080B0E;
+    --theme-bg-card: #0E1318;
+    --theme-bg-panel: #11161C;
+    --theme-bg-header: #141C24;
+    --theme-bg-surface: #161F28;
+    --theme-bg-elevated: #1A242E;
+    --theme-bg-hover: #21303E;
+    --theme-bg-pill: #090D11;
+    --theme-accent: #10B981;
+    --theme-accent-light: #34D399;
+    --theme-accent-text: #A7F3D0;
+    --theme-accent-secondary: #22D3EE;
+    --theme-accent-secondary-light: #67E8F9;
+    --theme-glow-rgb: 16, 185, 129;
+    --theme-secondary-rgb: 34, 211, 238;
+    --theme-grid-rgb: 16, 185, 129;
+    --theme-title-shadow-a: #22d3ee;
+    --theme-title-shadow-b: #10b981;
+    --theme-selection-bg: rgba(16, 185, 129, 0.3);
+    --theme-selection-text: #d1fae5;
   }
 
   html,
@@ -14,6 +85,12 @@
     height: 100%;
     font-family: var(--font-sans);
     image-rendering: pixelated;
+    background-color: var(--theme-bg-root);
+  }
+
+  ::selection {
+    background-color: var(--theme-selection-bg);
+    color: var(--theme-selection-text);
   }
 
   @media (max-width: 767px) {
@@ -42,9 +119,9 @@
 /* Chromatic retro pixel title shadow matching 8-bit Krillion look */
 .pixel-title-shadow {
   text-shadow:
-    3px 3px 0 #ff3b7f,
-    -2px -2px 0 #38bdf8,
-    0 0 18px rgba(56, 189, 248, 0.35);
+    3px 3px 0 var(--theme-title-shadow-a),
+    -2px -2px 0 var(--theme-title-shadow-b),
+    0 0 18px rgba(var(--theme-glow-rgb), 0.35);
 }
 
 /* Subtle non-intrusive CRT horizontal scanlines across viewport */
@@ -69,7 +146,7 @@
   border-radius: 0;
   border-width: 2px;
   box-shadow:
-    0 0 20px rgba(56, 189, 248, 0.28),
+    0 0 20px rgba(var(--theme-glow-rgb), 0.28),
     4px 4px 0 rgba(2, 6, 23, 0.9);
 }
 
@@ -77,7 +154,7 @@
   border-radius: 0;
   border-width: 2px;
   box-shadow:
-    0 0 28px rgba(168, 85, 247, 0.52),
+    0 0 28px rgba(var(--theme-secondary-rgb), 0.52),
     0 0 14px rgba(250, 204, 21, 0.45),
     4px 4px 0 rgba(2, 6, 23, 0.92);
 }

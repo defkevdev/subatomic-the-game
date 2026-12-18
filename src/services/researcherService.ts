@@ -12,22 +12,21 @@ import {
   PixelAvatarId,
   PixelFrameId,
   PromptCategory,
-  QuantumStats,
   RarityTier,
   ResearcherProfile,
   ResearcherTitleId,
+  ThemeSkinId,
 } from '../types/game';
+import { isValidThemeSkin } from '../utils/themeSkins';
 import {
   mergeProgressionStats,
   sanitizeProgressionStats,
 } from '../utils/progression';
 import {
   createDefaultResearcherProfile,
-  getHighestUnlockedTitle,
   getLevelStateFromTotalXp,
   getMinTotalXpForLevel,
   MAX_RESEARCHER_LEVEL,
-  pickHigherTier,
 } from '../utils/researcherProfile';
 import type { LeaderboardEntry } from '../lib/leaderboard';
 import {
@@ -37,6 +36,8 @@ import {
 } from '../data/shopItems';
 import {
   appendSeenIdsOrdered,
+  clearGuestSessionStorage,
+  clearUserLocalCache,
   loadLocalProgression,
   loadLocalShowcase,
   saveLocalProgression,
@@ -199,6 +200,7 @@ function hydrateProfileFromDoc(
           )
         ).slice(0, 2)
       : [],
+    ...(isValidThemeSkin(data.themeSkin) ? { themeSkin: data.themeSkin } : {}),
   };
 }
 
@@ -247,17 +249,14 @@ function buildCreatePayload(profile: ResearcherProfile) {
 
 /**
  * Loads the authenticated user's profile from Firestore `users/{uid}`,
- * creating one (seeded with local guest stats if any) on first sign-in.
+ * creating a completely fresh Level 1 / 0 XP profile on first sign-in.
  */
 export async function loadOrCreateResearcherProfile(
-  user: User,
-  localGuestStats: QuantumStats
+  user: User
 ): Promise<ResearcherProfile> {
   const path = `${USERS_COLLECTION}/${user.uid}`;
   const docRef = doc(db, USERS_COLLECTION, user.uid);
   const defaultName = (user.displayName?.trim() || 'Quantum Researcher').slice(0, 40);
-  const localGuestProg = loadLocalProgression('guest');
-  const localUserProg = loadLocalProgression(user.uid);
 
   let snap;
   try {
@@ -267,6 +266,7 @@ export async function loadOrCreateResearcherProfile(
   }
 
   if (snap.exists()) {
+    const localUserProg = loadLocalProgression(user.uid);
     const existing = hydrateProfileFromDoc(
       user.uid,
       defaultName,
@@ -290,13 +290,8 @@ export async function loadOrCreateResearcherProfile(
     );
 
     const localShowcase = loadLocalShowcase(user.uid);
-    const guestShowcase = loadLocalShowcase('guest');
     const existingShowcase = existing.pinnedShowcase ?? [];
-    const mergedShowcase = existingShowcase.length > 0
-      ? existingShowcase
-      : localShowcase.length > 0
-      ? localShowcase
-      : guestShowcase;
+    const mergedShowcase = existingShowcase.length > 0 ? existingShowcase : localShowcase;
 
     const hydrated: ResearcherProfile = {
       ...existing,
@@ -315,58 +310,20 @@ export async function loadOrCreateResearcherProfile(
     return hydrated;
   }
 
-  // Seed first-time cloud profile with any local guest progress so nothing is lost
-  const base = createDefaultResearcherProfile(user.uid, defaultName);
-  let seedHighestTier: RarityTier = 'miss';
-  for (const run of localGuestStats.recentRuns) {
-    seedHighestTier = pickHigherTier(seedHighestTier, run.overallTier);
-  }
-  const seedXp = Math.max(
-    localGuestProg?.guestXp ?? 0,
-    localGuestStats.totalRuns * 120 + localGuestStats.totalPlanckHits * 65
-  );
-  const seedLevelState = getLevelStateFromTotalXp(seedXp);
-  const seedRanks = (localGuestProg?.unlockedRanks ?? []).slice(0, 14);
-  const seedAchievements = (localGuestProg?.unlockedAchievements ?? []).slice(0, 20);
-  const seedProgStats = sanitizeProgressionStats(localGuestProg?.progressionStats);
-  const seedShowcase = (loadLocalShowcase(user.uid).length > 0
-    ? loadLocalShowcase(user.uid)
-    : loadLocalShowcase('guest')
-  ).slice(0, 3);
+  // Clear any prior Guest / previous-session local data before creating a brand-new account
+  clearGuestSessionStorage();
+  clearUserLocalCache(user.uid);
 
-  const initialProfile: ResearcherProfile = {
-    ...base,
-    xp: seedXp,
-    level: seedLevelState.level,
-    highestTier: seedHighestTier,
-    equippedTitle: getHighestUnlockedTitle({
-      highestTier: seedHighestTier,
-      level: seedLevelState.level,
-    }),
-    unlockedRanks: seedRanks,
-    unlockedAchievements: seedAchievements,
-    pinnedShowcase: seedShowcase,
-    progressionStats: seedProgStats,
-    seenPromptIds: localGuestStats.seenPromptIds.slice(-500),
-    stats: {
-      totalRuns: localGuestStats.totalRuns,
-      bestClassicExponent: localGuestStats.bestClassicExponent,
-      bestEndlessExponent: localGuestStats.bestEndlessExponent,
-      totalPlanckHits: localGuestStats.totalPlanckHits,
-      totalQuarkCuts: localGuestStats.totalQuarkCuts,
-      totalCorrect: 0,
-    },
-    recentRuns: localGuestStats.recentRuns.slice(0, 12),
-  };
+  const initialProfile = createDefaultResearcherProfile(user.uid, defaultName);
 
   try {
     await setDoc(docRef, buildCreatePayload(initialProfile));
     saveLocalProgression(user.uid, {
-      unlockedRanks: seedRanks,
-      unlockedAchievements: seedAchievements,
-      progressionStats: seedProgStats,
+      unlockedRanks: [],
+      unlockedAchievements: [],
+      progressionStats: sanitizeProgressionStats(initialProfile.progressionStats),
     });
-    saveLocalShowcase(user.uid, seedShowcase);
+    saveLocalShowcase(user.uid, []);
     return initialProfile;
   } catch (error) {
     handleFirestoreError(error, OperationType.CREATE, path);
@@ -422,6 +379,22 @@ export async function saveResearcherShowcase(
   }
 }
 
+export async function saveResearcherThemeSkin(
+  uid: string,
+  themeSkin: ThemeSkinId
+): Promise<void> {
+  if (!isValidThemeSkin(themeSkin)) return;
+  const path = `${USERS_COLLECTION}/${uid}`;
+  try {
+    await updateDoc(doc(db, USERS_COLLECTION, uid), {
+      themeSkin,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
 export async function syncResearcherProgression(
   profile: ResearcherProfile
 ): Promise<void> {
@@ -435,7 +408,7 @@ export async function syncResearcherProgression(
   try {
     await updateDoc(doc(db, USERS_COLLECTION, profile.uid), {
       xp: Math.max(0, Math.floor(profile.xp)),
-      level: Math.max(1, Math.min(MAX_RESEARCHER_LEVEL, Math.floor(profile.level))),
+      level: getLevelStateFromTotalXp(profile.xp).level,
       equippedTitle: profile.equippedTitle,
       unlockedRanks: profile.unlockedRanks.slice(0, 14),
       unlockedAchievements: (profile.unlockedAchievements ?? []).slice(0, 20),
@@ -460,7 +433,7 @@ export async function syncResearcherRunProgress(
   try {
     await updateDoc(doc(db, USERS_COLLECTION, profile.uid), {
       xp: Math.max(0, Math.floor(profile.xp)),
-      level: Math.max(1, Math.min(MAX_RESEARCHER_LEVEL, Math.floor(profile.level))),
+      level: getLevelStateFromTotalXp(profile.xp).level,
       equippedTitle: profile.equippedTitle,
       highestTier: profile.highestTier,
       unlockedRanks: profile.unlockedRanks.slice(0, 14),

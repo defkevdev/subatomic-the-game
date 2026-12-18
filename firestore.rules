@@ -93,6 +93,14 @@ service cloud.firestore {
       ];
     }
 
+    function isValidThemeSkin(val) {
+      return val is string && val in [
+        'quantum-void',
+        'event-horizon',
+        'planck-lattice'
+      ];
+    }
+
     function isValidCategoryId(val) {
       return val is string && val in [
         'all',
@@ -255,6 +263,7 @@ service cloud.firestore {
           'quantaCoins',
           'quantaWelcomeClaimed',
           'ownedShopItems',
+          'themeSkin',
           'createdAt',
           'updatedAt'
         ])
@@ -306,6 +315,7 @@ service cloud.firestore {
           && (data.ownedShopItems.size() == 0 || (data.ownedShopItems[0] is string && data.ownedShopItems[0] in ['quantum_sovereign_19', 'quantum_aureole']))
           && (data.ownedShopItems.size() <= 1 || (data.ownedShopItems[1] is string && data.ownedShopItems[1] in ['quantum_sovereign_19', 'quantum_aureole']))
         ))
+        && (!('themeSkin' in data) || isValidThemeSkin(data.themeSkin))
         && (data.selectedAvatar != 'quantum_sovereign_19' || ('ownedShopItems' in data && 'quantum_sovereign_19' in data.ownedShopItems))
         && (data.selectedFrame != 'quantum_aureole' || ('ownedShopItems' in data && 'quantum_aureole' in data.ownedShopItems))
         && data.createdAt is timestamp
@@ -513,13 +523,14 @@ service cloud.firestore {
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
         && (
-          // Action 1: Customize Researcher ID card appearance & title
+          // Action 1: Customize Researcher ID card appearance, title & theme skin
           incoming().diff(existing()).affectedKeys().hasOnly([
             'displayName',
             'selectedAvatar',
             'selectedFrame',
             'equippedTitle',
             'pinnedShowcase',
+            'themeSkin',
             'updatedAt'
           ]) ||
           // Action 2: Sync completed run progression, XP, ranks, achievements, stats & Event Horizon rank
@@ -619,7 +630,12 @@ service cloud.firestore {
                 )
               )
             )
-          )
+          ) ||
+          // Action 9: Sync Researcher UI theme skin preference only
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'themeSkin',
+            'updatedAt'
+          ])
         );
       allow delete: if isValidId(userId) && isOwner(userId);
     }

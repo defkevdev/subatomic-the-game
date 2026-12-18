@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Volume2, VolumeX, BookOpen, Atom, Infinity as InfinityIcon, Timer, ShieldCheck, LogIn, Trophy, Sparkles, Lock, Zap, Terminal, ShoppingBag } from 'lucide-react';
 import { LATEST_PATCH_VERSION } from '../data/patchNotes';
 import { ALL_PROMPTS, CATEGORIES } from '../data/prompts';
-import { GameMode, Language, PromptCategory, QuantumStats, ResearcherProfile, TimerSetting } from '../types/game';
+import { GameMode, Language, PromptCategory, QuantumStats, ResearcherProfile, ThemeSkinId, TimerSetting } from '../types/game';
 import {
   formatCooldownHMS,
   getEventHorizonCooldownRemainingMs,
@@ -13,6 +13,7 @@ import { formatQuantumScale } from '../utils/quantumScale';
 import { EventHorizonBadge } from './EventHorizonBadge';
 import { PixelFrame } from './PixelFrame';
 import { QuantaCoinHeaderControl } from './QuantaCoinBadge';
+import { ThemeSkinSelector } from './ThemeSkinSelector';
 
 interface TitleScreenProps {
   language: Language;
@@ -20,6 +21,7 @@ interface TitleScreenProps {
   mode: GameMode;
   category: PromptCategory;
   timerSetting: TimerSetting;
+  themeSkin: ThemeSkinId;
   stats: QuantumStats;
   researcherProfile: ResearcherProfile | null;
   authBusy: boolean;
@@ -33,6 +35,7 @@ interface TitleScreenProps {
   onChangeMode: (m: GameMode) => void;
   onChangeCategory: (c: PromptCategory) => void;
   onChangeTimer: (t: TimerSetting) => void;
+  onChangeThemeSkin: (skin: ThemeSkinId) => void;
   onStartRun: () => void;
   onStartEventHorizon: () => void;
   onOpenGuide: () => void;
@@ -56,6 +59,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   mode,
   category,
   timerSetting,
+  themeSkin,
   stats,
   researcherProfile,
   authBusy,
@@ -69,6 +73,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   onChangeMode,
   onChangeCategory,
   onChangeTimer,
+  onChangeThemeSkin,
   onStartRun,
   onStartEventHorizon,
   onOpenGuide,
@@ -151,7 +156,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             <button
               type="button"
               onClick={onOpenResearcherCard}
-              className="inline-flex items-center gap-2.5 pl-1.5 pr-2.5 py-1.5 md:gap-3 md:pl-2 md:pr-3 md:py-1.5 bg-[#0B1428]/95 hover:bg-[#132242] border-2 border-[#38BDF8] text-left transition-colors whitespace-nowrap shrink-0 max-w-full cursor-pointer shadow-[2px_2px_0_rgba(2,6,23,0.9)]"
+              className="inline-flex items-center gap-2.5 pl-1.5 pr-2.5 py-1.5 md:gap-3 md:pl-2 md:pr-3 md:py-1.5 bg-[var(--theme-bg-header)]/95 hover:bg-[var(--theme-bg-hover)] border-2 border-[var(--theme-accent)] text-left transition-colors whitespace-nowrap shrink-0 max-w-full cursor-pointer shadow-[2px_2px_0_rgba(2,6,23,0.9)]"
             >
               <PixelFrame
                 frameId={researcherProfile.selectedFrame}
@@ -172,9 +177,9 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
               type="button"
               disabled={authBusy}
               onClick={onPlayerLogin}
-              className="inline-flex items-center gap-1.5 px-2 py-1.5 md:gap-2 md:px-3 md:py-2 bg-[#0B1428]/95 hover:bg-[#132242] disabled:opacity-60 border-2 border-[#A855F7]/75 hover:border-[#38BDF8] text-[10px] md:text-xs font-pixel text-slate-100 transition-colors whitespace-nowrap shrink-0 max-w-full cursor-pointer shadow-[2px_2px_0_rgba(2,6,23,0.85)]"
+              className="inline-flex items-center gap-1.5 px-2 py-1.5 md:gap-2 md:px-3 md:py-2 bg-[var(--theme-bg-header)]/95 hover:bg-[var(--theme-bg-hover)] disabled:opacity-60 border-2 border-[var(--theme-accent-secondary)]/75 hover:border-[var(--theme-accent)] text-[10px] md:text-xs font-pixel text-slate-100 transition-colors whitespace-nowrap shrink-0 max-w-full cursor-pointer shadow-[2px_2px_0_rgba(2,6,23,0.85)]"
             >
-              <LogIn className="w-3.5 h-3.5 md:w-4 md:h-4 text-[#C084FC] shrink-0" />
+              <LogIn className="w-3.5 h-3.5 md:w-4 md:h-4 text-[var(--theme-accent-secondary-light)] shrink-0" />
               <span>
                 {authBusy
                   ? th
@@ -194,18 +199,18 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
           <button
             type="button"
             onClick={onOpenGuide}
-            className="inline-flex items-center gap-1.5 px-2 py-1.5 md:gap-2 md:px-3 md:py-2 bg-[#0B1428]/90 hover:bg-[#132242] border-2 border-[#38BDF8]/55 text-[10px] md:text-xs font-pixel text-slate-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-[2px_2px_0_rgba(2,6,23,0.85)]"
+            className="inline-flex items-center gap-1.5 px-2 py-1.5 md:gap-2 md:px-3 md:py-2 bg-[var(--theme-bg-header)]/90 hover:bg-[var(--theme-bg-hover)] border-2 border-[var(--theme-accent)]/55 text-[10px] md:text-xs font-pixel text-slate-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-[2px_2px_0_rgba(2,6,23,0.85)]"
           >
-            <BookOpen className="w-3.5 h-3.5 md:w-4 md:h-4 text-[#38BDF8] shrink-0" />
+            <BookOpen className="w-3.5 h-3.5 md:w-4 md:h-4 text-[var(--theme-accent)] shrink-0" />
             <span>{th ? 'คู่มือ' : zh ? '观测指南' : 'GAME GUIDE'}</span>
           </button>
 
           <button
             type="button"
             onClick={onOpenAdmin}
-            className="inline-flex items-center gap-1 px-2 py-1.5 md:gap-1.5 md:px-3 md:py-2 bg-[#0B1428]/90 hover:bg-[#132242] border-2 border-slate-600/80 hover:border-[#38BDF8]/60 text-[10px] md:text-xs font-pixel text-slate-300 hover:text-cyan-200 transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-[2px_2px_0_rgba(2,6,23,0.85)]"
+            className="inline-flex items-center gap-1 px-2 py-1.5 md:gap-1.5 md:px-3 md:py-2 bg-[var(--theme-bg-header)]/90 hover:bg-[var(--theme-bg-hover)] border-2 border-slate-600/80 hover:border-[var(--theme-accent)]/60 text-[10px] md:text-xs font-pixel text-slate-300 hover:text-[var(--theme-accent-text)] transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-[2px_2px_0_rgba(2,6,23,0.85)]"
           >
-            <ShieldCheck className="w-3.5 h-3.5 md:w-4 md:h-4 text-[#38BDF8] shrink-0" />
+            <ShieldCheck className="w-3.5 h-3.5 md:w-4 md:h-4 text-[var(--theme-accent)] shrink-0" />
             <span>{th ? 'แอดมิน' : zh ? '控制台' : 'ADMIN'}</span>
           </button>
 
@@ -214,13 +219,13 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             onClick={onOpenPatchNotes}
             className={`inline-flex items-center gap-1.5 px-2 py-1.5 md:gap-2 md:px-3 md:py-2 border-2 text-[10px] md:text-xs font-pixel transition-colors whitespace-nowrap shrink-0 max-w-full cursor-pointer ${
               hasUnreadPatchNotes
-                ? 'bg-[#0B1428]/95 hover:bg-[#132242] border-[#FACC15]/85 hover:border-[#FACC15] text-amber-100 shadow-[0_0_14px_rgba(250,204,21,0.22),2px_2px_0_rgba(2,6,23,0.85)]'
-                : 'bg-[#0B1428]/90 hover:bg-[#132242] border-[#38BDF8]/55 hover:border-[#38BDF8] text-slate-100 shadow-[2px_2px_0_rgba(2,6,23,0.85)]'
+                ? 'bg-[var(--theme-bg-header)]/95 hover:bg-[var(--theme-bg-hover)] border-[#FACC15]/85 hover:border-[#FACC15] text-amber-100 shadow-[0_0_14px_rgba(250,204,21,0.22),2px_2px_0_rgba(2,6,23,0.85)]'
+                : 'bg-[var(--theme-bg-header)]/90 hover:bg-[var(--theme-bg-hover)] border-[var(--theme-accent)]/55 hover:border-[var(--theme-accent)] text-slate-100 shadow-[2px_2px_0_rgba(2,6,23,0.85)]'
             }`}
           >
             <Terminal
               className={`w-3.5 h-3.5 md:w-4 md:h-4 shrink-0 ${
-                hasUnreadPatchNotes ? 'text-[#FACC15]' : 'text-[#38BDF8]'
+                hasUnreadPatchNotes ? 'text-[#FACC15]' : 'text-[var(--theme-accent)]'
               }`}
             />
             <span>
@@ -255,7 +260,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             <button
               type="button"
               onClick={onOpenShop}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 md:gap-2 md:px-3 md:py-2 bg-[#0B1428]/95 hover:bg-[#162344] border-2 border-[#FACC15]/80 hover:border-[#FEF08A] text-[10px] md:text-xs font-pixel text-[#FEF08A] transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-[0_0_12px_rgba(250,204,21,0.18),2px_2px_0_rgba(2,6,23,0.85)]"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 md:gap-2 md:px-3 md:py-2 bg-[var(--theme-bg-header)]/95 hover:bg-[var(--theme-bg-hover)] border-2 border-[#FACC15]/80 hover:border-[#FEF08A] text-[10px] md:text-xs font-pixel text-[#FEF08A] transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-[0_0_12px_rgba(250,204,21,0.18),2px_2px_0_rgba(2,6,23,0.85)]"
             >
               <ShoppingBag className="w-3.5 h-3.5 md:w-4 md:h-4 text-[#FACC15] shrink-0" />
               <span>{th ? 'ร้านค้า' : zh ? '商店' : 'SHOP'}</span>
@@ -263,7 +268,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             <button
               type="button"
               onClick={onOpenLeaderboard}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 md:gap-2 md:px-3 md:py-2 bg-[#0B1428]/95 hover:bg-[#132242] border-2 border-[#FACC15]/75 hover:border-[#FACC15] text-[10px] md:text-xs font-pixel text-amber-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-[2px_2px_0_rgba(2,6,23,0.85)]"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 md:gap-2 md:px-3 md:py-2 bg-[var(--theme-bg-header)]/95 hover:bg-[var(--theme-bg-hover)] border-2 border-[#FACC15]/75 hover:border-[#FACC15] text-[10px] md:text-xs font-pixel text-amber-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-[2px_2px_0_rgba(2,6,23,0.85)]"
             >
               <Trophy className="w-3.5 h-3.5 md:w-4 md:h-4 text-[#FACC15] shrink-0" />
               <span>{th ? 'อันดับโลก (Top 50)' : zh ? '全球排行榜 (前50)' : 'TOP 50 RANK'}</span>
@@ -274,12 +279,12 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             onClick={onToggleMute}
             aria-label={muted ? (zh ? '开启音效' : 'Unmute audio') : zh ? '静音' : 'Mute audio'}
             title={muted ? (zh ? '开启音效' : 'Unmute') : zh ? '静音' : 'Mute'}
-            className="w-8 h-8 md:w-9 md:h-9 flex items-center justify-center bg-[#0B1428]/90 hover:bg-[#132242] border-2 border-[#38BDF8]/55 text-slate-100 transition-colors shrink-0 cursor-pointer shadow-[2px_2px_0_rgba(2,6,23,0.85)]"
+            className="w-8 h-8 md:w-9 md:h-9 flex items-center justify-center bg-[var(--theme-bg-header)]/90 hover:bg-[var(--theme-bg-hover)] border-2 border-[var(--theme-accent)]/55 text-slate-100 transition-colors shrink-0 cursor-pointer shadow-[2px_2px_0_rgba(2,6,23,0.85)]"
           >
             {muted ? (
               <VolumeX className="w-3.5 h-3.5 md:w-4 md:h-4 text-slate-400" />
             ) : (
-              <Volume2 className="w-3.5 h-3.5 md:w-4 md:h-4 text-[#38BDF8]" />
+              <Volume2 className="w-3.5 h-3.5 md:w-4 md:h-4 text-[var(--theme-accent)]" />
             )}
           </button>
           <button
@@ -287,7 +292,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             onClick={onToggleLanguage}
             title="TH → EN → 中文"
             aria-label="Switch language (TH / EN / 中文)"
-            className="min-w-8 h-8 md:min-w-9 md:h-9 px-2 flex items-center justify-center bg-[#0B1428]/90 hover:bg-[#132242] border-2 border-[#38BDF8]/55 text-[10px] font-pixel text-cyan-200 transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-[2px_2px_0_rgba(2,6,23,0.85)]"
+            className="min-w-8 h-8 md:min-w-9 md:h-9 px-2 flex items-center justify-center bg-[var(--theme-bg-header)]/90 hover:bg-[var(--theme-bg-hover)] border-2 border-[var(--theme-accent)]/55 text-[10px] font-pixel text-[var(--theme-accent-text)] transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-[2px_2px_0_rgba(2,6,23,0.85)]"
           >
             {th ? 'TH' : zh ? '中文' : 'EN'}
           </button>
@@ -301,7 +306,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
           <h1 className="font-pixel pixel-title-shadow text-3xl sm:text-5xl md:text-6xl font-bold tracking-widest text-white leading-none">
             SUBATOMIC
           </h1>
-          <div className="font-pixel text-xs sm:text-sm tracking-[0.28em] text-[#38BDF8] font-bold">
+          <div className="font-pixel text-xs sm:text-sm tracking-[0.28em] text-[var(--theme-accent)] font-bold">
             {th
               ? 'QUANTUM SCALE · เล่นไม่จำกัด'
               : zh
@@ -396,7 +401,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             type="button"
             disabled={isStarting}
             onClick={onStartRun}
-            className="w-full py-4 px-6 bg-[#071122]/95 hover:bg-[#10213F] active:translate-y-0.5 border-2 border-[#38BDF8] text-white font-pixel text-base sm:text-lg tracking-[0.18em] transition-all cursor-pointer disabled:cursor-wait pixel-cta-glow"
+            className="w-full py-4 px-6 bg-[var(--theme-bg-panel)]/95 hover:bg-[var(--theme-bg-hover)] active:translate-y-0.5 border-2 border-[var(--theme-accent)] text-white font-pixel text-base sm:text-lg tracking-[0.18em] transition-all cursor-pointer disabled:cursor-wait pixel-cta-glow"
           >
             {th
               ? '▼ เริ่มย่อส่วนทะลุมิติ ▼'
@@ -406,7 +411,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
           </button>
 
           {/* Compact Pixel Setup Panel */}
-          <div className="bg-[#060D1C]/92 border-2 border-[#38BDF8]/55 p-4 sm:p-5 space-y-4 pixel-panel">
+          <div className="bg-[var(--theme-bg-card)]/92 border-2 border-[var(--theme-accent)]/55 p-4 sm:p-5 space-y-4 pixel-panel">
             {/* Mode Selector */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <button
@@ -414,13 +419,13 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                 onClick={() => onChangeMode('classic')}
                 className={`flex items-center gap-3 px-3.5 py-2.5 border-2 text-left transition-colors cursor-pointer ${
                   mode === 'classic'
-                    ? 'bg-cyan-500/15 border-[#38BDF8] text-white'
-                    : 'bg-[#0A172D]/90 border-slate-700 text-slate-300 hover:border-slate-500'
+                    ? 'bg-[rgba(var(--theme-glow-rgb),0.15)] border-[var(--theme-accent)] text-white'
+                    : 'bg-[var(--theme-bg-elevated)]/90 border-slate-700 text-slate-300 hover:border-slate-500'
                 }`}
               >
                 <Atom
                   className={`w-5 h-5 shrink-0 ${
-                    mode === 'classic' ? 'text-[#38BDF8]' : 'text-slate-400'
+                    mode === 'classic' ? 'text-[var(--theme-accent)]' : 'text-slate-400'
                   }`}
                 />
                 <div className="min-w-0">
@@ -443,7 +448,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                 className={`flex items-center gap-3 px-3.5 py-2.5 border-2 text-left transition-colors cursor-pointer ${
                   mode === 'endless'
                     ? 'bg-pink-500/15 border-[#F472B6] text-white'
-                    : 'bg-[#0A172D]/90 border-slate-700 text-slate-300 hover:border-slate-500'
+                    : 'bg-[var(--theme-bg-elevated)]/90 border-slate-700 text-slate-300 hover:border-slate-500'
                 }`}
               >
                 <InfinityIcon
@@ -465,7 +470,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             {/* Category Pixel Grid */}
             <div className="space-y-2">
               <div className="flex flex-wrap md:flex-nowrap items-center justify-between gap-y-1 text-xs font-mono-num text-slate-400">
-                <span className="font-pixel text-[11px] text-[#38BDF8]">
+                <span className="font-pixel text-[11px] text-[var(--theme-accent)]">
                   {th
                     ? `หมวดหมู่คำถาม (${totalCategoryCount} หมวด)`
                     : zh
@@ -511,8 +516,8 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                             }`
                           : `px-2.5 py-1 border text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                               active
-                                ? 'bg-[#38BDF8] border-[#38BDF8] text-slate-950 font-bold'
-                                : 'bg-[#0A172D]/90 border-slate-700 text-slate-300 hover:border-cyan-400/60 hover:text-white'
+                                ? 'bg-[var(--theme-accent)] border-[var(--theme-accent)] text-slate-950 font-bold'
+                                : 'bg-[var(--theme-bg-elevated)]/90 border-slate-700 text-slate-300 hover:border-[var(--theme-accent)]/60 hover:text-white'
                             }`
                       }
                     >
@@ -534,7 +539,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             {/* Clock Setting */}
             <div className="flex flex-wrap items-center justify-between gap-3 pt-1 border-t border-slate-800">
               <div className="flex items-center gap-2 text-xs text-slate-400 font-pixel">
-                <Timer className="w-4 h-4 text-[#38BDF8] shrink-0" />
+                <Timer className="w-4 h-4 text-[var(--theme-accent)] shrink-0" />
                 <span>{th ? 'เวลาต่อข้อ' : zh ? '单题限时' : 'CLOCK'}</span>
               </div>
               <div className="flex items-center gap-1">
@@ -556,7 +561,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                       className={`px-3 py-1 border text-xs font-pixel transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                         active
                           ? 'bg-slate-100 border-slate-100 text-slate-950 font-bold'
-                          : 'bg-[#0A172D]/90 border-slate-700 text-slate-300 hover:border-slate-500'
+                          : 'bg-[var(--theme-bg-elevated)]/90 border-slate-700 text-slate-300 hover:border-slate-500'
                       }`}
                     >
                       {label}
@@ -565,6 +570,15 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                 })}
               </div>
             </div>
+
+            {/* 3-Skin Lab Theme Selector */}
+            <ThemeSkinSelector
+              language={language}
+              value={themeSkin}
+              onChange={onChangeThemeSkin}
+              compact
+              syncNoteLoggedIn={Boolean(researcherProfile)}
+            />
           </div>
 
           {/* Bottom Clean Pixel Stats Strip */}
@@ -593,10 +607,10 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
         <div
           style={{
             backgroundImage:
-              'linear-gradient(to right, rgba(56, 189, 248, 0.045) 1px, transparent 1px), linear-gradient(to bottom, rgba(56, 189, 248, 0.045) 1px, transparent 1px)',
+              'linear-gradient(to right, rgba(var(--theme-grid-rgb), 0.045) 1px, transparent 1px), linear-gradient(to bottom, rgba(var(--theme-grid-rgb), 0.045) 1px, transparent 1px)',
             backgroundSize: '18px 18px',
           }}
-          className="max-w-2xl mx-auto border-t border-slate-800/90 bg-[#050A17]/80 px-4 py-3 text-center space-y-2 rounded-none"
+          className="max-w-2xl mx-auto border-t border-slate-800/90 bg-[var(--theme-bg-pill)]/80 px-4 py-3 text-center space-y-2 rounded-none"
         >
           <nav
             aria-label={
@@ -611,7 +625,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             <button
               type="button"
               onClick={onOpenTerms}
-              className="text-slate-300 hover:text-[#38BDF8] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="text-slate-300 hover:text-[var(--theme-accent)] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               {th ? 'ข้อกำหนดการใช้งาน' : zh ? '服务条款' : 'Terms of Service'}
             </button>
@@ -621,7 +635,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             <button
               type="button"
               onClick={onOpenPrivacy}
-              className="text-slate-300 hover:text-[#38BDF8] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="text-slate-300 hover:text-[var(--theme-accent)] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               {th ? 'นโยบายความเป็นส่วนตัว' : zh ? '隐私政策' : 'Privacy Policy'}
             </button>

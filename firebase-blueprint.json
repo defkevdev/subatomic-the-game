@@ -258,6 +258,11 @@
           "type": "array",
           "description": "Exclusive Quanta Coin shop items owned by the player (max 2: quantum_sovereign_19, quantum_aureole)."
         },
+        "themeSkin": {
+          "type": "string",
+          "enum": ["quantum-void", "event-horizon", "planck-lattice"],
+          "description": "Selected UI and canvas theme skin preference."
+        },
         "createdAt": {
           "type": "string",
           "format": "date-time",

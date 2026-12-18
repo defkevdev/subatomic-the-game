@@ -208,7 +208,7 @@ export const PlayView: React.FC<PlayViewProps> = ({
               ? 'bg-[#10071D]/94 border-2 border-[#FACC15]/75'
               : isFoam
               ? 'bg-[#12071A]/94 border-2 border-[#F472B6]/70 shadow-[0_0_18px_rgba(244,114,182,0.18),4px_4px_0_rgba(2,6,23,0.85)]'
-              : 'bg-[#071122]/92 border-2 border-[#38BDF8]/55'
+              : 'bg-[var(--theme-bg-panel)]/92 border-2 border-[var(--theme-accent)]/55'
           }`}
         >
           <div>
@@ -218,7 +218,7 @@ export const PlayView: React.FC<PlayViewProps> = ({
             <div className="flex items-baseline gap-2">
               <span
                 className={`font-mono-num text-base sm:text-lg font-bold leading-tight ${
-                  isFoam ? 'text-[#F472B6]' : 'text-[#38BDF8]'
+                  isFoam ? 'text-[#F472B6]' : 'text-[var(--theme-accent)]'
                 }`}
               >
                 {zh ? formattedScale.fullTextZh : formattedScale.fullText}
@@ -293,7 +293,7 @@ export const PlayView: React.FC<PlayViewProps> = ({
                           idx < coherence
                             ? isFoam
                               ? 'text-[#F472B6]'
-                              : 'text-[#38BDF8]'
+                              : 'text-[var(--theme-accent)]'
                             : 'text-slate-600'
                         }`}
                       />
@@ -338,10 +338,10 @@ export const PlayView: React.FC<PlayViewProps> = ({
               showTranslation
                 ? isFoam
                   ? 'bg-pink-500/15 border-[#F472B6] text-pink-200'
-                  : 'bg-cyan-500/15 border-[#38BDF8] text-cyan-200'
+                  : 'bg-[rgba(var(--theme-glow-rgb),0.15)] border-[var(--theme-accent)] text-[var(--theme-accent-text)]'
                 : isFoam
                 ? 'bg-[#12071A]/92 border-slate-600 text-slate-300 hover:border-[#F472B6]/70 hover:text-white'
-                : 'bg-[#071122]/92 border-slate-600 text-slate-300 hover:text-white'
+                : 'bg-[var(--theme-bg-panel)]/92 border-slate-600 text-slate-300 hover:text-white'
             }`}
           >
             <Languages className="w-4 h-4" />
@@ -358,13 +358,13 @@ export const PlayView: React.FC<PlayViewProps> = ({
             className={`p-2 border-2 border-slate-600 text-slate-200 transition-colors cursor-pointer ${
               isFoam
                 ? 'bg-[#12071A]/92 hover:border-[#F472B6]'
-                : 'bg-[#071122]/92 hover:border-[#38BDF8]'
+                : 'bg-[var(--theme-bg-panel)]/92 hover:border-[var(--theme-accent)]'
             }`}
           >
             {muted ? (
               <VolumeX className="w-4 h-4 text-slate-400" />
             ) : (
-              <Volume2 className={`w-4 h-4 ${isFoam ? 'text-[#F472B6]' : 'text-[#38BDF8]'}`} />
+              <Volume2 className={`w-4 h-4 ${isFoam ? 'text-[#F472B6]' : 'text-[var(--theme-accent)]'}`} />
             )}
           </button>
 
@@ -376,7 +376,7 @@ export const PlayView: React.FC<PlayViewProps> = ({
             className={`inline-flex items-center gap-1.5 px-3 py-2 border-2 border-slate-600 text-slate-200 text-xs font-pixel transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
               isFoam
                 ? 'bg-[#12071A]/92 hover:border-[#F472B6]'
-                : 'bg-[#071122]/92 hover:border-[#38BDF8]'
+                : 'bg-[var(--theme-bg-panel)]/92 hover:border-[var(--theme-accent)]'
             }`}
           >
             <Pause className="w-4 h-4" />
@@ -403,7 +403,7 @@ export const PlayView: React.FC<PlayViewProps> = ({
                 : 'bg-gradient-to-b from-[#150720]/95 via-[#0E091B]/95 to-[#070B18]/96 border-[#F472B6]/80 pixel-foam-glow'
               : isQuantumStreak
               ? 'bg-gradient-to-b from-[#170C2E]/96 via-[#0C122B]/96 to-[#071122]/96 border-[#FACC15] pixel-streak-glow'
-              : 'bg-[#071122]/94 border-[#38BDF8]/75 pixel-cta-glow'
+              : 'bg-[var(--theme-bg-panel)]/94 border-[var(--theme-accent)]/75 pixel-cta-glow'
           }`}
         >
           {/* Category + Quantum Streak + Timer Row */}
@@ -422,7 +422,7 @@ export const PlayView: React.FC<PlayViewProps> = ({
                     ? 'text-[#F472B6]'
                     : isQuantumStreak
                     ? 'text-amber-300'
-                    : 'text-[#38BDF8]'
+                    : 'text-[var(--theme-accent)]'
                 }`}
               >
                 {categoryMeta
@@ -528,14 +528,14 @@ export const PlayView: React.FC<PlayViewProps> = ({
                   isVerifying
                     ? isFoam
                       ? 'bg-[#F472B6] animate-pulse'
-                      : 'bg-cyan-400 animate-pulse'
+                      : 'bg-[var(--theme-accent)] animate-pulse'
                     : isUrgent
                     ? 'bg-gradient-to-r from-[#E11D48] via-[#EF4444] to-[#FB7185] shadow-[0_0_12px_rgba(239,68,68,0.85)]'
                     : isEh
                     ? 'bg-gradient-to-r from-[#FACC15] via-[#C084FC] to-[#38BDF8]'
                     : isFoam
                     ? 'bg-gradient-to-r from-[#EC4899] via-[#F472B6] to-[#E879F9] shadow-[0_0_12px_rgba(244,114,182,0.55)]'
-                    : 'bg-[#38BDF8]'
+                    : 'bg-[var(--theme-accent)]'
                 }`}
                 style={{ width: `${timerPct}%` }}
               />
@@ -646,7 +646,7 @@ export const PlayView: React.FC<PlayViewProps> = ({
                     ? 'bg-[#0B172B] border-amber-400/50 focus:border-[#FACC15]'
                     : isFoam
                     ? 'bg-[#12071D] border-[#F472B6]/50 focus:border-[#F472B6] focus:ring-2 focus:ring-[#F472B6]/35 focus:shadow-[0_0_16px_rgba(244,114,182,0.28)]'
-                    : 'bg-[#0B172B] border-[#38BDF8]/45 focus:border-[#38BDF8]'
+                    : 'bg-[var(--theme-bg-surface)] border-[var(--theme-accent)]/45 focus:border-[var(--theme-accent)]'
                 }`}
               />
               <button
@@ -657,7 +657,7 @@ export const PlayView: React.FC<PlayViewProps> = ({
                     ? 'bg-[#FACC15] hover:bg-amber-300 border-[#FACC15] text-slate-950'
                     : isFoam
                     ? 'bg-[#F472B6] hover:bg-[#F9A8D4] border-[#F472B6] text-slate-950 shadow-[0_0_16px_rgba(244,114,182,0.38)]'
-                    : 'bg-[#38BDF8] hover:bg-cyan-300 border-[#38BDF8] text-slate-950'
+                    : 'bg-[var(--theme-accent)] hover:bg-[var(--theme-accent-light)] border-[var(--theme-accent)] text-slate-950'
                 }`}
               >
                 {isVerifying ? (

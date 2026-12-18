@@ -27,7 +27,7 @@ import {
   ResearcherProfile,
   ResearcherTitleId,
 } from '../types/game';
-import { MAX_RESEARCHER_LEVEL } from '../utils/researcherProfile';
+import { getLevelStateFromTotalXp, MAX_RESEARCHER_LEVEL } from '../utils/researcherProfile';
 
 export const LEADERBOARDS_COLLECTION = 'leaderboards';
 
@@ -57,7 +57,7 @@ export interface SubmitLeaderboardScoreParams {
   profile: Pick<
     ResearcherProfile,
     'uid' | 'displayName' | 'selectedAvatar' | 'selectedFrame' | 'level' | 'equippedTitle'
-  >;
+  > & { xp?: number };
   mode: GameMode | LeaderboardMode;
   category: PromptCategory;
   totalPoints: number;
@@ -217,6 +217,13 @@ function sanitizeLevel(val: unknown): number {
   return Math.max(1, Math.min(MAX_RESEARCHER_LEVEL, n));
 }
 
+function resolveProfileLevel(profile: { level: number; xp?: number }): number {
+  if (typeof profile.xp === 'number' && Number.isFinite(profile.xp)) {
+    return getLevelStateFromTotalXp(profile.xp).level;
+  }
+  return sanitizeLevel(profile.level);
+}
+
 function sanitizeScaleLabel(label: string): string {
   const cleaned = label.trim();
   return (cleaned || '1 Kilometer (km)').slice(0, 80);
@@ -331,7 +338,7 @@ export async function submitLeaderboardScore(
     displayName: sanitizeDisplayName(profile.displayName),
     avatarId: sanitizeAvatarId(profile.selectedAvatar),
     frameId: sanitizeFrameId(profile.selectedFrame),
-    level: sanitizeLevel(profile.level),
+    level: resolveProfileLevel(profile),
     equippedTitle: sanitizeTitleId(profile.equippedTitle),
     mode: lbMode,
     category: safeCategory,
@@ -371,7 +378,7 @@ export async function syncLeaderboardProfile(
   profile: Pick<
     ResearcherProfile,
     'uid' | 'displayName' | 'selectedAvatar' | 'selectedFrame' | 'level' | 'equippedTitle'
-  >
+  > & { xp?: number }
 ): Promise<number> {
   if (!user || !user.emailVerified || user.uid !== profile.uid) {
     return 0;
@@ -381,7 +388,7 @@ export async function syncLeaderboardProfile(
   const nextDisplayName = sanitizeDisplayName(profile.displayName);
   const nextAvatarId = sanitizeAvatarId(profile.selectedAvatar);
   const nextFrameId = sanitizeFrameId(profile.selectedFrame);
-  const nextLevel = sanitizeLevel(profile.level);
+  const nextLevel = resolveProfileLevel(profile);
   const nextEquippedTitle = sanitizeTitleId(profile.equippedTitle);
 
   let snap;

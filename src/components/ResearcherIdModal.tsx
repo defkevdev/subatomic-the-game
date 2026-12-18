@@ -32,6 +32,7 @@ import {
   PixelFrameId,
   ResearcherProfile,
   ResearcherTitleId,
+  ThemeSkinId,
   TrophyId,
 } from '../types/game';
 import {
@@ -63,10 +64,13 @@ import { PixelFrame } from './PixelFrame';
 import { QuantumTrophy } from './QuantumTrophy';
 import { EventHorizonBadge } from './EventHorizonBadge';
 import { getEventHorizonRankSnapshot } from '../utils/eventHorizonRank';
+import { ThemeSkinSelector } from './ThemeSkinSelector';
 
 interface ResearcherIdModalProps {
   language: Language;
   profile: ResearcherProfile;
+  themeSkin: ThemeSkinId;
+  onChangeThemeSkin: (skin: ThemeSkinId) => void;
   onProfileUpdated: (next: ResearcherProfile) => void;
   onOpenLeaderboard: () => void;
   onOpenLogbook: () => void;
@@ -81,6 +85,8 @@ type CustomizerTab = 'avatars' | 'frames';
 export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
   language,
   profile,
+  themeSkin,
+  onChangeThemeSkin,
   onProfileUpdated,
   onOpenLeaderboard,
   onOpenLogbook,
@@ -324,13 +330,13 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
     >
       {/* Main Researcher ID Card Dialog */}
       <div
-        className="w-full max-w-full md:max-w-3xl min-w-0 overflow-x-hidden bg-[#071122] border-2 p-3 md:p-6 pixel-cta-glow flex flex-col gap-3 md:gap-4 max-h-[93dvh] font-sans"
+        className="w-full max-w-full md:max-w-3xl min-w-0 overflow-x-hidden bg-[var(--theme-bg-panel)] border-2 p-3 md:p-6 pixel-cta-glow flex flex-col gap-3 md:gap-4 max-h-[93dvh] font-sans"
         style={{ borderColor: titleMeta.accentColor }}
       >
         {/* Top Lab Pass Header Bar */}
         <div className="flex items-center justify-between gap-2 md:gap-3 pb-3 border-b border-slate-800 shrink-0 min-w-0">
           <div className="flex items-center gap-2 md:gap-2.5 min-w-0">
-            <UserCheck className="w-5 h-5 text-[#38BDF8] shrink-0" />
+            <UserCheck className="w-5 h-5 text-[var(--theme-accent)] shrink-0" />
             <div className="min-w-0">
               <div className="font-pixel text-xs md:text-base font-bold text-white truncate">
                 {th
@@ -339,7 +345,7 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
                   ? '量子研究员档案卡'
                   : 'QUANTUM RESEARCHER ID CARD'}
               </div>
-              <div className="font-mono-num text-[10px] md:text-[11px] text-[#38BDF8] tracking-wider truncate">
+              <div className="font-mono-num text-[10px] md:text-[11px] text-[var(--theme-accent)] tracking-wider truncate">
                 {zh ? `研究员编号: ${researcherCode} · 云端同步已开启` : `RESEARCHER ID: ${researcherCode} · CLOUD SYNC ACTIVE`}
               </div>
             </div>
@@ -349,7 +355,7 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
             <button
               type="button"
               onClick={onOpenLeaderboard}
-              className="inline-flex items-center gap-1.5 px-2 md:px-2.5 py-1.5 bg-[#0B172B] hover:bg-[#132242] border border-[#FACC15]/60 hover:border-[#FACC15] text-xs font-pixel text-amber-200 transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-2 md:px-2.5 py-1.5 bg-[var(--theme-bg-surface)] hover:bg-[var(--theme-bg-hover)] border border-[#FACC15]/60 hover:border-[#FACC15] text-xs font-pixel text-amber-200 transition-colors cursor-pointer"
             >
               <Trophy className="w-3.5 h-3.5 text-[#FACC15]" />
               <span className="hidden md:inline">{th ? 'อันดับโลก' : zh ? '排行榜' : 'Top 50'}</span>
@@ -357,9 +363,9 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
             <button
               type="button"
               onClick={onOpenLogbook}
-              className="inline-flex items-center gap-1.5 px-2 md:px-2.5 py-1.5 bg-[#0B172B] hover:bg-[#132242] border border-[#38BDF8]/60 hover:border-[#38BDF8] text-xs font-pixel text-cyan-200 transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-2 md:px-2.5 py-1.5 bg-[var(--theme-bg-surface)] hover:bg-[var(--theme-bg-hover)] border border-[var(--theme-accent)]/60 hover:border-[var(--theme-accent)] text-xs font-pixel text-[var(--theme-accent-text)] transition-colors cursor-pointer"
             >
-              <BookOpen className="w-3.5 h-3.5 text-[#38BDF8]" />
+              <BookOpen className="w-3.5 h-3.5 text-[var(--theme-accent)]" />
               <span className="hidden md:inline">
                 {th ? 'สถิติ & ประวัติ' : zh ? '统计与记录' : 'Stats & History'}
               </span>
@@ -367,7 +373,7 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
             <button
               type="button"
               onClick={onSignOut}
-              className="inline-flex items-center gap-1.5 px-2 md:px-2.5 py-1.5 bg-[#0B172B] hover:bg-rose-950/60 border border-slate-700 hover:border-rose-400/60 text-xs text-slate-300 hover:text-rose-200 transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-2 md:px-2.5 py-1.5 bg-[var(--theme-bg-surface)] hover:bg-rose-950/60 border border-slate-700 hover:border-rose-400/60 text-xs text-slate-300 hover:text-rose-200 transition-colors cursor-pointer"
             >
               <LogOut className="w-3.5 h-3.5" />
               <span className="hidden md:inline">{th ? 'ออกจากระบบ' : zh ? '退出登录' : 'Sign Out'}</span>
@@ -384,7 +390,7 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
         </div>
 
         {/* Hero Researcher Card Identity Strip */}
-        <div className="flex flex-col md:flex-row items-center md:items-start gap-3 md:gap-4 bg-[#0B172B]/85 border border-slate-700/80 p-3 md:p-4 shrink-0 w-full max-w-full min-w-0 overflow-hidden">
+        <div className="flex flex-col md:flex-row items-center md:items-start gap-3 md:gap-4 bg-[var(--theme-bg-surface)]/85 border border-slate-700/80 p-3 md:p-4 shrink-0 w-full max-w-full min-w-0 overflow-hidden">
           <div className="flex flex-col items-center gap-2.5 shrink-0">
             <PixelFrame
               frameId={profile.selectedFrame}
@@ -394,9 +400,9 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
             <button
               type="button"
               onClick={() => openCustomizer('avatars')}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#0A1A34] hover:bg-[#13294D] border border-[#38BDF8]/80 text-[11px] font-semibold text-cyan-200 hover:text-white transition-colors whitespace-nowrap cursor-pointer shadow-[0_0_12px_rgba(56,189,248,0.2)]"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[var(--theme-bg-elevated)] hover:bg-[var(--theme-bg-hover)] border border-[var(--theme-accent)]/80 text-[11px] font-semibold text-[var(--theme-accent-text)] hover:text-white transition-colors whitespace-nowrap cursor-pointer shadow-[0_0_12px_rgba(var(--theme-glow-rgb),0.2)]"
             >
-              <Palette className="w-3.5 h-3.5 text-[#38BDF8] shrink-0" />
+              <Palette className="w-3.5 h-3.5 text-[var(--theme-accent)] shrink-0" />
               <span>
                 {th
                   ? 'ปรับแต่ง Avatar / กรอบรูป'
@@ -422,7 +428,7 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
                         void persistCustomization({ displayName: nameInput });
                       }
                     }}
-                    className="flex-1 px-2.5 py-1 bg-[#050814] border border-[#38BDF8] text-sm font-bold text-white outline-none"
+                    className="flex-1 px-2.5 py-1 bg-[var(--theme-bg-root)] border border-[var(--theme-accent)] text-sm font-bold text-white outline-none"
                     autoFocus
                   />
                   <button
@@ -449,7 +455,7 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
                       setEditingName(true);
                     }}
                     aria-label="Edit Display Name"
-                    className="p-1 text-slate-400 hover:text-[#38BDF8] cursor-pointer"
+                    className="p-1 text-slate-400 hover:text-[var(--theme-accent)] cursor-pointer"
                   >
                     <Edit3 className="w-3.5 h-3.5" />
                   </button>
@@ -482,10 +488,10 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
                       onClick={() => void persistCustomization({ equippedTitle: t.id })}
                       className={`px-2 py-0.5 border text-[10px] font-medium transition-colors ${
                         active
-                          ? 'bg-cyan-500/20 border-[#38BDF8] text-white'
+                          ? 'bg-[rgba(var(--theme-glow-rgb),0.2)] border-[var(--theme-accent)] text-white'
                           : unlocked
-                          ? 'bg-[#071122] border-slate-700 text-slate-300 hover:border-slate-500 cursor-pointer'
-                          : 'bg-[#050814] border-slate-800 text-slate-600 cursor-not-allowed'
+                          ? 'bg-[var(--theme-bg-panel)] border-slate-700 text-slate-300 hover:border-slate-500 cursor-pointer'
+                          : 'bg-[var(--theme-bg-root)] border-slate-800 text-slate-600 cursor-not-allowed'
                       }`}
                     >
                       {!unlocked && <Lock className="w-2.5 h-2.5 inline mr-1 -mt-0.5" />}
@@ -508,9 +514,9 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
                     : `${levelState.currentLevelXp.toLocaleString()} / ${levelState.requiredForNext.toLocaleString()} XP`}
                 </span>
               </div>
-              <div className="w-full h-3 bg-[#050814] border border-slate-700 overflow-hidden">
+              <div className="w-full h-3 bg-[var(--theme-bg-root)] border border-slate-700 overflow-hidden">
                 <div
-                  className="h-full bg-gradient-to-r from-[#38BDF8] via-[#A855F7] to-[#FACC15] transition-all duration-500"
+                  className="h-full bg-gradient-to-r from-[var(--theme-accent)] via-[var(--theme-accent-secondary)] to-[#FACC15] transition-all duration-500"
                   style={{ width: `${Math.max(2, levelState.progressPct)}%` }}
                 />
               </div>
@@ -530,13 +536,13 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
 
         {/* Main Card Tabs */}
         <div className="flex flex-wrap items-center justify-between gap-2 shrink-0 w-full max-w-full min-w-0">
-          <div className="grid grid-cols-3 w-full md:w-auto md:inline-flex p-1 bg-[#0B172B] border border-slate-700/70 gap-1 md:overflow-x-auto max-w-full">
+          <div className="grid grid-cols-3 w-full md:w-auto md:inline-flex p-1 bg-[var(--theme-bg-surface)] border border-slate-700/70 gap-1 md:overflow-x-auto max-w-full">
             <button
               type="button"
               onClick={() => setActiveTab('overview')}
               className={`min-w-0 flex items-center justify-center text-center px-1.5 py-1.5 text-[10px] leading-tight whitespace-normal break-words md:block md:px-3.5 md:py-1.5 md:text-xs md:leading-normal md:whitespace-nowrap font-semibold transition-colors cursor-pointer ${
                 activeTab === 'overview'
-                  ? 'bg-[#38BDF8]/20 text-[#38BDF8] border border-[#38BDF8]/50'
+                  ? 'bg-[rgba(var(--theme-glow-rgb),0.2)] text-[var(--theme-accent)] border border-[var(--theme-accent)]/50'
                   : 'text-slate-400 hover:text-slate-200 border border-transparent'
               }`}
             >
@@ -562,7 +568,7 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
               onClick={() => setActiveTab('vault')}
               className={`min-w-0 flex items-center justify-center text-center px-1.5 py-1.5 text-[10px] leading-tight whitespace-normal break-words md:block md:px-3.5 md:py-1.5 md:text-xs md:leading-normal md:whitespace-nowrap font-semibold transition-colors cursor-pointer ${
                 activeTab === 'vault'
-                  ? 'bg-[#38BDF8]/20 text-[#38BDF8] border border-[#38BDF8]/50'
+                  ? 'bg-[rgba(var(--theme-glow-rgb),0.2)] text-[var(--theme-accent)] border border-[var(--theme-accent)]/50'
                   : 'text-slate-400 hover:text-slate-200 border border-transparent'
               }`}
             >
@@ -580,20 +586,20 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
         </div>
 
         {/* Scrollable Main Content */}
-        <div className="flex-1 min-h-[200px] min-w-0 w-full max-w-full overflow-y-auto overflow-x-hidden pr-0 md:pr-1 space-y-3 md:space-y-4">
+        <div className="flex-1 min-h-0 min-w-0 w-full max-w-full overflow-y-auto overscroll-contain overflow-x-hidden pr-0 md:pr-1 space-y-3 md:space-y-4">
           {activeTab === 'overview' ? (
             <>
               {/* 4 Core Stat Cards */}
               <div className="grid grid-cols-2 md:grid-cols-4 gap-2 md:gap-2.5 w-full max-w-full">
-                <div className="min-w-0 max-w-full overflow-hidden bg-[#0B172B]/90 border border-slate-800 px-2.5 py-2 md:px-3 md:py-2.5">
+                <div className="min-w-0 max-w-full overflow-hidden bg-[var(--theme-bg-surface)]/90 border border-slate-800 px-2.5 py-2 md:px-3 md:py-2.5">
                   <div className="text-[10px] md:text-[11px] text-slate-400 truncate">
                     {th ? 'สเกลเล็กที่สุด' : zh ? '触及最小尺度' : 'Smallest Scale'}
                   </div>
-                  <div className="font-mono-num text-sm md:text-base font-bold text-[#38BDF8] mt-0.5 break-words">
+                  <div className="font-mono-num text-sm md:text-base font-bold text-[var(--theme-accent)] mt-0.5 break-words">
                     {bestExponent > 0 ? bestScaleFmt.shortText : '1 km'}
                   </div>
                 </div>
-                <div className="min-w-0 max-w-full overflow-hidden bg-[#0B172B]/90 border border-slate-800 px-2.5 py-2 md:px-3 md:py-2.5">
+                <div className="min-w-0 max-w-full overflow-hidden bg-[var(--theme-bg-surface)]/90 border border-slate-800 px-2.5 py-2 md:px-3 md:py-2.5">
                   <div className="text-[10px] md:text-[11px] text-slate-400 truncate">
                     {th ? 'ระดับ Planck สะสม' : zh ? '普朗克命中' : 'Planck Hits'}
                   </div>
@@ -601,7 +607,7 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
                     {profile.stats.totalPlanckHits}
                   </div>
                 </div>
-                <div className="min-w-0 max-w-full overflow-hidden bg-[#0B172B]/90 border border-slate-800 px-2.5 py-2 md:px-3 md:py-2.5">
+                <div className="min-w-0 max-w-full overflow-hidden bg-[var(--theme-bg-surface)]/90 border border-slate-800 px-2.5 py-2 md:px-3 md:py-2.5">
                   <div className="text-[10px] md:text-[11px] text-slate-400 truncate">
                     {th ? 'จำนวนรอบที่ทดลอง' : zh ? '实验总场次' : 'Total Runs'}
                   </div>
@@ -609,7 +615,7 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
                     {profile.stats.totalRuns}
                   </div>
                 </div>
-                <div className="min-w-0 max-w-full overflow-hidden bg-[#0B172B]/90 border border-slate-800 px-2.5 py-2 md:px-3 md:py-2.5">
+                <div className="min-w-0 max-w-full overflow-hidden bg-[var(--theme-bg-surface)]/90 border border-slate-800 px-2.5 py-2 md:px-3 md:py-2.5">
                   <div className="text-[10px] md:text-[11px] text-slate-400 truncate">
                     {th ? 'โจทย์ที่ค้นพบ' : zh ? '已探索题目' : 'Explored'}
                   </div>
@@ -619,8 +625,16 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
                 </div>
               </div>
 
+              {/* 3-Skin Lab Theme Switcher */}
+              <ThemeSkinSelector
+                language={language}
+                value={themeSkin}
+                onChange={onChangeThemeSkin}
+                syncNoteLoggedIn
+              />
+
               {/* Shop Exclusives Quick Equip / Unequip Toggles */}
-              <div className="space-y-2 min-w-0 max-w-full bg-[#091224]/95 border border-[#FACC15]/45 p-3">
+              <div className="space-y-2 min-w-0 max-w-full bg-[var(--theme-bg-card)]/95 border border-[#FACC15]/45 p-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2 text-xs font-pixel text-[#FEF08A]">
                     <ShoppingBag className="w-3.5 h-3.5 text-[#FACC15] shrink-0" />
@@ -636,7 +650,7 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
                     <button
                       type="button"
                       onClick={onOpenShop}
-                      className="px-2 py-1 bg-[#0B172B] hover:bg-[#132242] border border-[#FACC15]/60 text-[10px] font-pixel text-[#FEF08A] cursor-pointer"
+                      className="px-2 py-1 bg-[var(--theme-bg-surface)] hover:bg-[var(--theme-bg-hover)] border border-[#FACC15]/60 text-[10px] font-pixel text-[#FEF08A] cursor-pointer"
                     >
                       {th ? 'เปิดร้านค้า' : zh ? '前往商店' : 'OPEN SHOP'}
                     </button>
@@ -657,10 +671,10 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
                         key={item.id}
                         className={`flex items-center justify-between gap-2.5 px-2.5 py-2 border ${
                           isEquipped
-                            ? 'bg-[#0D1A33] border-emerald-400/75'
+                            ? 'bg-[var(--theme-bg-elevated)] border-emerald-400/75'
                             : owned
-                            ? 'bg-[#0B172B] border-[#FACC15]/45'
-                            : 'bg-[#050814]/85 border-slate-800'
+                            ? 'bg-[var(--theme-bg-surface)] border-[#FACC15]/45'
+                            : 'bg-[var(--theme-bg-root)]/85 border-slate-800'
                         }`}
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
@@ -722,7 +736,7 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
                             className={`px-2.5 py-1.5 border font-pixel text-[10px] font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors disabled:opacity-50 ${
                               isEquipped
                                 ? 'bg-slate-900 hover:bg-rose-950/60 border-slate-600 hover:border-rose-400/70 text-slate-200'
-                                : 'bg-[#38BDF8]/20 hover:bg-[#38BDF8]/35 border-[#38BDF8] text-[#BAE6FD]'
+                                : 'bg-[rgba(var(--theme-glow-rgb),0.2)] hover:bg-[rgba(var(--theme-glow-rgb),0.35)] border-[var(--theme-accent)] text-[var(--theme-accent-text)]'
                             }`}
                           >
                             {isEquipped
@@ -738,7 +752,7 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
                               : 'EQUIP'}
                           </button>
                         ) : (
-                          <span className="inline-flex items-center gap-1 px-2 py-1 border border-slate-800 bg-[#050814] font-pixel text-[9px] text-slate-500 shrink-0">
+                          <span className="inline-flex items-center gap-1 px-2 py-1 border border-slate-800 bg-[var(--theme-bg-root)] font-pixel text-[9px] text-slate-500 shrink-0">
                             <Lock className="w-2.5 h-2.5" />
                             <span>{item.price} QC</span>
                           </span>
@@ -769,7 +783,7 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
                     return (
                       <div
                         key={cat.id}
-                        className="min-w-0 max-w-full overflow-hidden bg-[#0B172B]/75 border border-slate-800 px-2.5 md:px-3 py-2 space-y-1"
+                        className="min-w-0 max-w-full overflow-hidden bg-[var(--theme-bg-surface)]/75 border border-slate-800 px-2.5 md:px-3 py-2 space-y-1"
                       >
                         <div className="flex items-center justify-between gap-2 text-xs min-w-0">
                           <span className="text-slate-200 font-medium truncate">
@@ -785,9 +799,9 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
                               : '0 pts'}
                           </span>
                         </div>
-                        <div className="w-full h-1.5 bg-[#050814] overflow-hidden">
+                        <div className="w-full h-1.5 bg-[var(--theme-bg-root)] overflow-hidden">
                           <div
-                            className="h-full bg-gradient-to-r from-[#38BDF8] to-[#A855F7]"
+                            className="h-full bg-gradient-to-r from-[var(--theme-accent)] to-[var(--theme-accent-secondary)]"
                             style={{ width: `${pct}%` }}
                           />
                         </div>
@@ -957,7 +971,7 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
                         : `Trophy Vault (${unlockedTrophyCount}/14)`}
                     </span>
                   </div>
-                  <span className="font-mono-num text-[11px] text-[#38BDF8] shrink-0">
+                  <span className="font-mono-num text-[11px] text-[var(--theme-accent)] shrink-0">
                     {Math.round((unlockedTrophyCount / 14) * 100)}%
                   </span>
                 </div>
@@ -1000,12 +1014,12 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
                         key={rId}
                         className={`relative min-w-0 max-w-full w-full overflow-hidden flex flex-col items-center text-center p-2 md:p-2.5 border transition-colors ${
                           isPinned
-                            ? 'bg-[#0D162E] border-amber-400 shadow-[0_0_12px_rgba(250,204,21,0.25)]'
+                            ? 'bg-[var(--theme-bg-elevated)] border-amber-400 shadow-[0_0_12px_rgba(250,204,21,0.25)]'
                             : unlocked
                             ? apex
-                              ? 'bg-[#0D162E] border-amber-400/55 shadow-[0_0_12px_rgba(250,204,21,0.12)]'
-                              : 'bg-[#0B172B] border-slate-700'
-                            : 'bg-[#050814]/85 border-slate-800/80'
+                              ? 'bg-[var(--theme-bg-elevated)] border-amber-400/55 shadow-[0_0_12px_rgba(250,204,21,0.12)]'
+                              : 'bg-[var(--theme-bg-surface)] border-slate-700'
+                            : 'bg-[var(--theme-bg-root)]/85 border-slate-800/80'
                         }`}
                       >
                         <div className="w-full flex items-center justify-between text-[9px] font-pixel mb-1 min-w-0">
@@ -1065,7 +1079,7 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
               <div className="space-y-3 pt-2 border-t border-slate-800/90">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2 text-xs font-semibold text-slate-200">
-                    <Award className="w-4 h-4 text-[#38BDF8]" />
+                    <Award className="w-4 h-4 text-[var(--theme-accent)]" />
                     <span>
                       {th
                         ? `เหรียญตราความสำเร็จ (Achievements · ${unlockedAchievementCount}/20)`
@@ -1075,9 +1089,9 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
                     </span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <div className="w-24 h-2 bg-[#050814] border border-slate-700 overflow-hidden">
+                    <div className="w-24 h-2 bg-[var(--theme-bg-root)] border border-slate-700 overflow-hidden">
                       <div
-                        className="h-full bg-gradient-to-r from-[#38BDF8] to-[#FACC15]"
+                        className="h-full bg-gradient-to-r from-[var(--theme-accent)] to-[#FACC15]"
                         style={{ width: `${Math.round((unlockedAchievementCount / 20) * 100)}%` }}
                       />
                     </div>
@@ -1106,8 +1120,8 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
                         onClick={() => setAchievementFilter(tab.id)}
                         className={`px-2 md:px-2.5 py-1 border text-[10px] md:text-[11px] font-semibold transition-colors cursor-pointer ${
                           active
-                            ? 'bg-[#38BDF8]/20 border-[#38BDF8] text-white'
-                            : 'bg-[#071122] border-slate-700 text-slate-400 hover:text-slate-200 hover:border-slate-500'
+                            ? 'bg-[rgba(var(--theme-glow-rgb),0.2)] border-[var(--theme-accent)] text-white'
+                            : 'bg-[var(--theme-bg-panel)] border-slate-700 text-slate-400 hover:text-slate-200 hover:border-slate-500'
                         }`}
                       >
                         {th ? tab.th : zh ? tab.zh : tab.en}
@@ -1254,7 +1268,7 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
                   </span>
                 </div>
                 {profile.rarestAnswers.length === 0 ? (
-                  <div className="text-xs text-slate-400 py-5 text-center border border-slate-800 bg-[#0B172B]/40">
+                  <div className="text-xs text-slate-400 py-5 text-center border border-slate-800 bg-[var(--theme-bg-surface)]/40">
                     {th
                       ? 'ตอบคำตอบระดับ Quark-Gluon (85 pts) หรือ Planck Singularity (100 pts) เพื่อสะสมในคลังนี้!'
                       : zh
@@ -1266,7 +1280,7 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
                     {profile.rarestAnswers.map((item, idx) => (
                       <div
                         key={`${item.promptId}-${idx}`}
-                        className="min-w-0 max-w-full overflow-hidden flex items-center justify-between gap-2 md:gap-3 bg-[#0B172B] border border-slate-800 px-2.5 md:px-3 py-2 text-xs"
+                        className="min-w-0 max-w-full overflow-hidden flex items-center justify-between gap-2 md:gap-3 bg-[var(--theme-bg-surface)] border border-slate-800 px-2.5 md:px-3 py-2 text-xs"
                       >
                         <div className="min-w-0">
                           <div className="font-bold text-white truncate">
@@ -1333,11 +1347,11 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
           aria-modal="true"
           className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/92 backdrop-blur-sm px-3 sm:px-4 py-4"
         >
-          <div className="w-full max-w-full md:max-w-2xl min-w-0 overflow-x-hidden bg-[#071122] border-2 border-[#38BDF8] p-3 md:p-6 pixel-cta-glow flex flex-col gap-3 md:gap-4 max-h-[92dvh] font-sans">
+          <div className="w-full max-w-full md:max-w-2xl min-w-0 overflow-x-hidden bg-[var(--theme-bg-panel)] border-2 border-[var(--theme-accent)] p-3 md:p-6 pixel-cta-glow flex flex-col gap-3 md:gap-4 max-h-[92dvh] font-sans">
             {/* Customizer Header */}
             <div className="flex items-center justify-between gap-3 pb-3 border-b border-slate-800 shrink-0">
               <div className="flex items-center gap-2.5 min-w-0">
-                <Palette className="w-5 h-5 text-[#38BDF8] shrink-0" />
+                <Palette className="w-5 h-5 text-[var(--theme-accent)] shrink-0" />
                 <div className="min-w-0">
                   <h4 className="font-pixel text-sm sm:text-base font-bold text-white truncate">
                     {th
@@ -1366,9 +1380,9 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
             </div>
 
             {/* Top Real-Time Preview Stage */}
-            <div className="flex flex-col sm:flex-row items-center gap-4 bg-[#0B172B] border border-slate-700/80 px-4 py-3.5 shrink-0">
+            <div className="flex flex-col sm:flex-row items-center gap-4 bg-[var(--theme-bg-surface)] border border-slate-700/80 px-4 py-3.5 shrink-0">
               <div
-                className="p-1.5 bg-[#050814] border border-slate-700/80 shrink-0"
+                className="p-1.5 bg-[var(--theme-bg-root)] border border-slate-700/80 shrink-0"
                 style={{
                   boxShadow: `0 0 22px ${activeDraftFrameMeta.accentColor}40`,
                 }}
@@ -1380,7 +1394,7 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
                 />
               </div>
               <div className="flex-1 min-w-0 text-center sm:text-left space-y-1.5">
-                <div className="text-[11px] font-pixel text-[#38BDF8] tracking-wider">
+                <div className="text-[11px] font-pixel text-[var(--theme-accent)] tracking-wider">
                   {th ? 'ตัวอย่างแบบเรียลไทม์' : zh ? '实时预览' : 'LIVE PREVIEW'}
                 </div>
                 <div className="text-base font-bold text-white truncate">
@@ -1414,17 +1428,17 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
             </div>
 
             {/* 2 Clear Tabs: Avatars vs Frames */}
-            <div className="grid grid-cols-2 gap-1.5 md:gap-2 p-1 bg-[#0B172B] border border-slate-700/80 shrink-0 w-full max-w-full">
+            <div className="grid grid-cols-2 gap-1.5 md:gap-2 p-1 bg-[var(--theme-bg-surface)] border border-slate-700/80 shrink-0 w-full max-w-full">
               <button
                 type="button"
                 onClick={() => setCustomizerTab('avatars')}
                 className={`min-w-0 inline-flex items-center justify-center gap-1.5 md:gap-2 py-2 md:py-2.5 px-2 md:px-3 text-[11px] md:text-sm leading-tight font-semibold transition-all cursor-pointer whitespace-normal md:whitespace-nowrap text-center ${
                   customizerTab === 'avatars'
-                    ? 'bg-[#38BDF8]/20 border border-[#38BDF8] text-white shadow-[0_0_12px_rgba(56,189,248,0.28)]'
+                    ? 'bg-[rgba(var(--theme-glow-rgb),0.2)] border border-[var(--theme-accent)] text-white shadow-[0_0_12px_rgba(var(--theme-glow-rgb),0.28)]'
                     : 'border border-transparent text-slate-400 hover:text-slate-200'
                 }`}
               >
-                <Users className="w-3.5 h-3.5 md:w-4 md:h-4 text-[#38BDF8] shrink-0" />
+                <Users className="w-3.5 h-3.5 md:w-4 md:h-4 text-[var(--theme-accent)] shrink-0" />
                 <span>
                   {th
                     ? `เลือกนักวิจัย (${unlockedAvatarCount}/${PIXEL_AVATARS.length})`
@@ -1455,7 +1469,7 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
             </div>
 
             {/* Selection Grid */}
-            <div className="flex-1 min-h-[210px] min-w-0 w-full max-w-full overflow-y-auto overflow-x-hidden pr-0 md:pr-1">
+            <div className="flex-1 min-h-0 min-w-0 w-full max-w-full overflow-y-auto overscroll-contain overflow-x-hidden pr-0 md:pr-1">
               {customizerTab === 'avatars' ? (
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-2 md:gap-2.5 w-full max-w-full">
                   {PIXEL_AVATARS.map((av) => {
@@ -1482,14 +1496,14 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
                         onClick={() => setDraftAvatar(av.id)}
                         className={`relative min-w-0 max-w-full w-full overflow-hidden flex flex-col items-center p-2 md:p-2.5 border-2 text-center transition-all ${
                           selected
-                            ? 'bg-cyan-500/20 border-[#38BDF8] shadow-[0_0_16px_rgba(56,189,248,0.45)]'
+                            ? 'bg-[rgba(var(--theme-glow-rgb),0.2)] border-[var(--theme-accent)] shadow-[0_0_16px_rgba(var(--theme-glow-rgb),0.45)]'
                             : unlocked
-                            ? 'bg-[#0B172B] border-slate-700 hover:border-cyan-400/60 cursor-pointer'
-                            : 'bg-[#050814] border-slate-800 opacity-65 cursor-not-allowed'
+                            ? 'bg-[var(--theme-bg-surface)] border-slate-700 hover:border-[var(--theme-accent)]/60 cursor-pointer'
+                            : 'bg-[var(--theme-bg-root)] border-slate-800 opacity-65 cursor-not-allowed'
                         }`}
                       >
                         {selected && (
-                          <span className="absolute top-1.5 right-1.5 w-4 h-4 flex items-center justify-center bg-[#38BDF8] text-slate-950">
+                          <span className="absolute top-1.5 right-1.5 w-4 h-4 flex items-center justify-center bg-[var(--theme-accent)] text-slate-950">
                             <Check className="w-3 h-3 stroke-[3]" />
                           </span>
                         )}

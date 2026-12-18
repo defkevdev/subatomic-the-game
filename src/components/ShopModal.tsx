@@ -156,7 +156,7 @@ export const ShopModal: React.FC<ShopModalProps> = ({
       aria-modal="true"
       className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/90 backdrop-blur-xs px-3 sm:px-4 py-3 sm:py-4"
     >
-      <div className="w-full max-w-2xl bg-[#071122] border-2 border-[#FACC15]/85 shadow-[0_0_32px_rgba(250,204,21,0.2),4px_4px_0_rgba(2,6,23,0.95)] flex flex-col max-h-[85dvh] font-sans">
+      <div className="w-full max-w-2xl bg-[var(--theme-bg-panel)] border-2 border-[#FACC15]/85 shadow-[0_0_32px_rgba(250,204,21,0.2),4px_4px_0_rgba(2,6,23,0.95)] flex flex-col max-h-[85dvh] font-sans">
         {/* Pinned Header */}
         <div className="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 px-4 pt-3.5 pb-3 sm:px-6 sm:pt-5 sm:pb-3.5 border-b border-slate-800 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
@@ -179,7 +179,7 @@ export const ShopModal: React.FC<ShopModalProps> = ({
 
           <div className="flex items-center gap-2 ml-auto shrink-0">
             <div
-              className="inline-flex items-center gap-2 px-2.5 sm:px-3 py-1.5 bg-[#040916] border border-[#FACC15]/60 shadow-[0_0_12px_rgba(250,204,21,0.18)]"
+              className="inline-flex items-center gap-2 px-2.5 sm:px-3 py-1.5 bg-[var(--theme-bg-deep)] border border-[#FACC15]/60 shadow-[0_0_12px_rgba(250,204,21,0.18)]"
               title={
                 th
                   ? `Quanta Coin คงเหลือ: ${balance}`
@@ -212,8 +212,8 @@ export const ShopModal: React.FC<ShopModalProps> = ({
         <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 py-3.5 sm:px-6 sm:py-4 space-y-3.5">
           {/* Status / Warning / Auth Banner */}
           {!isLoggedIn && (
-            <div className="flex flex-wrap items-center justify-between gap-2.5 bg-[#0B172B] border border-cyan-500/55 px-3.5 py-2.5 text-xs">
-              <span className="text-cyan-100 leading-snug">
+            <div className="flex flex-wrap items-center justify-between gap-2.5 bg-[var(--theme-bg-surface)] border border-[var(--theme-accent)]/55 px-3.5 py-2.5 text-xs">
+              <span className="text-[var(--theme-accent-text)] leading-snug">
                 {th
                   ? 'เข้าสู่ระบบด้วย Google เพื่อปลดล็อกการซื้อและบันทึกไอเทมลงโปรไฟล์คลาวด์'
                   : zh
@@ -271,7 +271,7 @@ export const ShopModal: React.FC<ShopModalProps> = ({
               return (
                 <div
                   key={item.id}
-                  className={`shop-premium-card h-auto flex flex-col justify-between gap-3 sm:gap-4 p-3.5 sm:p-4 border-2 bg-gradient-to-b from-[#0D132B] via-[#090F22] to-[#060914] transition-colors ${
+                  className={`shop-premium-card h-auto flex flex-col justify-between gap-3 sm:gap-4 p-3.5 sm:p-4 border-2 bg-gradient-to-b from-[var(--theme-bg-elevated)] via-[var(--theme-bg-panel)] to-[var(--theme-bg-deep)] transition-colors ${
                     isEquipped
                       ? 'border-emerald-400 shadow-[0_0_24px_rgba(52,211,153,0.22)]'
                       : 'border-[#FACC15]/85 shadow-[0_0_24px_rgba(250,204,21,0.18)]'
@@ -321,7 +321,7 @@ export const ShopModal: React.FC<ShopModalProps> = ({
 
                     {/* Item Metadata */}
                     <div className="space-y-1">
-                      <div className="font-pixel text-[10px] tracking-wider text-[#38BDF8]">
+                      <div className="font-pixel text-[10px] tracking-wider text-[var(--theme-accent)]">
                         {subtitle}
                       </div>
                       <h3 className="text-sm sm:text-base font-bold text-white leading-snug">
@@ -372,7 +372,7 @@ export const ShopModal: React.FC<ShopModalProps> = ({
                           type="button"
                           disabled={isEquipping}
                           onClick={() => void handleEquip(item.id, false)}
-                          className="w-full min-h-[44px] py-2.5 px-3 bg-gradient-to-r from-[#38BDF8] to-[#0284C7] hover:from-[#7DD3FC] hover:to-[#0EA5E9] disabled:opacity-60 border-2 border-[#BAE6FD] text-slate-950 font-pixel text-xs font-bold tracking-wider transition-all cursor-pointer shadow-[0_0_16px_rgba(56,189,248,0.35)]"
+                          className="w-full min-h-[44px] py-2.5 px-3 bg-[var(--theme-accent)] hover:bg-[var(--theme-accent-light)] disabled:opacity-60 border-2 border-[var(--theme-accent-text)] text-slate-950 font-pixel text-xs font-bold tracking-wider transition-all cursor-pointer shadow-[0_0_16px_rgba(var(--theme-glow-rgb),0.35)]"
                         >
                           {isEquipping
                             ? th
@@ -444,7 +444,7 @@ export const ShopModal: React.FC<ShopModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="min-h-[44px] sm:min-h-[36px] px-4 py-2 sm:py-1.5 bg-[#0B172B] hover:bg-[#132242] border border-slate-700 text-xs font-pixel text-slate-200 cursor-pointer ml-auto shrink-0"
+            className="min-h-[44px] sm:min-h-[36px] px-4 py-2 sm:py-1.5 bg-[var(--theme-bg-surface)] hover:bg-[var(--theme-bg-hover)] border border-slate-700 text-xs font-pixel text-slate-200 cursor-pointer ml-auto shrink-0"
           >
             {th ? 'ปิด' : zh ? '关闭' : 'CLOSE'}
           </button>

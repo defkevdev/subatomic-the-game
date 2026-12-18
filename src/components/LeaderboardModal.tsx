@@ -30,7 +30,7 @@ import {
   ResearcherProfile,
 } from '../types/game';
 import { getEventHorizonRankSnapshot } from '../utils/eventHorizonRank';
-import { getTitleMeta } from '../utils/researcherProfile';
+import { getLevelStateFromTotalXp, getTitleMeta } from '../utils/researcherProfile';
 import { EventHorizonBadge } from './EventHorizonBadge';
 import { PixelFrame } from './PixelFrame';
 import { PublicResearcherModal } from './PublicResearcherModal';
@@ -198,6 +198,9 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
   }, [entries, currentUid]);
 
   const myTop50Entry = myTop50Index >= 0 ? entries[myTop50Index] : null;
+  const myResolvedLevel = researcherProfile
+    ? getLevelStateFromTotalXp(researcherProfile.xp).level
+    : null;
   const podiumEntries = entries.slice(0, 3);
   const listEntries = entries.slice(3, 50);
 
@@ -259,7 +262,7 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
 
         {/* Level */}
         <div className="font-pixel text-[10px] text-[#FACC15] font-bold mt-2 tracking-wide">
-          LV. {entry.level}
+          LV. {isSelf && myResolvedLevel !== null ? myResolvedLevel : entry.level}
         </div>
 
         {/* Display Name + DEV badge + YOU highlight */}
@@ -330,9 +333,9 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
       }
       className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/90 backdrop-blur-xs px-3 sm:px-4 py-4"
     >
-      <div className="w-full max-w-4xl bg-[#071122] border-2 border-[#38BDF8] pixel-cta-glow flex flex-col max-h-[93dvh] font-sans overflow-hidden">
+      <div className="w-full max-w-4xl bg-[var(--theme-bg-panel)] border-2 border-[var(--theme-accent)] pixel-cta-glow flex flex-col max-h-[93dvh] font-sans overflow-hidden">
         {/* Top Modal Header */}
-        <div className="flex items-center justify-between gap-3 px-4 sm:px-6 py-4 border-b border-slate-800 shrink-0 bg-[#060E1E]">
+        <div className="flex items-center justify-between gap-3 px-4 sm:px-6 py-4 border-b border-slate-800 shrink-0 bg-[var(--theme-bg-card)]">
           <div className="flex items-center gap-3 min-w-0">
             <Trophy className="w-6 h-6 text-[#FACC15] shrink-0" />
             <div className="min-w-0">
@@ -348,7 +351,7 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
                   className={
                     selectedMode === 'event_horizon'
                       ? 'text-[#FACC15] font-medium'
-                      : 'text-[#38BDF8] font-medium'
+                      : 'text-[var(--theme-accent)] font-medium'
                   }
                 >
                   {selectedMode === 'event_horizon'
@@ -396,9 +399,9 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
               onClick={() => void loadLeaderboard()}
               aria-label={th ? 'รีเฟรชอันดับ' : zh ? '刷新排行榜' : 'Refresh leaderboard'}
               title={th ? 'รีเฟรชอันดับ' : zh ? '刷新排行榜' : 'Refresh'}
-              className="p-2 bg-[#0B172B] hover:bg-[#13264A] border border-slate-700 text-slate-300 hover:text-[#38BDF8] disabled:opacity-50 transition-colors cursor-pointer"
+              className="p-2 bg-[var(--theme-bg-surface)] hover:bg-[var(--theme-bg-hover)] border border-slate-700 text-slate-300 hover:text-[var(--theme-accent)] disabled:opacity-50 transition-colors cursor-pointer"
             >
-              <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin text-[#38BDF8]' : ''}`} />
+              <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin text-[var(--theme-accent)]' : ''}`} />
             </button>
             <button
               type="button"
@@ -412,7 +415,7 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
         </div>
 
         {/* Mode & Category Filter Bar */}
-        <div className="px-4 sm:px-6 py-3.5 border-b border-slate-800/90 bg-[#081326] space-y-3 shrink-0">
+        <div className="px-4 sm:px-6 py-3.5 border-b border-slate-800/90 bg-[var(--theme-bg-header)] space-y-3 shrink-0">
           {/* Mode Toggle */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
             <button
@@ -420,13 +423,13 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
               onClick={() => setSelectedMode('classic')}
               className={`inline-flex items-center justify-center gap-2 py-2.5 px-3 border-2 text-xs font-pixel font-bold tracking-wide transition-colors whitespace-nowrap cursor-pointer ${
                 selectedMode === 'classic'
-                  ? 'bg-cyan-500/18 border-[#38BDF8] text-white shadow-[0_0_14px_rgba(56,189,248,0.22)]'
-                  : 'bg-[#0A172D] border-slate-700 text-slate-400 hover:text-slate-200 hover:border-slate-500'
+                  ? 'bg-[rgba(var(--theme-glow-rgb),0.18)] border-[var(--theme-accent)] text-white shadow-[0_0_14px_rgba(var(--theme-glow-rgb),0.22)]'
+                  : 'bg-[var(--theme-bg-elevated)] border-slate-700 text-slate-400 hover:text-slate-200 hover:border-slate-500'
               }`}
             >
               <Atom
                 className={`w-4 h-4 shrink-0 ${
-                  selectedMode === 'classic' ? 'text-[#38BDF8]' : 'text-slate-500'
+                  selectedMode === 'classic' ? 'text-[var(--theme-accent)]' : 'text-slate-500'
                 }`}
               />
               <span>
@@ -440,7 +443,7 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
               className={`inline-flex items-center justify-center gap-2 py-2.5 px-3 border-2 text-xs font-pixel font-bold tracking-wide transition-colors whitespace-nowrap cursor-pointer ${
                 selectedMode === 'foam'
                   ? 'bg-pink-500/18 border-[#F472B6] text-white shadow-[0_0_14px_rgba(244,114,182,0.22)]'
-                  : 'bg-[#0A172D] border-slate-700 text-slate-400 hover:text-slate-200 hover:border-slate-500'
+                  : 'bg-[var(--theme-bg-elevated)] border-slate-700 text-slate-400 hover:text-slate-200 hover:border-slate-500'
               }`}
             >
               <InfinityIcon
@@ -457,7 +460,7 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
               className={`inline-flex items-center justify-center gap-2 py-2.5 px-3 border-2 text-xs font-pixel font-bold tracking-wide transition-colors whitespace-nowrap cursor-pointer ${
                 selectedMode === 'event_horizon'
                   ? 'bg-gradient-to-r from-amber-500/20 via-purple-600/20 to-rose-600/20 border-[#FACC15] text-[#FEF08A] shadow-[0_0_16px_rgba(250,204,21,0.28)]'
-                  : 'bg-[#0A172D] border-slate-700 text-slate-400 hover:text-amber-200 hover:border-amber-500/60'
+                  : 'bg-[var(--theme-bg-elevated)] border-slate-700 text-slate-400 hover:text-amber-200 hover:border-amber-500/60'
               }`}
             >
               <Sparkles
@@ -503,8 +506,8 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
                     onClick={() => setSelectedCategory(cat.id)}
                     className={`px-2.5 py-1 border text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                       active
-                        ? 'bg-[#38BDF8] border-[#38BDF8] text-slate-950 font-bold'
-                        : 'bg-[#0A172D] border-slate-700/90 text-slate-300 hover:border-cyan-400/60 hover:text-white'
+                        ? 'bg-[var(--theme-accent)] border-[var(--theme-accent)] text-slate-950 font-bold'
+                        : 'bg-[var(--theme-bg-elevated)] border-slate-700/90 text-slate-300 hover:border-[var(--theme-accent)]/60 hover:text-white'
                     }`}
                   >
                     {label}
@@ -517,10 +520,10 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
         </div>
 
         {/* Main Scrollable Leaderboard Body */}
-        <div className="flex-1 min-h-[260px] overflow-y-auto px-4 sm:px-6 py-4 space-y-5">
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 sm:px-6 py-4 space-y-5">
           {loading ? (
             <div className="flex flex-col items-center justify-center py-16 gap-3 text-slate-300">
-              <div className="w-8 h-8 border-2 border-[#38BDF8] border-t-transparent rounded-full animate-spin" />
+              <div className="w-8 h-8 border-2 border-[var(--theme-accent)] border-t-transparent rounded-full animate-spin" />
               <div className="font-pixel text-xs text-slate-400 tracking-wide">
                 {th
                   ? 'กำลังดึงข้อมูลอันดับโลก...'
@@ -738,7 +741,7 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
                               </div>
                               <div className="flex items-center gap-2 text-[11px] min-w-0">
                                 <span className="font-pixel text-[10px] text-[#FACC15] shrink-0">
-                                  LV. {entry.level}
+                                  LV. {isSelf && myResolvedLevel !== null ? myResolvedLevel : entry.level}
                                 </span>
                                 <span aria-hidden="true" className="text-slate-600">
                                   ·
@@ -801,7 +804,7 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
         </div>
 
         {/* My Rank Sticky Bar (Pinned Bottom Footer) */}
-        <div className="shrink-0 bg-[#050C1B] border-t-2 border-[#38BDF8]/55 px-4 sm:px-6 py-3">
+        <div className="shrink-0 bg-[var(--theme-bg-pill)] border-t-2 border-[var(--theme-accent)]/55 px-4 sm:px-6 py-3">
           {!currentUid ? (
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="min-w-0">
@@ -860,7 +863,7 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
                         : `YOUR RANK: #${myTop50Index + 1}`}
                     </span>
                     <span className="font-pixel text-[10px] text-[#FACC15]">
-                      LV. {researcherProfile?.level ?? myTop50Entry.level}
+                      LV. {myResolvedLevel ?? myTop50Entry.level}
                     </span>
                   </div>
                   <div className="flex items-center gap-1.5 min-w-0">
@@ -921,7 +924,7 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
                     </span>
                     {researcherProfile && (
                       <span className="font-pixel text-[10px] text-[#FACC15]">
-                        LV. {researcherProfile.level}
+                        LV. {myResolvedLevel ?? researcherProfile.level}
                       </span>
                     )}
                     {isAdmin && <DevBadge th={th} zh={zh} />}
@@ -976,7 +979,7 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
         </div>
 
         {/* Developer Benchmark Footnote Strip */}
-        <div className="shrink-0 bg-[#030814] border-t border-slate-800/90 px-4 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
+        <div className="shrink-0 bg-[var(--theme-bg-deep)] border-t border-slate-800/90 px-4 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
           <div className="flex items-center gap-2">
             <Terminal className="w-3.5 h-3.5 text-[#FACC15] shrink-0" />
             <span>
@@ -987,7 +990,7 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
                 : 'Entries tagged [DEV] belong to the game developer (Developer Benchmark).'}
             </span>
           </div>
-          <span className="inline-flex items-center gap-1 text-[#38BDF8] font-pixel text-[10px]">
+          <span className="inline-flex items-center gap-1 text-[var(--theme-accent)] font-pixel text-[10px]">
             <Eye className="w-3 h-3 shrink-0" />
             <span>{inspectHint}</span>
           </span>

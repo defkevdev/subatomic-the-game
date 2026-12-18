@@ -37,6 +37,7 @@ export type PromptCategory =
 export type GameMode = 'classic' | 'endless' | 'event_horizon';
 export type TimerSetting = 30 | 45 | 0; // 0 = relaxed (untimed)
 export type Language = 'th' | 'en' | 'zh';
+export type ThemeSkinId = 'quantum-void' | 'event-horizon' | 'planck-lattice';
 export type DiveDirection = 'idle' | 'down' | 'recoil_up';
 
 export type GameState =
@@ -304,6 +305,8 @@ export interface ResearcherProfile {
   quantaWelcomeClaimed?: boolean;
   /** Exclusive items purchased from the Quanta Coin shop */
   ownedShopItems?: string[];
+  /** Preferred UI & canvas theme skin */
+  themeSkin?: ThemeSkinId;
 }
 
 

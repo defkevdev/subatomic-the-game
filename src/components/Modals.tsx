@@ -71,7 +71,7 @@ export const PauseModal: React.FC<PauseModalProps> = ({
         className={`w-full max-w-sm border-2 p-6 space-y-5 ${
           isFoam
             ? 'bg-[#12071D] border-[#F472B6] pixel-foam-glow'
-            : 'bg-[#071122] border-[#38BDF8] pixel-cta-glow'
+            : 'bg-[var(--theme-bg-panel)] border-[var(--theme-accent)] pixel-cta-glow'
         }`}
       >
         <div className="flex items-center justify-between">
@@ -94,7 +94,7 @@ export const PauseModal: React.FC<PauseModalProps> = ({
             className={`w-full py-3 border-2 text-slate-950 font-pixel font-bold text-xs tracking-wider transition-colors cursor-pointer ${
               isFoam
                 ? 'bg-[#F472B6] hover:bg-[#F9A8D4] border-[#F472B6]'
-                : 'bg-[#38BDF8] hover:bg-cyan-300 border-[#38BDF8]'
+                : 'bg-[var(--theme-accent)] hover:bg-[var(--theme-accent-light)] border-[var(--theme-accent)]'
             }`}
           >
             {th ? 'ดำเนินการต่อ (ESC)' : zh ? '继续观测 (ESC)' : 'RESUME (ESC)'}
@@ -103,7 +103,7 @@ export const PauseModal: React.FC<PauseModalProps> = ({
             <button
               type="button"
               onClick={onRestart}
-              className="w-full py-3 bg-[#0A172D] hover:bg-[#13264A] border-2 border-slate-600 text-slate-100 font-pixel text-xs tracking-wide transition-colors cursor-pointer"
+              className="w-full py-3 bg-[var(--theme-bg-elevated)] hover:bg-[var(--theme-bg-hover)] border-2 border-slate-600 text-slate-100 font-pixel text-xs tracking-wide transition-colors cursor-pointer"
             >
               {th ? 'เริ่มรอบใหม่' : zh ? '重新开始本轮' : 'NEW RUN'}
             </button>
@@ -445,12 +445,12 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
   return (
     <div className="fixed inset-0 z-40 flex items-center justify-center bg-slate-950/85 px-4 py-4 sm:py-6">
       <div
-        className="w-full max-w-2xl bg-[#071122] border-2 p-5 sm:p-7 pixel-cta-glow space-y-4 max-h-[92dvh] flex flex-col"
-        style={{ borderColor: isEh || rank.id === 'singularity' ? '#FACC15' : '#38BDF8' }}
+        className="w-full max-w-2xl bg-[var(--theme-bg-panel)] border-2 p-5 sm:p-7 pixel-cta-glow space-y-4 max-h-[92dvh] flex flex-col"
+        style={{ borderColor: isEh || rank.id === 'singularity' ? '#FACC15' : 'var(--theme-accent)' }}
       >
         {/* Top Rank Trophy Showcase */}
         <div className="shrink-0 flex flex-col items-center text-center pb-4 border-b-2 border-slate-700/70 space-y-2.5">
-          <div className="font-pixel text-[11px] text-[#38BDF8] tracking-wide">
+          <div className="font-pixel text-[11px] text-[var(--theme-accent)] tracking-wide">
             {mode === 'event_horizon'
               ? th
                 ? 'สรุปผล EVENT HORIZON RANKED'
@@ -581,7 +581,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
             </span>
             <span className="inline-flex items-center gap-1.5">
               <ScaleReferenceIcon unit={formatted.unit} className="w-5 h-5 shrink-0" />
-              <span className="font-semibold text-[#38BDF8]">
+              <span className="font-semibold text-[var(--theme-accent)]">
                 {th
                   ? formatted.comparisonTh
                   : zh
@@ -596,14 +596,14 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
 
           {/* Praise / Consolation Message */}
           {!isEh && (
-            <div className="w-full max-w-lg bg-[#0B172B]/90 border border-slate-700/80 px-4 py-2 text-xs sm:text-sm text-slate-200 leading-relaxed font-sans">
+            <div className="w-full max-w-lg bg-[var(--theme-bg-surface)]/90 border border-slate-700/80 px-4 py-2 text-xs sm:text-sm text-slate-200 leading-relaxed font-sans">
               {th ? rank.messageTh : zh ? rank.messageZh : rank.messageEn}
             </div>
           )}
 
           {/* Quantum XP Progress & Level Up Strip */}
           {xpSummary && prevLevelState && nextLevelState && (
-            <div className="w-full max-w-lg bg-[#091529] border border-[#38BDF8]/40 px-3.5 py-2.5 text-left space-y-1.5">
+            <div className="w-full max-w-lg bg-[var(--theme-bg-card)] border border-[var(--theme-accent)]/40 px-3.5 py-2.5 text-left space-y-1.5">
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                 <div className="flex items-center gap-2">
                   <span className="font-pixel text-[#FACC15] font-bold">
@@ -621,14 +621,14 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
                     </span>
                   )}
                 </div>
-                <span className="font-mono-num font-bold text-[#38BDF8]">
+                <span className="font-mono-num font-bold text-[var(--theme-accent)]">
                   +{xpSummary.earnedXp.toLocaleString()} XP
                 </span>
               </div>
 
-              <div className="w-full h-2.5 bg-[#050814] border border-slate-700 overflow-hidden">
+              <div className="w-full h-2.5 bg-[var(--theme-bg-root)] border border-slate-700 overflow-hidden">
                 <div
-                  className="h-full bg-gradient-to-r from-[#38BDF8] via-[#A855F7] to-[#FACC15] transition-all duration-700 ease-out"
+                  className="h-full bg-gradient-to-r from-[var(--theme-accent)] via-[var(--theme-accent-secondary)] to-[#FACC15] transition-all duration-700 ease-out"
                   style={{
                     width: `${Math.max(
                       2,
@@ -683,7 +683,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
         </div>
 
         {/* Prompt-by-Prompt Log */}
-        <div className="flex-1 min-h-[110px] overflow-y-auto space-y-2 pr-1">
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain space-y-2 pr-1">
           {results.map((res, idx) => {
             const meta = TIER_META[res.tier];
             const deepSample =
@@ -700,7 +700,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
             return (
               <div
                 key={`${res.prompt.id}-${idx}`}
-                className="flex items-center justify-between gap-3 bg-[#0B172B] border border-slate-700/70 px-3.5 py-2.5"
+                className="flex items-center justify-between gap-3 bg-[var(--theme-bg-surface)] border border-slate-700/70 px-3.5 py-2.5"
               >
                 <div className="min-w-0">
                   <div className="text-xs text-slate-400 truncate">
@@ -788,7 +788,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
               <button
                 type="button"
                 onClick={onPlayAgain}
-                className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 bg-[#091326] hover:bg-[#10213F] border-2 border-[#38BDF8] text-white font-pixel font-bold text-xs sm:text-sm tracking-wider transition-colors whitespace-nowrap cursor-pointer pixel-cta-glow"
+                className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 bg-[var(--theme-bg-card)] hover:bg-[var(--theme-bg-hover)] border-2 border-[var(--theme-accent)] text-white font-pixel font-bold text-xs sm:text-sm tracking-wider transition-colors whitespace-nowrap cursor-pointer pixel-cta-glow"
               >
                 <RotateCcw className="w-4 h-4 shrink-0" />
                 <span>{th ? 'เล่นรอบใหม่' : zh ? '再来一局' : 'PLAY AGAIN'}</span>
@@ -802,12 +802,12 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
               <button
                 type="button"
                 onClick={handleCopyShare}
-                className="inline-flex items-center gap-2 px-3.5 py-2 bg-[#0A172D] hover:bg-[#13264A] border-2 border-slate-600 text-xs font-pixel text-slate-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex items-center gap-2 px-3.5 py-2 bg-[var(--theme-bg-elevated)] hover:bg-[var(--theme-bg-hover)] border-2 border-slate-600 text-xs font-pixel text-slate-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
                 {copied ? (
                   <Check className="w-4 h-4 text-emerald-400" />
                 ) : (
-                  <Copy className="w-4 h-4 text-[#38BDF8]" />
+                  <Copy className="w-4 h-4 text-[var(--theme-accent)]" />
                 )}
                 <span>
                   {copied
@@ -866,7 +866,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
       {/* Shareable Quantum Result Card Preview Modal */}
       {shareModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/90 backdrop-blur-xs px-4 py-4">
-          <div className="w-full max-w-lg bg-[#071122] border-2 border-[#38BDF8] p-4 sm:p-5 pixel-cta-glow flex flex-col gap-4 max-h-[94dvh]">
+          <div className="w-full max-w-lg bg-[var(--theme-bg-panel)] border-2 border-[var(--theme-accent)] p-4 sm:p-5 pixel-cta-glow flex flex-col gap-4 max-h-[94dvh]">
             <div className="flex items-center justify-between gap-3 shrink-0">
               <div>
                 <h4 className="font-pixel text-sm sm:text-base font-bold text-white tracking-wide">
@@ -895,10 +895,10 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
             </div>
 
             {/* Card Preview Area */}
-            <div className="flex-1 min-h-[240px] flex items-center justify-center bg-[#040814] border border-slate-800 p-2 overflow-hidden">
+            <div className="flex-1 min-h-0 flex items-center justify-center bg-[var(--theme-bg-deep)] border border-slate-800 p-2 overflow-hidden">
               {cardLoading ? (
                 <div className="flex flex-col items-center gap-3 py-16 text-slate-300">
-                  <div className="w-8 h-8 border-2 border-[#38BDF8] border-t-transparent rounded-full animate-spin" />
+                  <div className="w-8 h-8 border-2 border-[var(--theme-accent)] border-t-transparent rounded-full animate-spin" />
                   <span className="font-sans text-xs text-slate-400">
                     {th
                       ? 'กำลังเรนเดอร์การ์ดความละเอียดสูง...'
@@ -998,9 +998,9 @@ export const LogbookModal: React.FC<LogbookModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-40 flex items-center justify-center bg-slate-950/85 backdrop-blur-xs px-4 py-6">
-      <div className="w-full max-w-2xl bg-[#071122]/96 border border-[#38BDF8]/50 shadow-[0_0_28px_rgba(56,189,248,0.18)] p-6 sm:p-7 space-y-5 font-sans">
+      <div className="w-full max-w-2xl bg-[var(--theme-bg-panel)]/96 border border-[var(--theme-accent)]/50 shadow-[0_0_28px_rgba(var(--theme-glow-rgb),0.18)] p-6 sm:p-7 space-y-5 font-sans max-h-[92dvh] flex flex-col">
         {/* Top Header + Minimal Tab Switcher */}
-        <div className="space-y-3.5">
+        <div className="space-y-3.5 shrink-0">
           <div className="flex items-center justify-between">
             <h3 className="font-pixel text-lg sm:text-xl font-bold text-white tracking-wide">
               {th ? 'สถิติ & ประวัติ' : zh ? '统计与观测记录' : 'STATS & HISTORY'}
@@ -1015,20 +1015,20 @@ export const LogbookModal: React.FC<LogbookModalProps> = ({
             </button>
           </div>
 
-          <div className="inline-flex p-1 bg-[#0B172B] border border-slate-700/70 gap-1">
+          <div className="inline-flex p-1 bg-[var(--theme-bg-surface)] border border-slate-700/70 gap-1">
             <button
               type="button"
-              className="px-3.5 py-1.5 text-xs font-semibold bg-[#38BDF8]/18 text-[#38BDF8] border border-[#38BDF8]/50 cursor-default"
+              className="px-3.5 py-1.5 text-xs font-semibold bg-[rgba(var(--theme-glow-rgb),0.18)] text-[var(--theme-accent)] border border-[var(--theme-accent)]/50 cursor-default"
             >
               {th ? 'สถิติ & ประวัติ' : zh ? '统计与历史记录' : 'Stats & History'}
             </button>
           </div>
         </div>
 
-        <div className="space-y-4 max-h-[58dvh] overflow-y-auto pr-1">
+        <div className="flex-1 min-h-0 space-y-4 overflow-y-auto overscroll-contain pr-1">
           {/* Minimal Summary Stats */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-            <div className="bg-[#0B172B]/80 border border-slate-800 px-3 py-2.5">
+            <div className="bg-[var(--theme-bg-surface)]/80 border border-slate-800 px-3 py-2.5">
               <div className="text-[11px] text-slate-400">
                 {th ? 'จำนวนรอบ' : zh ? '累计实验次数' : 'Total Runs'}
               </div>
@@ -1036,15 +1036,15 @@ export const LogbookModal: React.FC<LogbookModalProps> = ({
                 {stats.totalRuns}
               </div>
             </div>
-            <div className="bg-[#0B172B]/80 border border-slate-800 px-3 py-2.5">
+            <div className="bg-[var(--theme-bg-surface)]/80 border border-slate-800 px-3 py-2.5">
               <div className="text-[11px] text-slate-400">
                 {th ? 'สถิติ Classic' : zh ? '经典最佳尺度' : 'Best Classic'}
               </div>
-              <div className="font-mono-num text-base font-bold text-[#38BDF8] mt-0.5">
+              <div className="font-mono-num text-base font-bold text-[var(--theme-accent)] mt-0.5">
                 {bestClassicFmt.shortText}
               </div>
             </div>
-            <div className="bg-[#0B172B]/80 border border-slate-800 px-3 py-2.5">
+            <div className="bg-[var(--theme-bg-surface)]/80 border border-slate-800 px-3 py-2.5">
               <div className="text-[11px] text-slate-400">
                 {th ? 'สถิติ Foam' : zh ? '泡沫最佳尺度' : 'Best Foam'}
               </div>
@@ -1052,7 +1052,7 @@ export const LogbookModal: React.FC<LogbookModalProps> = ({
                 {bestEndlessFmt.shortText}
               </div>
             </div>
-            <div className="bg-[#0B172B]/80 border border-slate-800 px-3 py-2.5">
+            <div className="bg-[var(--theme-bg-surface)]/80 border border-slate-800 px-3 py-2.5">
               <div className="text-[11px] text-slate-400">
                 {th ? 'ระดับพลังค์' : zh ? '普朗克命中' : 'Planck Hits'}
               </div>
@@ -1063,7 +1063,7 @@ export const LogbookModal: React.FC<LogbookModalProps> = ({
           </div>
 
           {/* Archive Progress + Reset */}
-          <div className="flex items-center justify-between bg-[#0B172B]/80 border border-slate-800 px-4 py-3">
+          <div className="flex items-center justify-between bg-[var(--theme-bg-surface)]/80 border border-slate-800 px-4 py-3">
             <div>
               <div className="text-xs font-semibold text-white">
                 {th ? 'คลังโจทย์ที่เล่นไปแล้ว' : zh ? '已探索题目档案馆' : 'Explored Prompts'}
@@ -1106,7 +1106,7 @@ export const LogbookModal: React.FC<LogbookModalProps> = ({
                   return (
                     <div
                       key={rec.id}
-                      className="flex items-center justify-between bg-[#0B172B]/80 border border-slate-800 px-3.5 py-2 text-xs"
+                      className="flex items-center justify-between bg-[var(--theme-bg-surface)]/80 border border-slate-800 px-3.5 py-2 text-xs"
                     >
                       <div className="flex items-center gap-2.5">
                         <span className={`font-semibold ${meta.textClass}`}>
@@ -1133,7 +1133,7 @@ export const LogbookModal: React.FC<LogbookModalProps> = ({
                           )}
                         </span>
                       </div>
-                      <span className="font-mono-num font-bold text-[#38BDF8]">
+                      <span className="font-mono-num font-bold text-[var(--theme-accent)]">
                         {fmt.shortText}
                       </span>
                     </div>
@@ -1261,11 +1261,11 @@ export const GuideModal: React.FC<GuideModalProps> = ({ language, onClose }) => 
 
   return (
     <div className="fixed inset-0 z-40 flex items-center justify-center bg-slate-950/85 backdrop-blur-xs px-4 py-6">
-      <div className="w-full max-w-2xl bg-[#071122]/98 border border-[#38BDF8]/50 shadow-[0_0_32px_rgba(56,189,248,0.22)] p-5 sm:p-7 space-y-4 sm:space-y-5 font-sans max-h-[92dvh] flex flex-col">
+      <div className="w-full max-w-2xl bg-[var(--theme-bg-panel)]/98 border border-[var(--theme-accent)]/50 shadow-[0_0_32px_rgba(var(--theme-glow-rgb),0.22)] p-5 sm:p-7 space-y-4 sm:space-y-5 font-sans max-h-[92dvh] flex flex-col">
         {/* Header */}
         <div className="flex items-center justify-between pb-3 border-b border-slate-800 shrink-0">
           <div className="flex items-center gap-2.5">
-            <BookOpen className="w-5 h-5 text-[#38BDF8]" />
+            <BookOpen className="w-5 h-5 text-[var(--theme-accent)]" />
             <div>
               <h3 className="font-pixel text-base sm:text-lg font-bold text-white tracking-wide">
                 {th
@@ -1294,18 +1294,18 @@ export const GuideModal: React.FC<GuideModalProps> = ({ language, onClose }) => 
         </div>
 
         {/* Scrollable Body */}
-        <div className="space-y-4 sm:space-y-5 overflow-y-auto pr-1">
+        <div className="flex-1 min-h-0 space-y-4 sm:space-y-5 overflow-y-auto overscroll-contain pr-1">
           {/* Section 1: Brief Rules Explanation */}
           <div className="space-y-2.5">
             <div className="flex items-center gap-2">
-              <span className="w-1.5 h-3.5 bg-[#38BDF8]" />
-              <h4 className="font-pixel text-xs sm:text-sm font-bold text-cyan-200">
+              <span className="w-1.5 h-3.5 bg-[var(--theme-accent)]" />
+              <h4 className="font-pixel text-xs sm:text-sm font-bold text-[var(--theme-accent-text)]">
                 {th ? 'กติกาเกมสั้นๆ (HOW TO PLAY)' : zh ? '核心玩法说明' : 'HOW TO PLAY'}
               </h4>
             </div>
 
             {/* Core Idea */}
-            <div className="bg-[#0B172B]/90 border border-[#38BDF8]/35 p-3.5 text-xs sm:text-sm text-slate-200 leading-relaxed">
+            <div className="bg-[var(--theme-bg-surface)]/90 border border-[var(--theme-accent)]/35 p-3.5 text-xs sm:text-sm text-slate-200 leading-relaxed">
               <p className="font-medium">
                 🎯{' '}
                 {th ? (
@@ -1635,7 +1635,7 @@ export const GuideModal: React.FC<GuideModalProps> = ({ language, onClose }) => 
           <button
             type="button"
             onClick={onClose}
-            className="w-full sm:w-auto px-5 py-2.5 bg-[#38BDF8] hover:bg-[#0284C7] text-slate-950 font-pixel text-xs font-bold transition-colors cursor-pointer shadow-[2px_2px_0_rgba(2,6,23,0.9)]"
+            className="w-full sm:w-auto px-5 py-2.5 bg-[var(--theme-accent)] hover:bg-[var(--theme-accent-light)] text-slate-950 font-pixel text-xs font-bold transition-colors cursor-pointer shadow-[2px_2px_0_rgba(2,6,23,0.9)]"
           >
             {th ? 'เข้าใจแล้ว เริ่มเล่นเลย' : zh ? '明白了，开始探索！' : 'GOT IT, LET’S PLAY'}
           </button>

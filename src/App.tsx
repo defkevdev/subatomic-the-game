@@ -61,6 +61,7 @@ import {
   purchaseShopItem,
   resetCloudSeenPrompts,
   saveResearcherCustomization,
+  saveResearcherThemeSkin,
   syncResearcherProgression,
   syncResearcherRunProgress,
   updateCloudEventHorizonCooldown,
@@ -90,9 +91,11 @@ import {
   RarityTier,
   ResearcherProfile,
   RoundResult,
+  ThemeSkinId,
   TimerSetting,
   TriviaPrompt,
 } from './types/game';
+import { applyThemeSkinToRoot, isValidThemeSkin } from './utils/themeSkins';
 import { verifyAnswerTwoLevels } from './services/answerJudgeService';
 import { getAnswerVisualTheme } from './utils/answerTheme';
 import {
@@ -122,6 +125,10 @@ import {
 import { soundEngine } from './utils/sound';
 import {
   appendSeenIdsOrdered,
+  clearGuestSessionStorage,
+  clearUserLocalCache,
+  createDefaultEventHorizonState,
+  createEmptyStats,
   getLastReadPatchVersion,
   loadLocalEventHorizonState,
   loadLocalProgression,
@@ -132,6 +139,7 @@ import {
   resetSeenPrompts,
   saveLocalEventHorizonState,
   saveLocalProgression,
+  saveLocalThemeSkin,
   savePrefs,
   saveRunResult,
   setCustomSeenPrompts,
@@ -153,6 +161,7 @@ export default function App() {
   const [mode, setMode] = useState<GameMode>(initialPrefs.current.mode);
   const [category, setCategory] = useState<PromptCategory>(initialPrefs.current.category);
   const [timerSetting, setTimerSetting] = useState<TimerSetting>(initialPrefs.current.timerSetting);
+  const [themeSkin, setThemeSkin] = useState<ThemeSkinId>(initialPrefs.current.themeSkin);
 
   const [gameState, setGameState] = useState<GameState>('TITLE_MENU');
   const [guideOpen, setGuideOpen] = useState(false);
@@ -254,8 +263,6 @@ export default function App() {
   const runBonusXpRef = useRef(0);
   const ehRunStartStepRef = useRef(0);
   const ehRunStartRpRef = useRef(0);
-  const statsRef = useRef(stats);
-  statsRef.current = stats;
   const lastSyncedUidRef = useRef<string | null>(null);
   const profileSyncPromiseRef = useRef<{ uid: string; promise: Promise<void> } | null>(null);
 
@@ -380,7 +387,7 @@ export default function App() {
 
     const syncPromise = (async () => {
       try {
-        const cloudProfile = await loadOrCreateResearcherProfile(user, statsRef.current);
+        const cloudProfile = await loadOrCreateResearcherProfile(user);
         const retro = evaluateProgressionUnlocks(cloudProfile);
         let finalProfile = cloudProfile;
         if (
@@ -411,28 +418,41 @@ export default function App() {
           });
         }
         lastSyncedUidRef.current = user.uid;
+        clearGuestSessionStorage();
+        setGuestXp(0);
+        setGuestProgression({
+          unlockedRanks: [],
+          unlockedAchievements: [],
+          progressionStats: sanitizeProgressionStats(undefined),
+          guestXp: 0,
+        });
         setResearcherProfile(finalProfile);
         setQuantaLoginModalOpen(false);
         setAuthNotice(null);
-        setStats((prev) => ({
-          totalRuns: Math.max(prev.totalRuns, finalProfile.stats.totalRuns),
-          bestClassicExponent: Math.max(
-            prev.bestClassicExponent,
-            finalProfile.stats.bestClassicExponent
-          ),
-          bestEndlessExponent: Math.max(
-            prev.bestEndlessExponent,
-            finalProfile.stats.bestEndlessExponent
-          ),
-          totalPlanckHits: Math.max(prev.totalPlanckHits, finalProfile.stats.totalPlanckHits),
-          totalQuarkCuts: Math.max(prev.totalQuarkCuts, finalProfile.stats.totalQuarkCuts),
-          seenPromptIds: appendSeenIdsOrdered(
-            prev.seenPromptIds,
-            finalProfile.seenPromptIds
-          ),
-          recentRuns:
-            finalProfile.recentRuns.length > 0 ? finalProfile.recentRuns : prev.recentRuns,
-        }));
+        setStats({
+          totalRuns: finalProfile.stats.totalRuns,
+          bestClassicExponent: finalProfile.stats.bestClassicExponent,
+          bestEndlessExponent: finalProfile.stats.bestEndlessExponent,
+          totalPlanckHits: finalProfile.stats.totalPlanckHits,
+          totalQuarkCuts: finalProfile.stats.totalQuarkCuts,
+          seenPromptIds: finalProfile.seenPromptIds,
+          recentRuns: finalProfile.recentRuns,
+        });
+        setEhLocalState({
+          rankStep: finalProfile.ehRankStep ?? 0,
+          rp: finalProfile.ehRp ?? 0,
+          lastPlayedAtMs: finalProfile.ehLastPlayedAtMs ?? 0,
+          runs: finalProfile.ehRuns ?? 0,
+        });
+        setEhLiveStep(finalProfile.ehRankStep ?? 0);
+        setEhLiveRp(finalProfile.ehRp ?? 0);
+        if (isValidThemeSkin(finalProfile.themeSkin)) {
+          setThemeSkin(finalProfile.themeSkin);
+          applyThemeSkinToRoot(finalProfile.themeSkin);
+          saveLocalThemeSkin(finalProfile.themeSkin);
+        }
+        setLastXpSummary(null);
+        setLastEhSummary(null);
       } catch (err) {
         console.error('Failed to load Researcher Profile:', err);
         const failure = parseAuthFailure(err);
@@ -458,10 +478,27 @@ export default function App() {
     const unsub = onAuthStateChanged(auth, (user) => {
       if (!active) return;
       if (!user || !user.emailVerified) {
+        const hadSyncedUser = lastSyncedUidRef.current !== null;
         lastSyncedUidRef.current = null;
         setCurrentUser(null);
         setResearcherProfile(null);
         setResearcherCardOpen(false);
+        if (hadSyncedUser) {
+          clearGuestSessionStorage();
+          setStats(createEmptyStats());
+          setGuestXp(0);
+          setGuestProgression({
+            unlockedRanks: [],
+            unlockedAchievements: [],
+            progressionStats: sanitizeProgressionStats(undefined),
+            guestXp: 0,
+          });
+          setEhLocalState(createDefaultEventHorizonState());
+          setEhLiveStep(0);
+          setEhLiveRp(0);
+          setLastXpSummary(null);
+          setLastEhSummary(null);
+        }
         return;
       }
       void syncAuthenticatedUser(user);
@@ -594,43 +631,63 @@ export default function App() {
   );
 
   const handlePlayerSignOut = useCallback(async () => {
+    const prevUid = currentUser?.uid ?? lastSyncedUidRef.current;
     setAuthBusy(true);
     try {
       await markLivePresenceOffline();
       rotateLiveSessionId();
       await signOutGoogle();
       lastSyncedUidRef.current = null;
+      clearGuestSessionStorage();
+      if (prevUid) {
+        clearUserLocalCache(prevUid);
+      }
       setCurrentUser(null);
       setResearcherProfile(null);
       setResearcherCardOpen(false);
       setAuthNotice(null);
-      setStats(loadStats());
+      setStats(createEmptyStats());
+      setGuestXp(0);
+      setGuestProgression({
+        unlockedRanks: [],
+        unlockedAchievements: [],
+        progressionStats: sanitizeProgressionStats(undefined),
+        guestXp: 0,
+      });
+      setEhLocalState(createDefaultEventHorizonState());
+      setEhLiveStep(0);
+      setEhLiveRp(0);
+      setLastXpSummary(null);
+      setLastEhSummary(null);
     } finally {
       setAuthBusy(false);
     }
-  }, []);
+  }, [currentUser?.uid]);
 
-  // Derive authoritative Event Horizon Rank/RP/Cooldown combining localStorage + cloud profile
-  const effectiveEhRankStep =
-    researcherProfile && (researcherProfile.ehRuns ?? 0) >= ehLocalState.runs
-      ? researcherProfile.ehRankStep ?? ehLocalState.rankStep
-      : ehLocalState.rankStep;
-  const effectiveEhRp =
-    researcherProfile && (researcherProfile.ehRuns ?? 0) >= ehLocalState.runs
-      ? researcherProfile.ehRp ?? ehLocalState.rp
-      : ehLocalState.rp;
-  const effectiveEhRuns = Math.max(ehLocalState.runs, researcherProfile?.ehRuns ?? 0);
-  const effectiveEhLastPlayedAtMs = Math.max(
-    ehLocalState.lastPlayedAtMs,
-    researcherProfile?.ehLastPlayedAtMs ?? 0
-  );
+  // Authoritative Event Horizon Rank/RP/Cooldown: strictly cloud profile when signed in, localStorage for Guest
+  const effectiveEhRankStep = researcherProfile
+    ? researcherProfile.ehRankStep ?? 0
+    : ehLocalState.rankStep;
+  const effectiveEhRp = researcherProfile
+    ? researcherProfile.ehRp ?? 0
+    : ehLocalState.rp;
+  const effectiveEhRuns = researcherProfile
+    ? researcherProfile.ehRuns ?? 0
+    : ehLocalState.runs;
+  const effectiveEhLastPlayedAtMs = researcherProfile
+    ? researcherProfile.ehLastPlayedAtMs ?? 0
+    : ehLocalState.lastPlayedAtMs;
 
   // Sync mute state to audio synth
   useEffect(() => {
     soundEngine.setMuted(muted);
   }, [muted]);
 
-  // Persist user preferences (never store event_horizon as sticky default menu mode)
+  // Apply themeSkin attribute to root element and persist user preferences
+  useEffect(() => {
+    applyThemeSkinToRoot(themeSkin);
+  }, [themeSkin]);
+
   useEffect(() => {
     const standardMode: 'classic' | 'endless' =
       mode === 'event_horizon' ? lastStandardModeRef.current : mode;
@@ -644,17 +701,35 @@ export default function App() {
       mode: standardMode,
       category,
       timerSetting,
+      themeSkin,
     });
-  }, [language, muted, showTranslation, mode, category, timerSetting]);
+  }, [language, muted, showTranslation, mode, category, timerSetting, themeSkin]);
+
+  const handleChangeThemeSkin = useCallback(
+    (nextSkin: ThemeSkinId) => {
+      if (!isValidThemeSkin(nextSkin)) return;
+      setThemeSkin(nextSkin);
+      applyThemeSkinToRoot(nextSkin);
+      saveLocalThemeSkin(nextSkin);
+      if (currentUser && researcherProfile) {
+        setResearcherProfile((prev) => (prev ? { ...prev, themeSkin: nextSkin } : null));
+        void saveResearcherThemeSkin(currentUser.uid, nextSkin).catch((err) => {
+          console.error('Theme skin cloud sync error:', err);
+        });
+      }
+    },
+    [currentUser, researcherProfile]
+  );
 
   const handleResetMyEventHorizonCooldown = useCallback(async () => {
-    resetLocalEventHorizonCooldown();
     setEhLocalState((prev) => ({ ...prev, lastPlayedAtMs: 0 }));
     if (researcherProfile) {
       setResearcherProfile((prev) =>
         prev ? { ...prev, ehLastPlayedAtMs: 0 } : null
       );
       await updateCloudEventHorizonCooldown(researcherProfile.uid, 0);
+    } else {
+      resetLocalEventHorizonCooldown();
     }
     setLastEhSummary((prev) =>
       prev ? { ...prev, cooldownLastPlayedAtMs: 0 } : prev
@@ -697,17 +772,19 @@ export default function App() {
         soundEngine.playStreakActivate(2);
       }
 
-      // 4. Update seen prompt IDs in stats & Firestore profile
+      // 4. Update seen prompt IDs in stats & Firestore profile (isolated from Guest storage when signed in)
       const firstPickedId = selection.prompts.length > 0 ? [selection.prompts[0].id] : [];
       const nextSeen = appendSeenIdsOrdered(selection.updatedSeenIds, firstPickedId);
-      setStats((prev) => setCustomSeenPrompts(prev, nextSeen));
       if (researcherProfile) {
+        setStats((prev) => ({ ...prev, seenPromptIds: nextSeen }));
         setResearcherProfile((prev) =>
           prev ? { ...prev, seenPromptIds: nextSeen } : null
         );
         void updateCloudSeenPrompts(researcherProfile.uid, nextSeen).catch((err) => {
           console.error('Cloud seen prompts update error:', err);
         });
+      } else {
+        setStats((prev) => setCustomSeenPrompts(prev, nextSeen));
       }
 
       roundLockedRef.current = false;
@@ -806,7 +883,7 @@ export default function App() {
     try {
       const { prompts: liveQuestions } = await generateEventHorizonQuestions(language);
 
-      // Lock 12h cooldown in BOTH localStorage and Firestore immediately upon successful synthesis
+      // Lock 12h cooldown in Firestore when signed in, or localStorage for Guest
       const nowMs = Date.now();
       const nextLocalEh: LocalEventHorizonState = {
         rankStep: effectiveEhRankStep,
@@ -814,7 +891,6 @@ export default function App() {
         lastPlayedAtMs: nowMs,
         runs: effectiveEhRuns,
       };
-      saveLocalEventHorizonState(nextLocalEh);
       setEhLocalState(nextLocalEh);
 
       if (researcherProfile) {
@@ -824,6 +900,8 @@ export default function App() {
         void updateCloudEventHorizonCooldown(researcherProfile.uid, nowMs).catch((err) => {
           console.error('Failed to lock cloud Event Horizon cooldown:', err);
         });
+      } else {
+        saveLocalEventHorizonState(nextLocalEh);
       }
 
       ehRunStartStepRef.current = effectiveEhRankStep;
@@ -959,7 +1037,9 @@ export default function App() {
           lastPlayedAtMs: effectiveEhLastPlayedAtMs,
           runs: effectiveEhRuns,
         };
-        saveLocalEventHorizonState(savedEh);
+        if (!researcherProfile) {
+          saveLocalEventHorizonState(savedEh);
+        }
         setEhLocalState(savedEh);
         setEhRpFeedback({
           id: Date.now(),
@@ -1563,8 +1643,13 @@ export default function App() {
       const overallTier = getOverallQuantumTier(finalPoints, finalResults.length);
       const earnedRank = getQuantumRank(finalPoints, finalResults.length);
 
-      const previousBest =
-        mode === 'classic' ? stats.bestClassicExponent : stats.bestEndlessExponent;
+      const previousBest = researcherProfile
+        ? mode === 'classic'
+          ? researcherProfile.stats.bestClassicExponent
+          : researcherProfile.stats.bestEndlessExponent
+        : mode === 'classic'
+        ? stats.bestClassicExponent
+        : stats.bestEndlessExponent;
       setIsNewBest(!isEh && finalScaleExp > previousBest && finalScaleExp > 0);
 
       let nextEhRuns = effectiveEhRuns;
@@ -1599,7 +1684,9 @@ export default function App() {
           lastPlayedAtMs: effectiveEhLastPlayedAtMs,
           runs: nextEhRuns,
         };
-        saveLocalEventHorizonState(savedEh);
+        if (!researcherProfile) {
+          saveLocalEventHorizonState(savedEh);
+        }
         setEhLocalState(savedEh);
         setLastEhSummary({
           prevStep: startStep,
@@ -1632,8 +1719,6 @@ export default function App() {
       };
 
       const seenIds = isEh ? [] : finalResults.map((r) => r.prompt.id);
-      const updatedLocalStats = saveRunResult(stats, record, seenIds);
-      setStats(updatedLocalStats);
 
       if (researcherProfile) {
         const mergedSeen = appendSeenIdsOrdered(researcherProfile.seenPromptIds, seenIds);
@@ -1711,6 +1796,15 @@ export default function App() {
           leveledUp: leveledUpOverall,
         });
         setResearcherProfile(finalNextProfile);
+        setStats({
+          totalRuns: finalNextProfile.stats.totalRuns,
+          bestClassicExponent: finalNextProfile.stats.bestClassicExponent,
+          bestEndlessExponent: finalNextProfile.stats.bestEndlessExponent,
+          totalPlanckHits: finalNextProfile.stats.totalPlanckHits,
+          totalQuarkCuts: finalNextProfile.stats.totalQuarkCuts,
+          seenPromptIds: finalNextProfile.seenPromptIds,
+          recentRuns: finalNextProfile.recentRuns,
+        });
         if (leveledUpOverall) {
           soundEngine.playStreakActivate(4);
         }
@@ -1759,6 +1853,8 @@ export default function App() {
           }
         }
       } else {
+        const updatedLocalStats = saveRunResult(stats, record, seenIds);
+        setStats(updatedLocalStats);
         const xpBreakdown = calculateRunXpBreakdown(
           finalResults,
           finalPoints,
@@ -1924,14 +2020,16 @@ export default function App() {
         : latestSeenIds;
 
       if (seenModified || nextPrompt) {
-        setStats((prev) => setCustomSeenPrompts(prev, finalSeenIds));
         if (researcherProfile) {
+          setStats((prev) => ({ ...prev, seenPromptIds: finalSeenIds }));
           setResearcherProfile((prev) =>
             prev ? { ...prev, seenPromptIds: finalSeenIds } : null
           );
           void updateCloudSeenPrompts(researcherProfile.uid, finalSeenIds).catch((err) => {
             console.error('Cloud seen prompts update error:', err);
           });
+        } else {
+          setStats((prev) => setCustomSeenPrompts(prev, finalSeenIds));
         }
       }
     }
@@ -1968,7 +2066,7 @@ export default function App() {
   ]);
 
   return (
-    <div className="relative min-h-dvh w-full overflow-x-hidden bg-[#050814] text-slate-100">
+    <div className="relative min-h-dvh w-full overflow-x-hidden bg-[var(--theme-bg-root)] text-slate-100">
       <div aria-hidden="true" className="crt-scanlines fixed inset-0 pointer-events-none z-30" />
       <QuantumCanvas
         targetExponent={gameState === 'TITLE_MENU' ? 0 : scaleExponent}
@@ -1977,6 +2075,7 @@ export default function App() {
         accentColor={latestAccent}
         ambienceTheme={latestTheme.key}
         diveDirection={diveDirection}
+        themeSkin={themeSkin}
       />
 
       {gameState === 'ENTERING' && (
@@ -1987,7 +2086,7 @@ export default function App() {
             backgroundImage:
               mode === 'endless'
                 ? 'linear-gradient(to right, rgba(244, 114, 182, 0.16) 1px, transparent 1px), linear-gradient(to bottom, rgba(244, 114, 182, 0.16) 1px, transparent 1px)'
-                : 'linear-gradient(to right, rgba(56, 189, 248, 0.14) 1px, transparent 1px), linear-gradient(to bottom, rgba(56, 189, 248, 0.14) 1px, transparent 1px)',
+                : 'linear-gradient(to right, rgba(var(--theme-grid-rgb), 0.14) 1px, transparent 1px), linear-gradient(to bottom, rgba(var(--theme-grid-rgb), 0.14) 1px, transparent 1px)',
             backgroundSize: '48px 48px',
             maskImage:
               'radial-gradient(circle at 50% 45%, rgba(0,0,0,0.92) 0%, rgba(0,0,0,0.45) 55%, rgba(0,0,0,0) 85%)',
@@ -2085,6 +2184,7 @@ export default function App() {
                 mode={mode === 'event_horizon' ? lastStandardModeRef.current : mode}
                 category={category}
                 timerSetting={timerSetting}
+                themeSkin={themeSkin}
                 stats={stats}
                 researcherProfile={researcherProfile}
                 authBusy={authBusy}
@@ -2106,6 +2206,7 @@ export default function App() {
                 }}
                 onChangeCategory={setCategory}
                 onChangeTimer={setTimerSetting}
+                onChangeThemeSkin={handleChangeThemeSkin}
                 onStartRun={() => startNewRun()}
                 onStartEventHorizon={() => void startEventHorizonRun()}
                 onOpenGuide={() => setGuideOpen(true)}
@@ -2134,7 +2235,7 @@ export default function App() {
       )}
 
       {gameState === 'EVENT_HORIZON_LOADING' && (
-        <div className="fixed inset-0 z-40 flex items-center justify-center bg-[#050814]/94 px-4">
+        <div className="fixed inset-0 z-40 flex items-center justify-center bg-[var(--theme-bg-root)]/94 px-4">
           <div className="w-full max-w-lg eh-luxury-card p-6 sm:p-8 text-center space-y-5">
             <div className="relative z-10 flex flex-col items-center gap-4">
               <div className="relative w-16 h-16 flex items-center justify-center">
@@ -2323,14 +2424,16 @@ export default function App() {
               : stats
           }
           onResetSeen={() => {
-            setStats((prev) => resetSeenPrompts(prev));
             if (researcherProfile) {
+              setStats((prev) => ({ ...prev, seenPromptIds: [] }));
               setResearcherProfile((prev) =>
                 prev ? { ...prev, seenPromptIds: [] } : null
               );
               void resetCloudSeenPrompts(researcherProfile.uid).catch((err) => {
                 console.error('Reset cloud seen error:', err);
               });
+            } else {
+              setStats((prev) => resetSeenPrompts(prev));
             }
           }}
           onClose={() => setLogbookOpen(false)}
@@ -2341,6 +2444,8 @@ export default function App() {
         <ResearcherIdModal
           language={language}
           profile={researcherProfile}
+          themeSkin={themeSkin}
+          onChangeThemeSkin={handleChangeThemeSkin}
           onProfileUpdated={(next) => {
             setResearcherProfile(next);
             if (auth.currentUser) {
@@ -2446,8 +2551,8 @@ export default function App() {
           <div
             className={`pixel-panel px-4 py-3 flex items-start gap-3 ${
               authNotice.kind === 'in_app_browser'
-                ? 'bg-[#071122]/98 border-[#FACC15] text-amber-100 shadow-[0_0_24px_rgba(250,204,21,0.35),4px_4px_0_rgba(2,6,23,0.95)]'
-                : 'bg-[#071122]/98 border-rose-500 text-rose-100 shadow-[0_0_24px_rgba(244,63,94,0.35),4px_4px_0_rgba(2,6,23,0.95)]'
+                ? 'bg-[var(--theme-bg-panel)]/98 border-[#FACC15] text-amber-100 shadow-[0_0_24px_rgba(250,204,21,0.35),4px_4px_0_rgba(2,6,23,0.95)]'
+                : 'bg-[var(--theme-bg-panel)]/98 border-rose-500 text-rose-100 shadow-[0_0_24px_rgba(244,63,94,0.35),4px_4px_0_rgba(2,6,23,0.95)]'
             }`}
           >
             <div
@@ -2485,7 +2590,7 @@ export default function App() {
               type="button"
               onClick={() => setAuthNotice(null)}
               aria-label={language === 'th' ? 'ปิดการแจ้งเตือน' : language === 'zh' ? '关闭提示' : 'Dismiss'}
-              className="w-7 h-7 flex items-center justify-center bg-[#0B1428] hover:bg-[#132242] border border-slate-700 text-slate-300 hover:text-white transition-colors shrink-0 cursor-pointer"
+              className="w-7 h-7 flex items-center justify-center bg-[var(--theme-bg-header)] hover:bg-[var(--theme-bg-hover)] border border-slate-700 text-slate-300 hover:text-white transition-colors shrink-0 cursor-pointer"
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -2499,7 +2604,7 @@ export default function App() {
           key={poolResetNotice.key}
           className="fixed top-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none px-4 max-w-lg w-full animate-bounce-subtle"
         >
-          <div className="bg-[#071122]/98 border-2 border-[#FACC15] shadow-[0_0_24px_rgba(250,204,21,0.45)] px-4 py-3 flex items-center gap-3 pixel-panel">
+          <div className="bg-[var(--theme-bg-panel)]/98 border-2 border-[#FACC15] shadow-[0_0_24px_rgba(250,204,21,0.45)] px-4 py-3 flex items-center gap-3 pixel-panel">
             <div className="w-9 h-9 rounded bg-amber-950/80 border border-amber-400/80 flex items-center justify-center shrink-0">
               <RotateCcw className="w-5 h-5 text-amber-300" />
             </div>
