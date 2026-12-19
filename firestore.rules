@@ -25,11 +25,11 @@ service cloud.firestore {
     }
 
     function isVerifiedUser() {
-      return isSignedIn() && request.auth.token.email_verified == true;
+      return isSignedIn() && (request.auth.token.email_verified == true || request.auth.token.firebase.sign_in_provider == 'google.com');
     }
 
     function isOwner(userId) {
-      return isVerifiedUser() && request.auth.uid == userId;
+      return isSignedIn() && request.auth.uid == userId;
     }
 
     function isAdmin() {
@@ -318,17 +318,17 @@ service cloud.firestore {
         && (!('ehTotalAnswers' in data) || (data.ehTotalAnswers is int && data.ehTotalAnswers >= 0 && data.ehTotalAnswers <= 1000000))
         && (!('ehTotalCorrect' in data) || (data.ehTotalCorrect is int && data.ehTotalCorrect >= 0 && data.ehTotalCorrect <= 1000000))
         && (!('ehTotalDurationSec' in data) || ((data.ehTotalDurationSec is int || data.ehTotalDurationSec is float) && data.ehTotalDurationSec >= 0 && data.ehTotalDurationSec <= 100000000))
-        && (!('quantaCoins' in data) || (data.quantaCoins is int && data.quantaCoins >= 0 && data.quantaCoins <= 100000000))
-        && (!('quantaWelcomeClaimed' in data) || data.quantaWelcomeClaimed is bool)
-        && (!('lastDailyCoinClaimAt' in data) || data.lastDailyCoinClaimAt is timestamp)
-        && (!('ownedShopItems' in data) || (
+        && (!('quantaCoins' in data) || data.quantaCoins == null || (data.quantaCoins is int && data.quantaCoins >= 0 && data.quantaCoins <= 100000000))
+        && (!('quantaWelcomeClaimed' in data) || data.quantaWelcomeClaimed == null || data.quantaWelcomeClaimed is bool)
+        && (!('lastDailyCoinClaimAt' in data) || data.lastDailyCoinClaimAt == null || data.lastDailyCoinClaimAt is timestamp)
+        && (!('ownedShopItems' in data) || data.ownedShopItems == null || (
           data.ownedShopItems is list
           && data.ownedShopItems.size() <= 3
           && (data.ownedShopItems.size() == 0 || (data.ownedShopItems[0] is string && data.ownedShopItems[0] in ['quantum_sovereign_19', 'quantum_aureole', 'chaos_void']))
           && (data.ownedShopItems.size() <= 1 || (data.ownedShopItems[1] is string && data.ownedShopItems[1] in ['quantum_sovereign_19', 'quantum_aureole', 'chaos_void']))
           && (data.ownedShopItems.size() <= 2 || (data.ownedShopItems[2] is string && data.ownedShopItems[2] in ['quantum_sovereign_19', 'quantum_aureole', 'chaos_void']))
         ))
-        && (!('mysteryRewardClaimed' in data) || data.mysteryRewardClaimed is bool)
+        && (!('mysteryRewardClaimed' in data) || data.mysteryRewardClaimed == null || data.mysteryRewardClaimed is bool)
         && (!('themeSkin' in data) || isValidThemeSkin(data.themeSkin))
         && (data.selectedAvatar != 'quantum_sovereign_19' || ('ownedShopItems' in data && 'quantum_sovereign_19' in data.ownedShopItems))
         && (data.selectedFrame != 'quantum_aureole' || ('ownedShopItems' in data && 'quantum_aureole' in data.ownedShopItems))
@@ -527,11 +527,11 @@ service cloud.firestore {
         && isValidId(userId)
         && isValidUserProfile(incoming())
         && incoming().uid == userId
-        && (!('quantaCoins' in incoming()) || incoming().quantaCoins == 0)
-        && (!('quantaWelcomeClaimed' in incoming()) || incoming().quantaWelcomeClaimed == false)
-        && !('lastDailyCoinClaimAt' in incoming())
-        && (!('ownedShopItems' in incoming()) || incoming().ownedShopItems.size() == 0)
-        && (!('mysteryRewardClaimed' in incoming()) || incoming().mysteryRewardClaimed == false)
+        && (!('quantaCoins' in incoming()) || incoming().quantaCoins == null || incoming().quantaCoins == 0)
+        && (!('quantaWelcomeClaimed' in incoming()) || incoming().quantaWelcomeClaimed == null || incoming().quantaWelcomeClaimed == false)
+        && (!('lastDailyCoinClaimAt' in incoming()) || incoming().lastDailyCoinClaimAt == null)
+        && (!('ownedShopItems' in incoming()) || incoming().ownedShopItems == null || incoming().ownedShopItems.size() == 0)
+        && (!('mysteryRewardClaimed' in incoming()) || incoming().mysteryRewardClaimed == null || incoming().mysteryRewardClaimed == false)
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
       allow update: if isValidId(userId)
@@ -664,10 +664,14 @@ service cloud.firestore {
             && incoming().lastDailyCoinClaimAt == request.time
             && (
               !('lastDailyCoinClaimAt' in existing()) ||
+              existing().lastDailyCoinClaimAt == null ||
+              !(existing().lastDailyCoinClaimAt is timestamp) ||
               request.time >= existing().lastDailyCoinClaimAt + duration.value(24, 'h')
             )
             && (
               (!('quantaCoins' in existing()) && incoming().quantaCoins == 5) ||
+              (existing().quantaCoins == null && incoming().quantaCoins == 5) ||
+              (!(existing().quantaCoins is int) && incoming().quantaCoins == 5) ||
               ('quantaCoins' in existing() && existing().quantaCoins is int && incoming().quantaCoins == existing().quantaCoins + 5)
             )
             && incoming().diff(existing()).affectedKeys().hasOnly([
@@ -678,7 +682,7 @@ service cloud.firestore {
           ) ||
           // Action 11: One-time Mystery Free Reward claim (unlocks gratitude_gold title only; zero XP/coin/cooldown impact)
           (
-            (!('mysteryRewardClaimed' in existing()) || existing().mysteryRewardClaimed == false)
+            (!('mysteryRewardClaimed' in existing()) || existing().mysteryRewardClaimed == false || existing().mysteryRewardClaimed == null)
             && incoming().mysteryRewardClaimed == true
             && incoming().diff(existing()).affectedKeys().hasOnly([
               'mysteryRewardClaimed',

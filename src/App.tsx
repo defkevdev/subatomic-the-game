@@ -132,7 +132,11 @@ import {
   pickHigherTier,
 } from './utils/researcherProfile';
 import { soundEngine } from './utils/sound';
-import { DAILY_QUANTA_COIN_AMOUNT } from './utils/dailyCoin';
+import {
+  DAILY_QUANTA_COIN_AMOUNT,
+  getDailyClaimErrorMessage,
+  parseDailyClaimErrorCode,
+} from './utils/dailyCoin';
 import {
   appendSeenIdsOrdered,
   clearGuestSessionStorage,
@@ -665,7 +669,19 @@ export default function App() {
     : 0;
 
   const handleClaimDailyQuanta = useCallback(async () => {
-    if (!currentUser || !researcherProfile || dailyCoinClaimBusy) {
+    if (!currentUser) {
+      const msg = getDailyClaimErrorMessage('unauthenticated', language);
+      console.error('[DailyReward Error] unauthenticated: currentUser is null in App.tsx');
+      setDailyCoinNotice({ type: 'error', message: msg });
+      return null;
+    }
+    if (!researcherProfile) {
+      const msg = getDailyClaimErrorMessage('profile-not-found', language);
+      console.error('[DailyReward Error] profile-not-found: researcherProfile is null in App.tsx');
+      setDailyCoinNotice({ type: 'error', message: msg });
+      return null;
+    }
+    if (dailyCoinClaimBusy) {
       return null;
     }
     setDailyCoinClaimBusy(true);
@@ -696,31 +712,25 @@ export default function App() {
         });
       } else {
         setDailyNotiDismissed(true);
+        const cooldownMsg = getDailyClaimErrorMessage('cooldown', language, res.remainingMs);
         setDailyCoinNotice({
           type: 'warning',
-          message:
-            language === 'th'
-              ? 'รับสิทธิ์ของวันนี้ไปแล้ว กรุณารอครบ 24 ชั่วโมง'
-              : language === 'zh'
-              ? '今日免费量子币已领取，请等待 24 小时冷却结束。'
-              : 'Daily free coins already claimed. Please wait 24 hours.',
+          message: cooldownMsg,
         });
       }
       return {
         claimed: res.claimed,
         reason: res.reason,
         quantaCoins: res.quantaCoins,
+        remainingMs: res.remainingMs,
       };
     } catch (err) {
-      console.error('Failed to claim daily Quanta Coin:', err);
+      const errCode = parseDailyClaimErrorCode(err);
+      console.error(`[DailyReward Error] ${errCode}:`, err);
+      const errMsg = getDailyClaimErrorMessage(errCode, language);
       setDailyCoinNotice({
         type: 'error',
-        message:
-          language === 'th'
-            ? 'ไม่สามารถรับเหรียญรายวันได้ กรุณาลองใหม่อีกครั้ง'
-            : language === 'zh'
-            ? '领取每日量子币失败，请稍后重试。'
-            : 'Unable to claim daily coins. Please try again.',
+        message: errMsg,
       });
       throw err;
     } finally {

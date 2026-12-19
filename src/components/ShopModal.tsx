@@ -17,7 +17,9 @@ import { Language, ResearcherProfile } from '../types/game';
 import {
   DAILY_QUANTA_COIN_AMOUNT,
   formatDailyCoinHMS,
+  getDailyClaimErrorMessage,
   getDailyCoinRemainingMs,
+  parseDailyClaimErrorCode,
 } from '../utils/dailyCoin';
 import { MYSTERY_GOLD_TITLE_ID } from '../utils/researcherProfile';
 import { ChaosVoidTitle } from './ChaosVoidTitle';
@@ -36,6 +38,7 @@ interface ShopModalProps {
     claimed: boolean;
     reason: 'claimed' | 'cooldown';
     quantaCoins: number;
+    remainingMs?: number;
   } | null>;
   onRequestSignIn: () => void;
   onPurchaseItem: (itemId: ShopItemId) => Promise<{
@@ -111,7 +114,14 @@ export const ShopModal: React.FC<ShopModalProps> = ({
   const dailyReady = isLoggedIn && dailyRemainingMs <= 0;
 
   const handleDailyClaim = async () => {
-    if (!isLoggedIn || !dailyReady || dailyCoinClaimBusy) return;
+    if (!isLoggedIn) {
+      setFeedback({
+        type: 'warning',
+        message: getDailyClaimErrorMessage('unauthenticated', language),
+      });
+      return;
+    }
+    if (!dailyReady || dailyCoinClaimBusy) return;
     setFeedback(null);
     try {
       const res = await onClaimDailyCoin();
@@ -126,23 +136,19 @@ export const ShopModal: React.FC<ShopModalProps> = ({
             : `Claimed +${DAILY_QUANTA_COIN_AMOUNT} free Quanta Coin! Come back in 24 hours.`,
         });
       } else {
+        const remaining = res.remainingMs ?? getDailyCoinRemainingMs(dailyCoinLastClaimAtMs, Date.now());
         setFeedback({
           type: 'warning',
-          message: th
-            ? 'รับสิทธิ์ของวันนี้ไปแล้ว กรุณารอครบ 24 ชั่วโมง'
-            : zh
-            ? '今日免费量子币已领取，请等待 24 小时冷却结束。'
-            : 'Daily free coins already claimed. Please wait for the 24h cooldown.',
+          message: getDailyClaimErrorMessage('cooldown', language, remaining),
         });
       }
-    } catch {
+    } catch (err) {
+      const errCode = parseDailyClaimErrorCode(err);
+      console.error(`[DailyReward Error] ${errCode}:`, err);
+      const errMsg = getDailyClaimErrorMessage(errCode, language);
       setFeedback({
         type: 'error',
-        message: th
-          ? 'ไม่สามารถรับเหรียญรายวันได้ กรุณาลองใหม่อีกครั้ง'
-          : zh
-          ? '领取每日量子币失败，请稍后重试。'
-          : 'Unable to claim daily coins. Please try again.',
+        message: errMsg,
       });
     }
   };

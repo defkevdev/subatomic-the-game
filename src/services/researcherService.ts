@@ -8,7 +8,7 @@ import {
   updateDoc,
 } from 'firebase/firestore';
 import { User } from 'firebase/auth';
-import { db, handleFirestoreError, OperationType } from '../firebase';
+import { auth, db, handleFirestoreError, OperationType } from '../firebase';
 import {
   PixelAvatarId,
   PixelFrameId,
@@ -52,6 +52,8 @@ import {
 import {
   DAILY_QUANTA_COIN_AMOUNT,
   DAILY_QUANTA_COIN_COOLDOWN_MS,
+  DailyClaimError,
+  parseDailyClaimErrorCode,
 } from '../utils/dailyCoin';
 
 const USERS_COLLECTION = 'users';
@@ -672,41 +674,71 @@ export interface ClaimDailyQuantaResult {
   reason: 'claimed' | 'cooldown';
   quantaCoins: number;
   lastDailyCoinClaimAtMs: number;
+  remainingMs: number;
 }
 
 /**
  * Atomically claims the daily +5 Quanta Coin reward for a signed-in user.
- * Guarded by localStorage anti-spam cache, Firestore transaction, and server rules (24h request.time check).
+ * 1. Checks auth.currentUser to ensure caller is authenticated.
+ * 2. Uses Firestore runTransaction to atomically check the 24h cooldown against server doc data.
+ * 3. Safely syncs return state (lastDailyCoinClaimAtMs, remainingMs) with actual server result.
  */
 export async function claimDailyQuantaCoins(
   uid: string
 ): Promise<ClaimDailyQuantaResult> {
+  const currentAuthUser = auth.currentUser;
+  if (!currentAuthUser) {
+    const errorMsg = 'No authenticated Firebase user found (unauthenticated).';
+    console.error('[DailyReward Error] unauthenticated:', errorMsg);
+    throw new DailyClaimError('unauthenticated', errorMsg);
+  }
+  if (currentAuthUser.uid !== uid) {
+    const errorMsg = `Permission denied: authenticated UID (${currentAuthUser.uid}) does not match target profile (${uid}).`;
+    console.error('[DailyReward Error] permission-denied:', errorMsg);
+    throw new DailyClaimError('permission-denied', errorMsg);
+  }
+
   const path = `${USERS_COLLECTION}/${uid}`;
   const docRef = doc(db, USERS_COLLECTION, uid);
   const nowClientMs = Date.now();
   const cachedClaimMs = loadLocalDailyCoinClaimMs(uid);
 
+  // If local cache definitely indicates an active cooldown, verify with server doc and return cooldown cleanly
   if (cachedClaimMs > 0 && nowClientMs - cachedClaimMs < DAILY_QUANTA_COIN_COOLDOWN_MS) {
-    const snap = await getDoc(docRef);
-    const data = snap.exists() ? (snap.data() as Record<string, unknown>) : {};
-    const serverCoins = Math.max(0, Math.floor(Number(data.quantaCoins ?? 0)));
-    const serverClaimMs = parseTimestampMs(data.lastDailyCoinClaimAt);
-    if (serverClaimMs > 0) {
-      saveLocalDailyCoinClaimMs(uid, serverClaimMs);
+    try {
+      const snap = await getDoc(docRef);
+      const data = snap.exists() ? (snap.data() as Record<string, unknown>) : {};
+      const serverCoins = Math.max(0, Math.floor(Number(data.quantaCoins ?? 0)));
+      const serverClaimMs = parseTimestampMs(data.lastDailyCoinClaimAt);
+      const effectiveLastClaimMs = serverClaimMs > 0 ? serverClaimMs : cachedClaimMs;
+      saveLocalDailyCoinClaimMs(uid, effectiveLastClaimMs);
+      const remainingMs = Math.max(0, DAILY_QUANTA_COIN_COOLDOWN_MS - (Date.now() - effectiveLastClaimMs));
+      console.log(`[DailyReward Cooldown] Active cooldown detected via cache/server. Remaining: ${remainingMs}ms`);
+      return {
+        claimed: false,
+        reason: 'cooldown',
+        quantaCoins: serverCoins,
+        lastDailyCoinClaimAtMs: effectiveLastClaimMs,
+        remainingMs,
+      };
+    } catch (e) {
+      console.warn('[DailyReward] Warning fetching doc during cached cooldown check:', e);
+      const remainingMs = Math.max(0, DAILY_QUANTA_COIN_COOLDOWN_MS - (nowClientMs - cachedClaimMs));
+      return {
+        claimed: false,
+        reason: 'cooldown',
+        quantaCoins: 0,
+        lastDailyCoinClaimAtMs: cachedClaimMs,
+        remainingMs,
+      };
     }
-    return {
-      claimed: false,
-      reason: 'cooldown',
-      quantaCoins: serverCoins,
-      lastDailyCoinClaimAtMs: serverClaimMs || cachedClaimMs,
-    };
   }
 
   try {
     const result = await runTransaction(db, async (tx) => {
       const snap = await tx.get(docRef);
       if (!snap.exists()) {
-        throw new Error('Researcher profile does not exist.');
+        throw new DailyClaimError('profile-not-found', 'Researcher profile does not exist in Firestore.');
       }
       const data = snap.data() as Record<string, unknown>;
       const currentCoins = Math.max(0, Math.floor(Number(data.quantaCoins ?? 0)));
@@ -714,11 +746,13 @@ export async function claimDailyQuantaCoins(
       const txNowMs = Date.now();
 
       if (lastClaimMs > 0 && txNowMs - lastClaimMs < DAILY_QUANTA_COIN_COOLDOWN_MS) {
+        const remainingMs = Math.max(0, DAILY_QUANTA_COIN_COOLDOWN_MS - (txNowMs - lastClaimMs));
         return {
           claimed: false,
           reason: 'cooldown' as const,
           quantaCoins: currentCoins,
           lastDailyCoinClaimAtMs: lastClaimMs,
+          remainingMs,
         };
       }
 
@@ -734,6 +768,7 @@ export async function claimDailyQuantaCoins(
         reason: 'claimed' as const,
         quantaCoins: nextCoins,
         lastDailyCoinClaimAtMs: txNowMs,
+        remainingMs: DAILY_QUANTA_COIN_COOLDOWN_MS,
       };
     });
 
@@ -742,30 +777,56 @@ export async function claimDailyQuantaCoins(
     }
     return result;
   } catch (error) {
+    if (error instanceof DailyClaimError) {
+      console.error(`[DailyReward Error] ${error.code}:`, error.message);
+      throw error;
+    }
+
     // Handle server-side 24h cooldown rejection due to clock skew or concurrent tab claim
-    const code = (error as { code?: string })?.code;
-    if (code === 'permission-denied') {
+    const rawCode = (error as { code?: string })?.code || '';
+    const isPermissionDenied = rawCode === 'permission-denied' || String(error).includes('permission-denied');
+
+    if (isPermissionDenied) {
       try {
         const freshSnap = await getDoc(docRef);
         if (freshSnap.exists()) {
           const freshData = freshSnap.data() as Record<string, unknown>;
           const serverClaimMs = parseTimestampMs(freshData.lastDailyCoinClaimAt);
           const serverCoins = Math.max(0, Math.floor(Number(freshData.quantaCoins ?? 0)));
-          if (serverClaimMs > 0 && Date.now() - serverClaimMs < DAILY_QUANTA_COIN_COOLDOWN_MS) {
+          const elapsed = Date.now() - serverClaimMs;
+          if (serverClaimMs > 0 && elapsed < DAILY_QUANTA_COIN_COOLDOWN_MS) {
             saveLocalDailyCoinClaimMs(uid, serverClaimMs);
+            const remainingMs = Math.max(0, DAILY_QUANTA_COIN_COOLDOWN_MS - elapsed);
+            console.log(`[DailyReward Cooldown] Server cooldown confirmed. Remaining: ${remainingMs}ms`);
             return {
               claimed: false,
               reason: 'cooldown',
               quantaCoins: serverCoins,
               lastDailyCoinClaimAtMs: serverClaimMs,
+              remainingMs,
             };
           }
         }
-      } catch {
-        // Fall through to standard error handler
+      } catch (freshErr) {
+        console.warn('[DailyReward] Error reading fresh doc after permission-denied:', freshErr);
       }
     }
-    handleFirestoreError(error, OperationType.UPDATE, path);
+
+    const resolvedCode = parseDailyClaimErrorCode(error);
+    console.error(`[DailyReward Error] ${resolvedCode}:`, {
+      code: resolvedCode,
+      uid,
+      authUserId: currentAuthUser.uid,
+      authUserEmail: currentAuthUser.email,
+      emailVerified: currentAuthUser.emailVerified,
+      rawError: error instanceof Error ? error.message : String(error),
+    });
+
+    throw new DailyClaimError(
+      resolvedCode,
+      error instanceof Error ? error.message : String(error),
+      { lastClaimAtMs: cachedClaimMs }
+    );
   }
 }
 
