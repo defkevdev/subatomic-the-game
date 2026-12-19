@@ -226,17 +226,28 @@ const LOOK_KEY_PREFIX = 'subatomic_researcher_look_v1_';
 export interface StoredResearcherLook {
   avatarId: string;
   frameId: string;
+  equippedTitle?: string;
 }
 
 export function saveLocalResearcherLook(
   uid: string,
   avatarId: string,
-  frameId: string
+  frameId: string,
+  equippedTitle?: string
 ): void {
   try {
+    const prev = loadLocalResearcherLook(uid);
     localStorage.setItem(
       `${LOOK_KEY_PREFIX}${uid}`,
-      JSON.stringify({ avatarId, frameId })
+      JSON.stringify({
+        avatarId,
+        frameId,
+        ...(equippedTitle
+          ? { equippedTitle }
+          : prev?.equippedTitle
+          ? { equippedTitle: prev.equippedTitle }
+          : {}),
+      })
     );
   } catch {
     // ignore storage quota errors
@@ -249,11 +260,41 @@ export function loadLocalResearcherLook(uid: string): StoredResearcherLook | nul
     if (!raw) return null;
     const parsed = JSON.parse(raw) as Partial<StoredResearcherLook>;
     if (typeof parsed.avatarId === 'string' && typeof parsed.frameId === 'string') {
-      return { avatarId: parsed.avatarId, frameId: parsed.frameId };
+      return {
+        avatarId: parsed.avatarId,
+        frameId: parsed.frameId,
+        ...(typeof parsed.equippedTitle === 'string' ? { equippedTitle: parsed.equippedTitle } : {}),
+      };
     }
     return null;
   } catch {
     return null;
+  }
+}
+
+const OWNED_SHOP_KEY_PREFIX = 'subatomic_owned_shop_v1_';
+
+export function saveLocalOwnedShopItems(uid: string, ownedShopItems: string[]): void {
+  if (!uid) return;
+  try {
+    localStorage.setItem(
+      `${OWNED_SHOP_KEY_PREFIX}${uid}`,
+      JSON.stringify(Array.from(new Set(ownedShopItems.map(String))).slice(0, 10))
+    );
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+export function loadLocalOwnedShopItems(uid: string): string[] {
+  if (!uid) return [];
+  try {
+    const raw = localStorage.getItem(`${OWNED_SHOP_KEY_PREFIX}${uid}`);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.map(String).slice(0, 10) : [];
+  } catch {
+    return [];
   }
 }
 
@@ -507,6 +548,8 @@ export function clearUserLocalCache(uid: string): void {
     localStorage.removeItem(`${PROGRESSION_KEY_PREFIX}${uid}`);
     localStorage.removeItem(`${SHOWCASE_KEY_PREFIX}${uid}`);
     localStorage.removeItem(`${LOOK_KEY_PREFIX}${uid}`);
+    localStorage.removeItem(`${OWNED_SHOP_KEY_PREFIX}${uid}`);
+    localStorage.removeItem(`${MYSTERY_REWARD_KEY_PREFIX}${uid}`);
   } catch {
     // ignore storage errors
   }
@@ -543,5 +586,34 @@ export function saveLocalDailyCoinClaimMs(uid: string, timestampMs: number): voi
     // ignore storage quota errors
   }
 }
+
+export const MYSTERY_REWARD_KEY_PREFIX = 'subatomic_mystery_reward_v1_';
+
+export function getMysteryRewardStorageKey(uid: string): string {
+  return `${MYSTERY_REWARD_KEY_PREFIX}${uid}`;
+}
+
+export function loadLocalMysteryRewardClaimed(uid: string): boolean {
+  if (!uid) return false;
+  try {
+    return localStorage.getItem(getMysteryRewardStorageKey(uid)) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function saveLocalMysteryRewardClaimed(uid: string, claimed: boolean): void {
+  if (!uid) return;
+  try {
+    if (claimed) {
+      localStorage.setItem(getMysteryRewardStorageKey(uid), '1');
+    } else {
+      localStorage.removeItem(getMysteryRewardStorageKey(uid));
+    }
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
 
 

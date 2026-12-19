@@ -235,19 +235,80 @@ export async function renderResearcherIdCardPng(
   ctx.fillStyle = '#FFFFFF';
   drawTruncatedText(ctx, profile.displayName, infoX, 242, infoMaxW);
 
-  ctx.font = '700 22px "Noto Sans Thai", "Noto Sans SC", "Plus Jakarta Sans", sans-serif';
-  ctx.fillStyle = titleMeta.accentColor;
-  drawTruncatedText(
-    ctx,
-    th
-      ? `${titleMeta.titleTh} (${titleMeta.titleEn})`
+  if (titleMeta.id === 'chaos_void') {
+    const titleText = th
+      ? `${titleMeta.titleTh} · ${titleMeta.titleEn}`
       : zh
-      ? `${titleMeta.titleZh} (${titleMeta.titleEn})`
-      : titleMeta.titleEn,
-    infoX,
-    290,
-    infoMaxW
-  );
+      ? `${titleMeta.titleZh} · ${titleMeta.titleEn}`
+      : titleMeta.titleEn;
+    ctx.save();
+    ctx.fillStyle = '#010A04';
+    ctx.fillRect(infoX, 268, Math.min(infoMaxW, 560), 44);
+    const matrixGlow = ctx.createRadialGradient(
+      infoX + 180,
+      290,
+      10,
+      infoX + 180,
+      290,
+      280
+    );
+    matrixGlow.addColorStop(0, 'rgba(0, 255, 102, 0.28)');
+    matrixGlow.addColorStop(1, 'rgba(1, 10, 4, 0)');
+    ctx.fillStyle = matrixGlow;
+    ctx.fillRect(infoX, 268, Math.min(infoMaxW, 560), 44);
+    ctx.strokeStyle = '#00FF66';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(infoX, 268, Math.min(infoMaxW, 560), 44);
+    ctx.font = '700 20px "Orbitron", "Noto Sans Thai", "Noto Sans SC", "JetBrains Mono", monospace';
+    ctx.fillStyle = '#ECFDF5';
+    ctx.shadowColor = 'rgba(0, 255, 102, 0.85)';
+    ctx.shadowBlur = 12;
+    drawTruncatedText(ctx, titleText, infoX + 14, 290, Math.min(infoMaxW, 560) - 28);
+    ctx.restore();
+  } else if (titleMeta.id === 'gratitude_gold') {
+    const titleText = th
+      ? `${titleMeta.titleTh} · ${titleMeta.titleEn}`
+      : zh
+      ? `${titleMeta.titleZh} · ${titleMeta.titleEn}`
+      : titleMeta.titleEn;
+    const boxW = Math.min(infoMaxW, 560);
+    ctx.save();
+    ctx.fillStyle = '#181103';
+    ctx.fillRect(infoX, 268, boxW, 44);
+    const goldBg = ctx.createLinearGradient(infoX, 268, infoX + boxW, 312);
+    goldBg.addColorStop(0, 'rgba(202, 138, 4, 0.28)');
+    goldBg.addColorStop(0.5, 'rgba(254, 240, 138, 0.2)');
+    goldBg.addColorStop(1, 'rgba(180, 83, 9, 0.28)');
+    ctx.fillStyle = goldBg;
+    ctx.fillRect(infoX, 268, boxW, 44);
+    ctx.strokeStyle = '#FDE047';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(infoX, 268, boxW, 44);
+    const goldText = ctx.createLinearGradient(infoX + 14, 268, infoX + boxW - 14, 312);
+    goldText.addColorStop(0, '#FACC15');
+    goldText.addColorStop(0.5, '#FEF9C3');
+    goldText.addColorStop(1, '#FDE047');
+    ctx.font = '700 20px "Noto Sans Thai", "Noto Sans SC", "JetBrains Mono", monospace';
+    ctx.fillStyle = goldText;
+    ctx.shadowColor = 'rgba(250, 204, 21, 0.85)';
+    ctx.shadowBlur = 12;
+    drawTruncatedText(ctx, titleText, infoX + 14, 290, boxW - 28);
+    ctx.restore();
+  } else {
+    ctx.font = '700 22px "Noto Sans Thai", "Noto Sans SC", "Plus Jakarta Sans", sans-serif';
+    ctx.fillStyle = titleMeta.accentColor;
+    drawTruncatedText(
+      ctx,
+      th
+        ? `${titleMeta.titleTh} (${titleMeta.titleEn})`
+        : zh
+        ? `${titleMeta.titleZh} (${titleMeta.titleEn})`
+        : titleMeta.titleEn,
+      infoX,
+      290,
+      infoMaxW
+    );
+  }
 
   // Level & XP Progress Bar
   ctx.font = '700 20px "Silkscreen", monospace';

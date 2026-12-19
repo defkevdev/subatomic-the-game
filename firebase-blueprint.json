@@ -165,7 +165,9 @@
             "subatomic_specialist",
             "quark_architect_role",
             "singularity_director",
-            "grand_overseer"
+            "grand_overseer",
+            "chaos_void",
+            "gratitude_gold"
           ],
           "description": "Equipped dynamic clearance job title."
         },
@@ -261,7 +263,11 @@
         },
         "ownedShopItems": {
           "type": "array",
-          "description": "Exclusive Quanta Coin shop items owned by the player (max 2: quantum_sovereign_19, quantum_aureole)."
+          "description": "Exclusive & Limited Quanta Coin shop items owned by the player (max 3: quantum_sovereign_19, quantum_aureole, chaos_void)."
+        },
+        "mysteryRewardClaimed": {
+          "type": "boolean",
+          "description": "Permanent one-time flag indicating whether the Mystery Free Reward has been claimed (unlocks gratitude_gold title)."
         },
         "themeSkin": {
           "type": "string",
@@ -376,7 +382,9 @@
             "subatomic_specialist",
             "quark_architect_role",
             "singularity_director",
-            "grand_overseer"
+            "grand_overseer",
+            "chaos_void",
+            "gratitude_gold"
           ],
           "description": "Equipped clearance job title ID."
         },

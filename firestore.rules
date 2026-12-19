@@ -89,8 +89,17 @@ service cloud.firestore {
         'subatomic_specialist',
         'quark_architect_role',
         'singularity_director',
-        'grand_overseer'
+        'grand_overseer',
+        'chaos_void',
+        'gratitude_gold'
       ];
+    }
+
+    function isValidShopPurchaseAppend(itemId) {
+      return !(itemId in existing().ownedShopItems)
+        && itemId in incoming().ownedShopItems
+        && incoming().ownedShopItems.hasAll(existing().ownedShopItems)
+        && incoming().ownedShopItems.size() == existing().ownedShopItems.size() + 1;
     }
 
     function isValidThemeSkin(val) {
@@ -264,6 +273,7 @@ service cloud.firestore {
           'quantaWelcomeClaimed',
           'lastDailyCoinClaimAt',
           'ownedShopItems',
+          'mysteryRewardClaimed',
           'themeSkin',
           'createdAt',
           'updatedAt'
@@ -313,13 +323,17 @@ service cloud.firestore {
         && (!('lastDailyCoinClaimAt' in data) || data.lastDailyCoinClaimAt is timestamp)
         && (!('ownedShopItems' in data) || (
           data.ownedShopItems is list
-          && data.ownedShopItems.size() <= 2
-          && (data.ownedShopItems.size() == 0 || (data.ownedShopItems[0] is string && data.ownedShopItems[0] in ['quantum_sovereign_19', 'quantum_aureole']))
-          && (data.ownedShopItems.size() <= 1 || (data.ownedShopItems[1] is string && data.ownedShopItems[1] in ['quantum_sovereign_19', 'quantum_aureole']))
+          && data.ownedShopItems.size() <= 3
+          && (data.ownedShopItems.size() == 0 || (data.ownedShopItems[0] is string && data.ownedShopItems[0] in ['quantum_sovereign_19', 'quantum_aureole', 'chaos_void']))
+          && (data.ownedShopItems.size() <= 1 || (data.ownedShopItems[1] is string && data.ownedShopItems[1] in ['quantum_sovereign_19', 'quantum_aureole', 'chaos_void']))
+          && (data.ownedShopItems.size() <= 2 || (data.ownedShopItems[2] is string && data.ownedShopItems[2] in ['quantum_sovereign_19', 'quantum_aureole', 'chaos_void']))
         ))
+        && (!('mysteryRewardClaimed' in data) || data.mysteryRewardClaimed is bool)
         && (!('themeSkin' in data) || isValidThemeSkin(data.themeSkin))
         && (data.selectedAvatar != 'quantum_sovereign_19' || ('ownedShopItems' in data && 'quantum_sovereign_19' in data.ownedShopItems))
         && (data.selectedFrame != 'quantum_aureole' || ('ownedShopItems' in data && 'quantum_aureole' in data.ownedShopItems))
+        && (data.equippedTitle != 'chaos_void' || ('ownedShopItems' in data && 'chaos_void' in data.ownedShopItems))
+        && (data.equippedTitle != 'gratitude_gold' || ('mysteryRewardClaimed' in data && data.mysteryRewardClaimed == true))
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -517,6 +531,7 @@ service cloud.firestore {
         && (!('quantaWelcomeClaimed' in incoming()) || incoming().quantaWelcomeClaimed == false)
         && !('lastDailyCoinClaimAt' in incoming())
         && (!('ownedShopItems' in incoming()) || incoming().ownedShopItems.size() == 0)
+        && (!('mysteryRewardClaimed' in incoming()) || incoming().mysteryRewardClaimed == false)
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
       allow update: if isValidId(userId)
@@ -601,7 +616,7 @@ service cloud.firestore {
               'updatedAt'
             ])
           ) ||
-          // Action 8: Atomic Quanta Coin Shop Purchase (Avatar = 30, Frame = 20)
+          // Action 8: Atomic Quanta Coin Shop Purchase (Avatar = 30, Frame = 20, Chaos Void Title = 33)
           (
             'quantaCoins' in existing()
             && existing().quantaCoins is int
@@ -615,23 +630,25 @@ service cloud.firestore {
               (
                 existing().quantaCoins >= 30
                 && incoming().quantaCoins == existing().quantaCoins - 30
-                && (!('ownedShopItems' in existing()) || !('quantum_sovereign_19' in existing().ownedShopItems))
-                && 'quantum_sovereign_19' in incoming().ownedShopItems
                 && (
-                  (!('ownedShopItems' in existing()) && incoming().ownedShopItems.size() == 1) ||
-                  ('ownedShopItems' in existing() && existing().ownedShopItems.size() == 0 && incoming().ownedShopItems.size() == 1) ||
-                  ('ownedShopItems' in existing() && existing().ownedShopItems.size() == 1 && 'quantum_aureole' in existing().ownedShopItems && 'quantum_aureole' in incoming().ownedShopItems && incoming().ownedShopItems.size() == 2)
+                  (!('ownedShopItems' in existing()) && incoming().ownedShopItems.size() == 1 && 'quantum_sovereign_19' in incoming().ownedShopItems) ||
+                  ('ownedShopItems' in existing() && isValidShopPurchaseAppend('quantum_sovereign_19'))
                 )
               ) ||
               (
                 existing().quantaCoins >= 20
                 && incoming().quantaCoins == existing().quantaCoins - 20
-                && (!('ownedShopItems' in existing()) || !('quantum_aureole' in existing().ownedShopItems))
-                && 'quantum_aureole' in incoming().ownedShopItems
                 && (
-                  (!('ownedShopItems' in existing()) && incoming().ownedShopItems.size() == 1) ||
-                  ('ownedShopItems' in existing() && existing().ownedShopItems.size() == 0 && incoming().ownedShopItems.size() == 1) ||
-                  ('ownedShopItems' in existing() && existing().ownedShopItems.size() == 1 && 'quantum_sovereign_19' in existing().ownedShopItems && 'quantum_sovereign_19' in incoming().ownedShopItems && incoming().ownedShopItems.size() == 2)
+                  (!('ownedShopItems' in existing()) && incoming().ownedShopItems.size() == 1 && 'quantum_aureole' in incoming().ownedShopItems) ||
+                  ('ownedShopItems' in existing() && isValidShopPurchaseAppend('quantum_aureole'))
+                )
+              ) ||
+              (
+                existing().quantaCoins >= 33
+                && incoming().quantaCoins == existing().quantaCoins - 33
+                && (
+                  (!('ownedShopItems' in existing()) && incoming().ownedShopItems.size() == 1 && 'chaos_void' in incoming().ownedShopItems) ||
+                  ('ownedShopItems' in existing() && isValidShopPurchaseAppend('chaos_void'))
                 )
               )
             )
@@ -656,6 +673,15 @@ service cloud.firestore {
             && incoming().diff(existing()).affectedKeys().hasOnly([
               'quantaCoins',
               'lastDailyCoinClaimAt',
+              'updatedAt'
+            ])
+          ) ||
+          // Action 11: One-time Mystery Free Reward claim (unlocks gratitude_gold title only; zero XP/coin/cooldown impact)
+          (
+            (!('mysteryRewardClaimed' in existing()) || existing().mysteryRewardClaimed == false)
+            && incoming().mysteryRewardClaimed == true
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'mysteryRewardClaimed',
               'updatedAt'
             ])
           )

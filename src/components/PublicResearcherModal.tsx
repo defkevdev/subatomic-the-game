@@ -26,6 +26,8 @@ import {
   MAX_RESEARCHER_LEVEL,
 } from '../utils/researcherProfile';
 import { AchievementBadge } from './AchievementBadge';
+import { ChaosVoidTitle } from './ChaosVoidTitle';
+import { GoldShimmerTitle } from './GoldShimmerTitle';
 import { EventHorizonBadge } from './EventHorizonBadge';
 import { PixelFrame } from './PixelFrame';
 import { QuantumTrophy } from './QuantumTrophy';
@@ -295,16 +297,26 @@ export const PublicResearcherModal: React.FC<PublicResearcherModalProps> = ({
                 </div>
 
                 {/* Equipped Title (Read-Only) */}
-                <div
-                  className="text-xs sm:text-sm font-semibold"
-                  style={{ color: titleMeta.accentColor }}
-                >
-                  {th
-                    ? `${titleMeta.titleTh} · ${titleMeta.titleEn}`
-                    : zh
-                    ? `${titleMeta.titleZh} · ${titleMeta.titleEn}`
-                    : titleMeta.titleEn}
-                </div>
+                {titleMeta.id === 'chaos_void' ? (
+                  <div className="flex justify-center sm:justify-start">
+                    <ChaosVoidTitle language={language} variant="card" showLimitedTag />
+                  </div>
+                ) : titleMeta.id === 'gratitude_gold' ? (
+                  <div className="flex justify-center sm:justify-start">
+                    <GoldShimmerTitle language={language} variant="card" showSpecialTag />
+                  </div>
+                ) : (
+                  <div
+                    className="text-xs sm:text-sm font-semibold"
+                    style={{ color: titleMeta.accentColor }}
+                  >
+                    {th
+                      ? `${titleMeta.titleTh} · ${titleMeta.titleEn}`
+                      : zh
+                      ? `${titleMeta.titleZh} · ${titleMeta.titleEn}`
+                      : titleMeta.titleEn}
+                  </div>
+                )}
 
                 {/* Level & XP Progress Bar */}
                 <div className="space-y-1 pt-1">

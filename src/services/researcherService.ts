@@ -43,6 +43,8 @@ import {
   loadLocalProgression,
   loadLocalShowcase,
   saveLocalDailyCoinClaimMs,
+  saveLocalMysteryRewardClaimed,
+  saveLocalOwnedShopItems,
   saveLocalProgression,
   saveLocalResearcherLook,
   saveLocalShowcase,
@@ -103,6 +105,8 @@ const VALID_TITLES = new Set<ResearcherTitleId>([
   'quark_architect_role',
   'singularity_director',
   'grand_overseer',
+  'chaos_void',
+  'gratitude_gold',
 ]);
 
 const VALID_TIERS = new Set<RarityTier>([
@@ -220,8 +224,9 @@ function hydrateProfileFromDoc(
               .map(String)
               .filter((id) => VALID_SHOP_ITEM_IDS.has(id))
           )
-        ).slice(0, 2)
+        ).slice(0, 3)
       : [],
+    mysteryRewardClaimed: data.mysteryRewardClaimed === true,
     ...(isValidThemeSkin(data.themeSkin) ? { themeSkin: data.themeSkin } : {}),
   };
 }
@@ -264,6 +269,7 @@ function buildCreatePayload(profile: ResearcherProfile) {
     quantaCoins: 0,
     quantaWelcomeClaimed: false,
     ownedShopItems: [],
+    mysteryRewardClaimed: false,
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   };
@@ -329,6 +335,14 @@ export async function loadOrCreateResearcherProfile(
       progressionStats: mergedProg,
     });
     saveLocalShowcase(user.uid, mergedShowcase.slice(0, 3));
+    saveLocalOwnedShopItems(user.uid, hydrated.ownedShopItems ?? []);
+    saveLocalMysteryRewardClaimed(user.uid, Boolean(hydrated.mysteryRewardClaimed));
+    saveLocalResearcherLook(
+      user.uid,
+      hydrated.selectedAvatar,
+      hydrated.selectedFrame,
+      hydrated.equippedTitle
+    );
     return hydrated;
   }
 
@@ -363,7 +377,12 @@ export async function saveResearcherCustomization(
   }
 ): Promise<void> {
   const path = `${USERS_COLLECTION}/${uid}`;
-  saveLocalResearcherLook(uid, updates.selectedAvatar, updates.selectedFrame);
+  saveLocalResearcherLook(
+    uid,
+    updates.selectedAvatar,
+    updates.selectedFrame,
+    updates.equippedTitle
+  );
   if (updates.pinnedShowcase) {
     saveLocalShowcase(uid, updates.pinnedShowcase.slice(0, 3));
   }
@@ -786,10 +805,11 @@ export async function purchaseShopItem(
                 .map(String)
                 .filter((id) => VALID_SHOP_ITEM_IDS.has(id))
             )
-          ).slice(0, 2)
+          ).slice(0, 3)
         : [];
 
       if (currentOwned.includes(itemId)) {
+        saveLocalOwnedShopItems(uid, currentOwned);
         return {
           purchased: false,
           reason: 'already_owned' as const,
@@ -808,7 +828,7 @@ export async function purchaseShopItem(
       }
 
       const nextCoins = currentCoins - price;
-      const nextOwned = [...currentOwned, itemId].slice(0, 2);
+      const nextOwned = [...currentOwned, itemId].slice(0, 3);
 
       tx.update(docRef, {
         quantaCoins: nextCoins,
@@ -816,6 +836,7 @@ export async function purchaseShopItem(
         updatedAt: serverTimestamp(),
       });
 
+      saveLocalOwnedShopItems(uid, nextOwned);
       return {
         purchased: true,
         reason: 'purchased' as const,
@@ -827,4 +848,67 @@ export async function purchaseShopItem(
     handleFirestoreError(error, OperationType.UPDATE, path);
   }
 }
+
+export interface ClaimMysteryRewardResult {
+  claimed: boolean;
+  alreadyClaimed: boolean;
+  mysteryRewardClaimed: boolean;
+}
+
+/**
+ * Atomically claims the one-time Mystery Free Reward (unlocks 'gratitude_gold' title).
+ * Does not touch XP, level, Quanta Coins, or daily coin cooldown.
+ */
+export async function claimMysteryReward(
+  uid: string
+): Promise<ClaimMysteryRewardResult> {
+  const path = `${USERS_COLLECTION}/${uid}`;
+  const docRef = doc(db, USERS_COLLECTION, uid);
+  try {
+    const result = await runTransaction(db, async (tx) => {
+      const snap = await tx.get(docRef);
+      if (!snap.exists()) {
+        throw new Error('Researcher profile does not exist.');
+      }
+      const data = snap.data() as Record<string, unknown>;
+      if (data.mysteryRewardClaimed === true) {
+        return {
+          claimed: false,
+          alreadyClaimed: true,
+          mysteryRewardClaimed: true,
+        };
+      }
+      tx.update(docRef, {
+        mysteryRewardClaimed: true,
+        updatedAt: serverTimestamp(),
+      });
+      return {
+        claimed: true,
+        alreadyClaimed: false,
+        mysteryRewardClaimed: true,
+      };
+    });
+    saveLocalMysteryRewardClaimed(uid, true);
+    return result;
+  } catch (error) {
+    const code = (error as { code?: string })?.code;
+    if (code === 'permission-denied') {
+      try {
+        const freshSnap = await getDoc(docRef);
+        if (freshSnap.exists() && freshSnap.data()?.mysteryRewardClaimed === true) {
+          saveLocalMysteryRewardClaimed(uid, true);
+          return {
+            claimed: false,
+            alreadyClaimed: true,
+            mysteryRewardClaimed: true,
+          };
+        }
+      } catch {
+        // Fall through to standard error handler
+      }
+    }
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
 

@@ -4,10 +4,12 @@ import {
   Check,
   Clock,
   Gift,
+  HelpCircle,
   Lock,
   LogIn,
   ShoppingBag,
   Sparkles,
+  Terminal,
   X,
 } from 'lucide-react';
 import { SHOP_ITEMS, ShopItemId } from '../data/shopItems';
@@ -17,6 +19,9 @@ import {
   formatDailyCoinHMS,
   getDailyCoinRemainingMs,
 } from '../utils/dailyCoin';
+import { MYSTERY_GOLD_TITLE_ID } from '../utils/researcherProfile';
+import { ChaosVoidTitle } from './ChaosVoidTitle';
+import { GoldShimmerTitle } from './GoldShimmerTitle';
 import { PixelAvatar } from './PixelAvatar';
 import { PixelFrame } from './PixelFrame';
 import { QuantaCoinIcon } from './QuantaCoinBadge';
@@ -39,6 +44,14 @@ interface ShopModalProps {
     quantaCoins: number;
   }>;
   onEquipItem: (itemId: ShopItemId) => Promise<void>;
+  mysteryRewardClaimed: boolean;
+  mysteryRewardClaimBusy: boolean;
+  onClaimMysteryReward: () => Promise<{
+    claimed: boolean;
+    alreadyClaimed: boolean;
+    mysteryRewardClaimed: boolean;
+  } | null>;
+  onToggleGoldTitle: () => Promise<void>;
   onClose: () => void;
 }
 
@@ -52,6 +65,10 @@ export const ShopModal: React.FC<ShopModalProps> = ({
   onRequestSignIn,
   onPurchaseItem,
   onEquipItem,
+  mysteryRewardClaimed,
+  mysteryRewardClaimBusy,
+  onClaimMysteryReward,
+  onToggleGoldTitle,
   onClose,
 }) => {
   const th = language === 'th';
@@ -60,6 +77,8 @@ export const ShopModal: React.FC<ShopModalProps> = ({
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [busyItemId, setBusyItemId] = useState<ShopItemId | null>(null);
   const [equippingId, setEquippingId] = useState<ShopItemId | null>(null);
+  const [goldEquipping, setGoldEquipping] = useState(false);
+  const [surpriseOpen, setSurpriseOpen] = useState(false);
   const [feedback, setFeedback] = useState<{
     type: 'success' | 'warning' | 'error';
     message: string;
@@ -68,6 +87,12 @@ export const ShopModal: React.FC<ShopModalProps> = ({
   const isLoggedIn = Boolean(profile);
   const balance = profile ? Math.max(0, Math.floor(profile.quantaCoins ?? 0)) : 0;
   const ownedSet = new Set(profile?.ownedShopItems ?? []);
+  const isGoldOwned = isLoggedIn && (mysteryRewardClaimed || Boolean(profile?.mysteryRewardClaimed));
+  const isGoldEquipped = isLoggedIn && profile?.equippedTitle === MYSTERY_GOLD_TITLE_ID;
+
+  const limitedItem =
+    SHOP_ITEMS.find((it) => it.id === 'chaos_void' || it.tier === 'limited') ?? SHOP_ITEMS[0];
+  const regularItems = SHOP_ITEMS.filter((it) => it.id !== limitedItem.id);
 
   useEffect(() => {
     setNowMs(Date.now());
@@ -222,13 +247,79 @@ export const ShopModal: React.FC<ShopModalProps> = ({
     }
   };
 
+  const handleClaimMystery = async () => {
+    if (!isLoggedIn || isGoldOwned || mysteryRewardClaimBusy) return;
+    setFeedback(null);
+    try {
+      const res = await onClaimMysteryReward();
+      if (!res) return;
+      if (res.claimed) {
+        setSurpriseOpen(true);
+      } else if (res.alreadyClaimed) {
+        setFeedback({
+          type: 'warning',
+          message: th
+            ? 'คุณได้กดรับรางวัลลึกลับนี้ไปแล้ว'
+            : zh
+            ? '您已经领取过该神秘奖励。'
+            : 'You have already claimed this mystery reward.',
+        });
+      }
+    } catch {
+      setFeedback({
+        type: 'error',
+        message: th
+          ? 'ไม่สามารถรับรางวัลได้ กรุณาลองใหม่อีกครั้ง'
+          : zh
+          ? '领取失败，请稍后重试。'
+          : 'Unable to claim reward. Please try again.',
+      });
+    }
+  };
+
+  const handleToggleGold = async () => {
+    if (!isLoggedIn || !isGoldOwned || goldEquipping) return;
+    setGoldEquipping(true);
+    setFeedback(null);
+    try {
+      const wasEquipped = isGoldEquipped;
+      await onToggleGoldTitle();
+      setFeedback({
+        type: 'success',
+        message: wasEquipped
+          ? th
+            ? 'ถอดป้ายชื่อพิเศษสีทองกลับเป็นค่าเริ่มต้นเรียบร้อยแล้ว'
+            : zh
+            ? '已卸下尊贵金色称号并恢复默认称号。'
+            : 'Luxury Gold title unequipped and reverted to default.'
+          : th
+          ? 'สวมใส่ป้ายชื่อพิเศษสีทองบนโปรไฟล์เรียบร้อยแล้ว'
+          : zh
+          ? '已成功装备尊贵金色称号至个人档案！'
+          : 'Luxury Gold title equipped on your Researcher profile!',
+      });
+      setSurpriseOpen(false);
+    } catch {
+      setFeedback({
+        type: 'error',
+        message: th
+          ? 'ไม่สามารถเปลี่ยนการสวมใส่ได้ กรุณาลองใหม่'
+          : zh
+          ? '操作失败，请重试。'
+          : 'Failed to update equipment. Please retry.',
+      });
+    } finally {
+      setGoldEquipping(false);
+    }
+  };
+
   return (
     <div
       role="dialog"
       aria-modal="true"
       className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/90 backdrop-blur-xs px-3 sm:px-4 py-3 sm:py-4"
     >
-      <div className="w-full max-w-2xl bg-[var(--theme-bg-panel)] border-2 border-[#FACC15]/85 shadow-[0_0_32px_rgba(250,204,21,0.2),4px_4px_0_rgba(2,6,23,0.95)] flex flex-col max-h-[85dvh] font-sans">
+      <div className="w-full max-w-2xl sm:max-w-3xl bg-[var(--theme-bg-panel)] border-2 border-[#FACC15]/85 shadow-[0_0_32px_rgba(250,204,21,0.2),4px_4px_0_rgba(2,6,23,0.95)] flex flex-col max-h-[90dvh] font-sans">
         {/* Pinned Header */}
         <div className="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 px-4 pt-3.5 pb-3 sm:px-6 sm:pt-5 sm:pb-3.5 border-b border-slate-800 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
@@ -241,10 +332,10 @@ export const ShopModal: React.FC<ShopModalProps> = ({
               </h2>
               <p className="font-mono-num text-[11px] text-slate-400 truncate">
                 {th
-                  ? 'ไอเทมระดับพรีเมียมสำหรับแลกด้วย Quanta Coin (2 รายการ)'
+                  ? `ไอเทมพิเศษและ Limited Edition สำหรับแลกด้วย Quanta Coin (${SHOP_ITEMS.length} รายการ)`
                   : zh
-                  ? '仅限使用量子币兑换的典藏限定外观（共 2 件）'
-                  : 'Exclusive Quanta Coin Collection (2 Limited Items)'}
+                  ? `仅限使用量子币兑换的典藏与限量外观（共 ${SHOP_ITEMS.length} 件）`
+                  : `Exclusive & Limited Edition Quanta Coin Collection (${SHOP_ITEMS.length} Items)`}
               </p>
             </div>
           </div>
@@ -281,7 +372,7 @@ export const ShopModal: React.FC<ShopModalProps> = ({
         </div>
 
         {/* Scrollable Middle Body */}
-        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 py-3.5 sm:px-6 sm:py-4 space-y-3.5">
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-3.5 sm:px-6 py-3.5 sm:py-4 space-y-3.5 sm:space-y-4">
           {/* Status / Warning / Auth Banner */}
           {!isLoggedIn && (
             <div className="flex flex-wrap items-center justify-between gap-2.5 bg-[var(--theme-bg-surface)] border border-[var(--theme-accent)]/55 px-3.5 py-2.5 text-xs">
@@ -326,7 +417,7 @@ export const ShopModal: React.FC<ShopModalProps> = ({
 
           {/* Daily Free +5 Quanta Coin Panel */}
           <div
-            className={`flex flex-wrap items-center justify-between gap-3 px-3.5 py-3 border-2 ${
+            className={`w-full flex items-center justify-between gap-3 px-3.5 py-3 border-2 ${
               !isLoggedIn
                 ? 'bg-[var(--theme-bg-deep)]/90 border-slate-700/90'
                 : dailyReady
@@ -334,9 +425,9 @@ export const ShopModal: React.FC<ShopModalProps> = ({
                 : 'bg-[var(--theme-bg-deep)]/90 border-slate-700/80'
             }`}
           >
-            <div className="flex items-center gap-2.5 min-w-0">
+            <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
               <div
-                className={`relative w-9 h-9 flex items-center justify-center border shrink-0 ${
+                className={`relative w-9 h-9 sm:w-10 sm:h-10 flex items-center justify-center border shrink-0 ${
                   dailyReady
                     ? 'bg-amber-500/20 border-[#FACC15] text-[#FEF08A]'
                     : 'bg-slate-900/90 border-slate-700 text-slate-400'
@@ -356,9 +447,9 @@ export const ShopModal: React.FC<ShopModalProps> = ({
                   />
                 )}
               </div>
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="font-pixel text-[11px] font-bold text-[#FEF08A] tracking-wide">
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <span className="font-pixel text-[11px] sm:text-xs font-bold text-[#FEF08A] tracking-wide">
                     {th
                       ? 'รับเหรียญฟรีประจำวัน'
                       : zh
@@ -369,7 +460,7 @@ export const ShopModal: React.FC<ShopModalProps> = ({
                     +{DAILY_QUANTA_COIN_AMOUNT} QC
                   </span>
                 </div>
-                <p className="font-mono-num text-[11px] text-slate-300/85 leading-snug mt-0.5">
+                <p className="font-mono-num text-[11px] text-slate-300/85 leading-snug mt-0.5 truncate">
                   {!isLoggedIn
                     ? th
                       ? 'เข้าสู่ระบบก่อนเพื่อรับฟรี +5 Quanta Coin ทุก 24 ชั่วโมง'
@@ -391,57 +482,419 @@ export const ShopModal: React.FC<ShopModalProps> = ({
               </div>
             </div>
 
-            {!isLoggedIn ? (
-              <button
-                type="button"
-                disabled={authBusy}
-                onClick={onRequestSignIn}
-                className="inline-flex items-center justify-center gap-1.5 min-h-[38px] px-3 py-1.5 bg-[var(--theme-bg-surface)] hover:bg-[var(--theme-bg-hover)] disabled:opacity-60 border border-[var(--theme-accent)]/70 font-pixel text-[10px] text-[var(--theme-accent-text)] cursor-pointer shrink-0 ml-auto"
-              >
-                <LogIn className="w-3.5 h-3.5 shrink-0" />
-                <span>{th ? 'เข้าสู่ระบบ' : zh ? '请先登录' : 'SIGN IN'}</span>
-              </button>
-            ) : dailyReady ? (
-              <button
-                type="button"
-                disabled={dailyCoinClaimBusy}
-                onClick={() => void handleDailyClaim()}
-                className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3.5 py-2 bg-gradient-to-b from-[#FACC15] to-[#CA8A04] hover:from-[#FEF08A] hover:to-[#EAB308] disabled:opacity-60 border-2 border-[#FEF08A] font-pixel text-[11px] font-bold text-slate-950 cursor-pointer shrink-0 ml-auto shadow-[0_0_14px_rgba(250,204,21,0.32),2px_2px_0_rgba(2,6,23,0.9)]"
-              >
-                <QuantaCoinIcon size={14} />
-                <span>
-                  {dailyCoinClaimBusy
-                    ? th
-                      ? 'กำลังรับ...'
+            <div className="shrink-0 flex items-center ml-2">
+              {!isLoggedIn ? (
+                <button
+                  type="button"
+                  disabled={authBusy}
+                  onClick={onRequestSignIn}
+                  className="inline-flex items-center justify-center gap-1.5 min-h-[38px] px-3 py-1.5 bg-[var(--theme-bg-surface)] hover:bg-[var(--theme-bg-hover)] disabled:opacity-60 border border-[var(--theme-accent)]/70 font-pixel text-[10px] text-[var(--theme-accent-text)] cursor-pointer whitespace-nowrap"
+                >
+                  <LogIn className="w-3.5 h-3.5 shrink-0" />
+                  <span>{th ? 'เข้าสู่ระบบ' : zh ? '请先登录' : 'SIGN IN'}</span>
+                </button>
+              ) : dailyReady ? (
+                <button
+                  type="button"
+                  disabled={dailyCoinClaimBusy}
+                  onClick={() => void handleDailyClaim()}
+                  className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3.5 py-2 bg-gradient-to-b from-[#FACC15] to-[#CA8A04] hover:from-[#FEF08A] hover:to-[#EAB308] disabled:opacity-60 border-2 border-[#FEF08A] font-pixel text-[11px] font-bold text-slate-950 cursor-pointer shadow-[0_0_14px_rgba(250,204,21,0.32),2px_2px_0_rgba(2,6,23,0.9)] whitespace-nowrap"
+                >
+                  <QuantaCoinIcon size={14} />
+                  <span>
+                    {dailyCoinClaimBusy
+                      ? th
+                        ? 'กำลังรับ...'
+                        : zh
+                        ? '领取中...'
+                        : 'CLAIMING...'
+                      : th
+                      ? `กดรับฟรี +${DAILY_QUANTA_COIN_AMOUNT} QC`
                       : zh
-                      ? '领取中...'
-                      : 'CLAIMING...'
+                      ? `领取 +${DAILY_QUANTA_COIN_AMOUNT} QC`
+                      : `CLAIM +${DAILY_QUANTA_COIN_AMOUNT} QC`}
+                  </span>
+                </button>
+              ) : (
+                <div
+                  role="status"
+                  aria-label={th ? `รอรับเหรียญฟรีในอีก ${formatDailyCoinHMS(dailyRemainingMs)}` : `Cooldown ${formatDailyCoinHMS(dailyRemainingMs)}`}
+                  className="inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 bg-slate-950/90 border border-slate-700 font-mono-num text-xs font-bold text-slate-300 tabular-nums select-none whitespace-nowrap"
+                >
+                  <Clock className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                  <span>{formatDailyCoinHMS(dailyRemainingMs)}</span>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Mystery Free Reward Panel (Logged-in Only, One-time Surprise) */}
+          <div
+            className={`px-3.5 py-3 border-2 ${
+              !isLoggedIn
+                ? 'bg-[var(--theme-bg-deep)]/90 border-slate-700/90'
+                : isGoldOwned
+                ? 'bg-gradient-to-r from-[#1A1303]/95 via-[#0F0B02]/95 to-[#1A1303]/95 border-[#FACC15]/80 shadow-[0_0_20px_rgba(250,204,21,0.18)]'
+                : 'mystery-reward-card bg-gradient-to-r from-[#170B2A]/95 via-[#0B0816]/95 to-[#1C1404]/95 border-[#C084FC]/85'
+            }`}
+          >
+            {isLoggedIn && !isGoldOwned && (
+              <div aria-hidden="true" className="mystery-reward-sweep" />
+            )}
+
+            <div className="relative z-10 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                <div
+                  className={`relative w-10 h-10 flex items-center justify-center border-2 shrink-0 ${
+                    !isLoggedIn
+                      ? 'bg-slate-900/90 border-slate-700 text-slate-400'
+                      : isGoldOwned
+                      ? 'bg-[#2A1E05] border-[#FDE047] text-[#FEF08A] shadow-[0_0_12px_rgba(250,204,21,0.3)]'
+                      : 'mystery-reward-icon bg-gradient-to-br from-[#3B0764] via-[#1E1033] to-[#422006] border-[#FDE047] text-[#FEF08A]'
+                  }`}
+                >
+                  {!isLoggedIn ? (
+                    <Lock className="w-4 h-4 text-slate-400" />
+                  ) : isGoldOwned ? (
+                    <Check className="w-5 h-5 text-[#FDE047] stroke-[2.5]" />
+                  ) : (
+                    <HelpCircle className="w-5 h-5 text-[#FEF08A]" />
+                  )}
+                </div>
+
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="font-pixel text-[11px] font-bold tracking-wide text-[#FEF08A]">
+                      {th
+                        ? isGoldOwned
+                          ? 'รับรางวัลลึกลับแล้ว'
+                          : 'กดรับรางวัลฟรี'
+                        : zh
+                        ? isGoldOwned
+                          ? '神秘奖励已领取'
+                          : '神秘免费奖励'
+                        : isGoldOwned
+                        ? 'MYSTERY REWARD CLAIMED'
+                        : 'MYSTERY FREE REWARD'}
+                    </span>
+                    <span
+                      className={`inline-flex items-center px-1.5 py-0.5 border font-mono-num text-[9px] font-bold tracking-wider uppercase ${
+                        isGoldOwned
+                          ? 'bg-amber-500/20 border-[#FACC15]/80 text-[#FEF08A]'
+                          : !isLoggedIn
+                          ? 'bg-slate-900 border-slate-700 text-slate-400'
+                          : 'bg-purple-500/25 border-[#E879F9]/80 text-[#F5D0FE]'
+                      }`}
+                    >
+                      {isGoldOwned
+                        ? th
+                          ? 'รับแล้ว'
+                          : zh
+                          ? '已领取'
+                          : 'CLAIMED'
+                        : '???'}
+                    </span>
+                  </div>
+                  <p className="font-mono-num text-[11px] text-slate-300/90 leading-snug mt-0.5">
+                    {!isLoggedIn
+                      ? th
+                        ? 'สำหรับสมาชิกเท่านั้น กรุณาเข้าสู่ระบบก่อนเพื่อเปิดรับรางวัลลึกลับ'
+                        : zh
+                        ? '仅限已登录玩家，请先登录后再开启神秘免费奖励'
+                        : 'Members only. Sign in first to unlock this mystery reward.'
+                      : isGoldOwned
+                      ? th
+                        ? 'แทนคำขอบคุณที่เล่นเกมsubatomic หวังว่าจะเจอคุณอีก'
+                        : zh
+                        ? '感谢游玩 SUBATOMIC，期待与你再次相遇。'
+                        : 'In gratitude for playing SUBATOMIC. Hope to see you again.'
+                      : th
+                      ? 'กล่องปริศนาสุดพิเศษสำหรับผู้เล่นที่ล็อกอินแล้ว กดเปิดเพื่อรับเซอร์ไพรส์'
+                      : zh
+                      ? '专为已登录玩家准备的神秘礼盒，点击揭晓特别惊喜'
+                      : 'A sealed mystery gift for signed-in players. Tap to reveal what waits inside.'}
+                  </p>
+                </div>
+              </div>
+
+              {!isLoggedIn ? (
+                <button
+                  type="button"
+                  disabled={authBusy}
+                  onClick={onRequestSignIn}
+                  className="inline-flex items-center justify-center gap-1.5 min-h-[38px] px-3 py-1.5 bg-[var(--theme-bg-surface)] hover:bg-[var(--theme-bg-hover)] disabled:opacity-60 border border-[var(--theme-accent)]/70 font-pixel text-[10px] text-[var(--theme-accent-text)] cursor-pointer shrink-0 ml-auto"
+                >
+                  <LogIn className="w-3.5 h-3.5 shrink-0" />
+                  <span>{th ? 'เข้าสู่ระบบก่อน' : zh ? '请先登录' : 'SIGN IN FIRST'}</span>
+                </button>
+              ) : isGoldOwned ? (
+                <button
+                  type="button"
+                  disabled
+                  aria-disabled="true"
+                  className="inline-flex items-center justify-center gap-1.5 min-h-[38px] px-3.5 py-1.5 bg-slate-950/90 border border-[#FACC15]/50 font-pixel text-[10px] font-bold text-[#FEF08A]/80 shrink-0 ml-auto cursor-not-allowed select-none"
+                >
+                  <Check className="w-3.5 h-3.5 text-[#FDE047] shrink-0" />
+                  <span>{th ? 'รับแล้ว' : zh ? '已领取' : 'CLAIMED'}</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  disabled={mysteryRewardClaimBusy}
+                  onClick={() => void handleClaimMystery()}
+                  className="inline-flex items-center justify-center gap-1.5 min-h-[42px] px-4 py-2 bg-gradient-to-r from-[#7E22CE] via-[#CA8A04] to-[#EAB308] hover:from-[#9333EA] hover:via-[#EAB308] hover:to-[#FEF08A] disabled:opacity-60 border-2 border-[#FEF08A] font-pixel text-[11px] font-bold text-white shadow-[0_0_20px_rgba(250,204,21,0.38),2px_2px_0_rgba(2,6,23,0.92)] cursor-pointer shrink-0 ml-auto transition-all"
+                >
+                  <Sparkles className="w-3.5 h-3.5 text-[#FEF9C3] shrink-0" />
+                  <span>
+                    {mysteryRewardClaimBusy
+                      ? th
+                        ? 'กำลังเปิด...'
+                        : zh
+                        ? '开启中...'
+                        : 'OPENING...'
+                      : th
+                      ? 'กดรับรางวัลฟรี'
+                      : zh
+                      ? '领取神秘奖励'
+                      : 'CLAIM MYSTERY'}
+                  </span>
+                </button>
+              )}
+            </div>
+
+            {isLoggedIn && isGoldOwned && (
+              <div className="relative z-10 mt-3 pt-2.5 border-t border-[#FACC15]/25 flex flex-wrap items-center justify-between gap-2.5">
+                <div className="min-w-0 flex-1">
+                  <GoldShimmerTitle language={language} variant="selector" className="w-full" />
+                </div>
+                <button
+                  type="button"
+                  disabled={goldEquipping}
+                  onClick={() => void handleToggleGold()}
+                  className={`min-h-[40px] px-3.5 py-2 border-2 font-pixel text-[10px] font-bold tracking-wider whitespace-nowrap cursor-pointer transition-colors disabled:opacity-60 shrink-0 ${
+                    isGoldEquipped
+                      ? 'bg-slate-900 hover:bg-rose-950/60 border-[#FACC15]/80 hover:border-rose-400/80 text-[#FEF08A] hover:text-rose-200'
+                      : 'bg-gradient-to-b from-[#FDE047] to-[#CA8A04] hover:from-[#FEF08A] hover:to-[#EAB308] border-[#FEF9C3] text-slate-950 shadow-[0_0_16px_rgba(250,204,21,0.32)]'
+                  }`}
+                >
+                  {goldEquipping
+                    ? th
+                      ? 'กำลังอัปเดต...'
+                      : zh
+                      ? '处理中...'
+                      : 'UPDATING...'
+                    : isGoldEquipped
+                    ? th
+                      ? 'ถอดออก (ค่าเริ่มต้น)'
+                      : zh
+                      ? '卸下 (恢复默认)'
+                      : 'UNEQUIP'
                     : th
-                    ? `กดรับฟรี +${DAILY_QUANTA_COIN_AMOUNT} QC`
+                    ? 'สวมใส่เลย'
                     : zh
-                    ? `领取 +${DAILY_QUANTA_COIN_AMOUNT} QC`
-                    : `CLAIM +${DAILY_QUANTA_COIN_AMOUNT} QC`}
-                </span>
-              </button>
-            ) : (
-              <div
-                role="status"
-                className="inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 bg-slate-950/90 border border-slate-700 font-mono-num text-xs font-bold text-slate-300 tabular-nums shrink-0 ml-auto select-none"
-              >
-                <Clock className="w-3.5 h-3.5 text-slate-500 shrink-0" />
-                <span>{formatDailyCoinHMS(dailyRemainingMs)}</span>
+                    ? '立即装备'
+                    : 'EQUIP NOW'}
+                </button>
               </div>
             )}
           </div>
 
-          {/* Strictly 2 Exclusive Premium Shop Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4">
-            {SHOP_ITEMS.map((item) => {
+          {/* Limited Edition Featured Card (Full-width, 3 distinct vertical flexbox layers) */}
+          {(() => {
+            const owned = ownedSet.has(limitedItem.id);
+            const isEquipped = profile?.equippedTitle === limitedItem.titleId;
+            const insufficient = isLoggedIn && !owned && balance < limitedItem.price;
+            const isBuying = busyItemId === limitedItem.id;
+            const isEquipping = equippingId === limitedItem.id;
+
+            const title = th ? limitedItem.nameTh : zh ? limitedItem.nameZh : limitedItem.nameEn;
+            const subtitle = th ? limitedItem.subtitleTh : zh ? limitedItem.subtitleZh : limitedItem.subtitleEn;
+            const desc = th ? limitedItem.descTh : zh ? limitedItem.descZh : limitedItem.descEn;
+
+            return (
+              <div
+                key={limitedItem.id}
+                className={`w-full relative chaos-void-card-shell bg-gradient-to-br from-[#02170A] via-[#010B05] to-[#000502] border-2 p-3.5 sm:p-5 transition-colors overflow-hidden ${
+                  isEquipped
+                    ? 'border-[#00FF66] shadow-[0_0_32px_rgba(0,255,102,0.4)]'
+                    : 'border-[#00FF66]/90 shadow-[0_0_28px_rgba(0,255,102,0.28)]'
+                }`}
+              >
+                <div aria-hidden="true" className="pointer-events-none chaos-void-scanlines opacity-35" />
+                <div aria-hidden="true" className="pointer-events-none chaos-void-sweep-bar opacity-60" />
+
+                {/* 3 Distinct Vertical Non-overlapping Layers */}
+                <div className="relative z-10 flex flex-col gap-3.5 w-full">
+                  {/* Layer 1 (Top): Badges (Left) + Price (Right) */}
+                  <div className="flex items-center justify-between gap-2.5 w-full">
+                    <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                      <span className="chaos-void-limited-badge inline-flex items-center gap-1.5 px-2.5 py-1 bg-[#00FF66] border border-[#DCFCE7] font-chaos-display text-[10px] font-black tracking-[0.16em] text-[#010A04] uppercase">
+                        <Terminal className="w-3 h-3 shrink-0" />
+                        <span>LIMITED EDITION</span>
+                      </span>
+                      <span className="inline-flex items-center px-2 py-0.5 bg-[#021A0B] border border-[#00FF66]/60 font-chaos-mono text-[9px] tracking-[0.14em] text-[#86EFAC] uppercase">
+                        {th ? 'สกินฉายา' : zh ? '称号皮肤' : 'TITLE SKIN'}
+                      </span>
+                    </div>
+
+                    <div className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-[#010A04]/90 border border-[#00FF66]/75 font-mono-num tabular-nums text-sm font-bold text-[#86EFAC] shadow-[0_0_12px_rgba(0,255,102,0.22)] shrink-0">
+                      <span>{limitedItem.price}</span>
+                      <QuantaCoinIcon size={16} />
+                    </div>
+                  </div>
+
+                  {/* Layer 2 (Middle): Matrix Rain Preview Frame (Fixed height h-44, locked overflow: hidden) */}
+                  <div className="w-full h-44 overflow-hidden relative border border-[#00FF66]/65 bg-[#010803] flex items-center justify-center shadow-[inset_0_0_24px_rgba(0,255,102,0.14)]">
+                    <ChaosVoidTitle
+                      language={language}
+                      variant="showcase"
+                      showLimitedTag
+                      className="!w-full !h-full !min-h-0 !border-0 !bg-transparent"
+                    />
+                  </div>
+
+                  {/* Layer 3 (Bottom): Title Name + Short Description above Buy/Equip Actions with clear gap-3 */}
+                  <div className="flex flex-col gap-3 w-full">
+                    {/* Title Name & Description */}
+                    <div className="space-y-1">
+                      <div className="font-chaos-mono text-[10px] tracking-wider text-[#00FF66] uppercase">
+                        {subtitle}
+                      </div>
+                      <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                        <h3 className="text-sm sm:text-base font-bold leading-snug text-[#ECFDF5] tracking-wide">
+                          {title}
+                        </h3>
+                        {(th || zh) && (
+                          <span className="font-chaos-mono text-[11px] tracking-[0.14em] text-[#86EFAC]/80">
+                            / {limitedItem.nameEn}
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-xs leading-relaxed text-emerald-100/80">
+                        {desc}
+                      </p>
+                      <div className="flex flex-wrap items-center gap-1.5 pt-0.5 font-chaos-mono text-[10px] text-[#86EFAC]/75">
+                        <span className="px-1.5 py-0.5 bg-[#010A04] border border-[#00FF66]/35">
+                          EN: {limitedItem.nameEn}
+                        </span>
+                        <span className="px-1.5 py-0.5 bg-[#010A04] border border-[#00FF66]/35">
+                          TH: {limitedItem.nameTh}
+                        </span>
+                        <span className="px-1.5 py-0.5 bg-[#010A04] border border-[#00FF66]/35">
+                          ZH: {limitedItem.nameZh}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Action Footer */}
+                    <div className="pt-2.5 border-t border-[#00FF66]/30 space-y-2">
+                      {owned ? (
+                        isEquipped ? (
+                          <>
+                            <div className="flex items-center justify-center gap-1.5 text-[11px] font-mono-num text-emerald-300">
+                              <Check className="w-3.5 h-3.5 text-emerald-300 shrink-0" />
+                              <span>
+                                {th
+                                  ? 'สวมใส่อยู่ในโปรไฟล์'
+                                  : zh
+                                  ? '当前已装备于个人档案'
+                                  : 'Equipped on profile'}
+                              </span>
+                            </div>
+                            <button
+                              type="button"
+                              disabled={isEquipping}
+                              onClick={() => void handleEquip(limitedItem.id, true)}
+                              className="w-full min-h-[44px] py-2.5 px-3 disabled:opacity-60 border-2 font-pixel text-xs font-bold tracking-wider transition-colors cursor-pointer bg-[#021208] hover:bg-rose-950/60 border-[#00FF66]/80 hover:border-rose-400/80 text-[#86EFAC] hover:text-rose-200"
+                            >
+                              {isEquipping
+                                ? th
+                                  ? 'กำลังถอดออก...'
+                                  : zh
+                                  ? '卸下中...'
+                                  : 'UNEQUIPPING...'
+                                : th
+                                ? 'ถอดออก (ค่าเริ่มต้น)'
+                                : zh
+                                ? '卸下 (恢复默认)'
+                                : 'UNEQUIP (DEFAULT)'}
+                            </button>
+                          </>
+                        ) : (
+                          <button
+                            type="button"
+                            disabled={isEquipping}
+                            onClick={() => void handleEquip(limitedItem.id, false)}
+                            className="w-full min-h-[44px] py-2.5 px-3 disabled:opacity-60 border-2 font-pixel text-xs font-bold tracking-wider transition-all cursor-pointer bg-[#00FF66] hover:bg-[#4ADE80] border-[#DCFCE7] text-[#010A04] shadow-[0_0_20px_rgba(0,255,102,0.4)]"
+                          >
+                            {isEquipping
+                              ? th
+                                ? 'กำลังสวมใส่...'
+                                : zh
+                                ? '装备中...'
+                                : 'EQUIPPING...'
+                              : th
+                              ? 'สวมใส่เลย'
+                              : zh
+                              ? '立即装备'
+                              : 'EQUIP NOW'}
+                          </button>
+                        )
+                      ) : (
+                        <>
+                          {insufficient && (
+                            <div className="text-[11px] font-mono-num tabular-nums text-amber-300 text-center">
+                              {th
+                                ? `Quanta Coin ไม่พอ (ขาดอีก ${limitedItem.price - balance} เหรียญ)`
+                                : zh
+                                ? `量子币不足（还差 ${limitedItem.price - balance} 枚）`
+                                : `Insufficient balance (need ${limitedItem.price - balance} more)`}
+                            </div>
+                          )}
+                          <button
+                            type="button"
+                            disabled={isBuying || authBusy}
+                            onClick={() => void handleBuy(limitedItem.id, limitedItem.price)}
+                            className={`w-full min-h-[44px] py-2.5 px-3 border-2 font-pixel text-xs font-bold tracking-wider inline-flex items-center justify-center gap-2 transition-all cursor-pointer ${
+                              insufficient
+                                ? 'bg-slate-900/90 border-amber-500/50 text-amber-200/85 hover:border-amber-400'
+                                : 'bg-gradient-to-b from-[#00FF66] to-[#059669] hover:from-[#86EFAC] hover:to-[#10B981] border-[#DCFCE7] text-[#010A04] shadow-[0_0_22px_rgba(0,255,102,0.38)]'
+                            }`}
+                          >
+                            <QuantaCoinIcon size={15} />
+                            <span>
+                              {isBuying
+                                ? th
+                                  ? 'กำลังทำรายการ...'
+                                  : zh
+                                  ? '正在购买...'
+                                  : 'PURCHASING...'
+                                : th
+                                ? `ซื้อด้วย ${limitedItem.price} Quanta Coin`
+                                : zh
+                                ? `${limitedItem.price} 量子币购买`
+                                : `BUY FOR ${limitedItem.price} QUANTA COIN`}
+                            </span>
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
+
+          {/* Regular Premium Items: Symmetrical 2-Column Grid (items-stretch, mt-auto aligned buttons) */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch">
+            {regularItems.map((item) => {
               const owned = ownedSet.has(item.id);
               const isEquipped =
                 item.kind === 'avatar'
                   ? profile?.selectedAvatar === item.avatarId
-                  : profile?.selectedFrame === item.frameId;
+                  : item.kind === 'frame'
+                  ? profile?.selectedFrame === item.frameId
+                  : profile?.equippedTitle === item.titleId;
               const insufficient = isLoggedIn && !owned && balance < item.price;
               const isBuying = busyItemId === item.id;
               const isEquipping = equippingId === item.id;
@@ -453,16 +906,17 @@ export const ShopModal: React.FC<ShopModalProps> = ({
               return (
                 <div
                   key={item.id}
-                  className={`shop-premium-card h-auto flex flex-col justify-between gap-3 sm:gap-4 p-3.5 sm:p-4 border-2 bg-gradient-to-b from-[var(--theme-bg-elevated)] via-[var(--theme-bg-panel)] to-[var(--theme-bg-deep)] transition-colors ${
+                  className={`h-full flex flex-col justify-between p-3.5 sm:p-4 border-2 transition-colors relative shop-premium-card bg-gradient-to-b from-[var(--theme-bg-elevated)] via-[var(--theme-bg-panel)] to-[var(--theme-bg-deep)] ${
                     isEquipped
                       ? 'border-emerald-400 shadow-[0_0_24px_rgba(52,211,153,0.22)]'
                       : 'border-[#FACC15]/85 shadow-[0_0_24px_rgba(250,204,21,0.18)]'
                   }`}
                 >
-                  <div aria-hidden="true" className="shop-premium-card-sheen" />
+                  <div aria-hidden="true" className="shop-premium-card-sheen pointer-events-none" />
 
-                  {/* Top Exclusive Tag + Preview + Metadata */}
-                  <div className="relative z-10 space-y-2.5 sm:space-y-3">
+                  {/* Top Details (Badge, Price, Preview, Description) */}
+                  <div className="relative z-10 flex flex-col gap-3">
+                    {/* Header Badge & Price */}
                     <div className="flex items-center justify-between gap-2">
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-amber-500/15 border border-[#FACC15]/70 font-pixel text-[9px] tracking-wider text-[#FEF08A]">
                         <Sparkles className="w-3 h-3 text-[#FACC15]" />
@@ -470,13 +924,14 @@ export const ShopModal: React.FC<ShopModalProps> = ({
                           {th ? 'พรีเมียมพิเศษ' : zh ? '典藏限定' : 'EXCLUSIVE'}
                         </span>
                       </span>
-                      <div className="inline-flex items-center gap-1 font-mono-num tabular-nums text-xs font-bold text-[#FEF08A]">
+
+                      <div className="inline-flex items-center gap-1.5 font-mono-num tabular-nums font-bold text-xs text-[#FEF08A]">
                         <span>{item.price}</span>
                         <QuantaCoinIcon size={15} />
                       </div>
                     </div>
 
-                    {/* Compact Animated Pixel Preview Pedestal */}
+                    {/* Preview Pedestal (Uniform height for symmetry) */}
                     <div className="relative flex items-center justify-center h-28 sm:h-32 bg-[#040712]/90 border border-[#FACC15]/35 overflow-hidden">
                       <div
                         aria-hidden="true"
@@ -501,22 +956,22 @@ export const ShopModal: React.FC<ShopModalProps> = ({
                       </div>
                     </div>
 
-                    {/* Item Metadata */}
+                    {/* Metadata */}
                     <div className="space-y-1">
-                      <div className="font-pixel text-[10px] tracking-wider text-[var(--theme-accent)]">
+                      <div className="font-pixel text-[10px] text-[var(--theme-accent)] tracking-wider">
                         {subtitle}
                       </div>
                       <h3 className="text-sm sm:text-base font-bold text-white leading-snug">
                         {title}
                       </h3>
-                      <p className="text-xs text-slate-300 leading-relaxed">
+                      <p className="text-xs leading-relaxed text-slate-300">
                         {desc}
                       </p>
                     </div>
                   </div>
 
-                  {/* Action Footer */}
-                  <div className="relative z-10 pt-2.5 border-t border-slate-800/90 space-y-2">
+                  {/* Action Footer pinned to bottom plane with mt-auto */}
+                  <div className="relative z-10 mt-auto pt-3 border-t border-slate-800/90 space-y-2">
                     {owned ? (
                       isEquipped ? (
                         <>
@@ -534,7 +989,7 @@ export const ShopModal: React.FC<ShopModalProps> = ({
                             type="button"
                             disabled={isEquipping}
                             onClick={() => void handleEquip(item.id, true)}
-                            className="w-full min-h-[44px] py-2.5 px-3 bg-slate-900/90 hover:bg-rose-950/60 disabled:opacity-60 border-2 border-emerald-400/80 hover:border-rose-400/80 text-emerald-200 hover:text-rose-200 font-pixel text-xs font-bold tracking-wider transition-colors cursor-pointer"
+                            className="w-full min-h-[44px] py-2.5 px-3 disabled:opacity-60 border-2 font-pixel text-xs font-bold tracking-wider transition-colors cursor-pointer bg-slate-900/90 hover:bg-rose-950/60 border-emerald-400/80 hover:border-rose-400/80 text-emerald-200 hover:text-rose-200"
                           >
                             {isEquipping
                               ? th
@@ -554,7 +1009,7 @@ export const ShopModal: React.FC<ShopModalProps> = ({
                           type="button"
                           disabled={isEquipping}
                           onClick={() => void handleEquip(item.id, false)}
-                          className="w-full min-h-[44px] py-2.5 px-3 bg-[var(--theme-accent)] hover:bg-[var(--theme-accent-light)] disabled:opacity-60 border-2 border-[var(--theme-accent-text)] text-slate-950 font-pixel text-xs font-bold tracking-wider transition-all cursor-pointer shadow-[0_0_16px_rgba(var(--theme-glow-rgb),0.35)]"
+                          className="w-full min-h-[44px] py-2.5 px-3 disabled:opacity-60 border-2 font-pixel text-xs font-bold tracking-wider transition-all cursor-pointer bg-[var(--theme-accent)] hover:bg-[var(--theme-accent-light)] border-[var(--theme-accent-text)] text-slate-950 shadow-[0_0_16px_rgba(var(--theme-glow-rgb),0.35)]"
                         >
                           {isEquipping
                             ? th
@@ -632,6 +1087,80 @@ export const ShopModal: React.FC<ShopModalProps> = ({
           </button>
         </div>
       </div>
+
+      {/* Surprise Gratitude Reward Modal */}
+      {surpriseOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/92 backdrop-blur-sm px-4 py-6"
+        >
+          <div className="relative w-full max-w-lg overflow-hidden bg-gradient-to-b from-[#1C1404] via-[#0B0812] to-[#060913] border-2 border-[#FDE047] shadow-[0_0_48px_rgba(250,204,21,0.36),6px_6px_0_rgba(2,6,23,0.96)] p-5 sm:p-7 space-y-5 text-center font-sans">
+            <div aria-hidden="true" className="pointer-events-none luxury-gold-sweep-bar opacity-60" />
+
+            <div className="relative z-10 flex flex-col items-center gap-2">
+              <div className="w-12 h-12 flex items-center justify-center bg-[#FACC15]/15 border-2 border-[#FEF08A] text-[#FEF08A] shadow-[0_0_24px_rgba(250,204,21,0.45)]">
+                <Sparkles className="w-6 h-6 text-[#FEF08A]" />
+              </div>
+              <div className="font-mono-num text-[10px] font-bold tracking-[0.26em] text-[#FDE047] uppercase">
+                {th ? 'ปลดล็อกรางวัลพิเศษแล้ว' : zh ? '特别奖励已解锁' : 'SPECIAL REWARD UNLOCKED'}
+              </div>
+              <h3 className="text-base sm:text-lg font-bold text-[#FEF9C3] leading-relaxed px-1">
+                {th
+                  ? 'แทนคำขอบคุณที่เล่นเกมsubatomic หวังว่าจะเจอคุณอีก'
+                  : zh
+                  ? '感谢游玩 SUBATOMIC，期待与你再次相遇。'
+                  : 'In gratitude for playing SUBATOMIC. Hope to see you again.'}
+              </h3>
+            </div>
+
+            <div className="relative z-10 space-y-2">
+              <div className="font-mono-num text-[10px] tracking-[0.18em] text-[#FDE047]/85 uppercase">
+                {th
+                  ? 'ป้ายชื่อพิเศษ · LUXURY GOLD SHIMMER'
+                  : zh
+                  ? '专属金色流光称号'
+                  : 'EXCLUSIVE LUXURY GOLD TITLE'}
+              </div>
+              <GoldShimmerTitle language={language} variant="showcase" showSpecialTag />
+            </div>
+
+            <div className="relative z-10 flex flex-wrap items-center justify-center gap-2.5 pt-1">
+              <button
+                type="button"
+                disabled={goldEquipping}
+                onClick={() => void handleToggleGold()}
+                className="flex-1 min-w-[160px] min-h-[44px] px-4 py-2.5 bg-gradient-to-b from-[#FEF08A] via-[#FACC15] to-[#CA8A04] hover:from-[#FEF9C3] hover:to-[#EAB308] disabled:opacity-60 border-2 border-[#FEF9C3] font-pixel text-xs font-bold tracking-wider text-slate-950 shadow-[0_0_24px_rgba(250,204,21,0.45),2px_2px_0_rgba(2,6,23,0.92)] cursor-pointer transition-all"
+              >
+                {goldEquipping
+                  ? th
+                    ? 'กำลังสวมใส่...'
+                    : zh
+                    ? '装备中...'
+                    : 'EQUIPPING...'
+                  : isGoldEquipped
+                  ? th
+                    ? 'สวมใส่อยู่แล้ว'
+                    : zh
+                    ? '已装备'
+                    : 'EQUIPPED'
+                  : th
+                  ? 'สวมใส่เลย'
+                  : zh
+                  ? '立即装备'
+                  : 'EQUIP NOW'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setSurpriseOpen(false)}
+                className="min-h-[44px] px-5 py-2.5 bg-[var(--theme-bg-surface)] hover:bg-[var(--theme-bg-hover)] border-2 border-slate-600 font-pixel text-xs text-slate-200 cursor-pointer"
+              >
+                {th ? 'ปิด' : zh ? '关闭' : 'CLOSE'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

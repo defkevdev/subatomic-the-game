@@ -147,6 +147,8 @@ const VALID_TITLES = new Set<ResearcherTitleId>([
   'quark_architect_role',
   'singularity_director',
   'grand_overseer',
+  'chaos_void',
+  'gratitude_gold',
 ]);
 
 const VALID_CATEGORIES = new Set<PromptCategory>([

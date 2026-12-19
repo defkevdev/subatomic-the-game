@@ -145,6 +145,9 @@ export interface ResearcherTitleMeta {
   unlockHintEn: string;
   unlockHintZh: string;
   accentColor: string;
+  isShopExclusive?: boolean;
+  isMysteryReward?: boolean;
+  tier?: 'standard' | 'limited' | 'gold_special';
 }
 
 export const RESEARCHER_TITLES: ResearcherTitleMeta[] = [
@@ -208,11 +211,38 @@ export const RESEARCHER_TITLES: ResearcherTitleMeta[] = [
     unlockHintZh: '达到 LV. 333',
     accentColor: '#C084FC',
   },
+  {
+    id: 'chaos_void',
+    titleEn: 'THE CHAOS VOID',
+    titleTh: 'โกลาหลแห่งความว่างเปล่า',
+    titleZh: '混沌虚空',
+    unlockHintTh: 'LIMITED EDITION · ซื้อในร้านค้าควอนตัม (33 Quanta Coin)',
+    unlockHintEn: 'LIMITED EDITION · Purchase in Quantum Shop (33 Quanta Coin)',
+    unlockHintZh: 'LIMITED EDITION · 量子典藏商店购买解锁 (33 量子币)',
+    accentColor: '#00FF66',
+    isShopExclusive: true,
+    tier: 'limited',
+  },
+  {
+    id: 'gratitude_gold',
+    titleEn: 'SUBATOMIC PIONEER',
+    titleTh: 'ผู้บุกเบิกแห่ง SUBATOMIC',
+    titleZh: 'SUBATOMIC 先驱者',
+    unlockHintTh: 'รางวัลพิเศษ · กดรับฟรีในร้านค้าควอนตัม',
+    unlockHintEn: 'Special Reward · Claim free in Quantum Shop',
+    unlockHintZh: '特别奖励 · 量子典藏商店免费领取',
+    accentColor: '#FDE047',
+    isMysteryReward: true,
+    tier: 'gold_special',
+  },
 ];
+
+export const MYSTERY_GOLD_TITLE_ID: ResearcherTitleId = 'gratitude_gold';
 
 export function isTitleUnlocked(
   titleId: ResearcherTitleId,
-  profile: Pick<ResearcherProfile, 'highestTier' | 'level'>
+  profile: Pick<ResearcherProfile, 'highestTier' | 'level'> &
+    Partial<Pick<ResearcherProfile, 'ownedShopItems' | 'mysteryRewardClaimed'>>
 ): boolean {
   switch (titleId) {
     case 'lab_intern':
@@ -227,6 +257,10 @@ export function isTitleUnlocked(
       return hasReachedTier(profile.highestTier, 'krillion');
     case 'grand_overseer':
       return profile.level >= MAX_RESEARCHER_LEVEL;
+    case 'chaos_void':
+      return Boolean(profile.ownedShopItems?.includes('chaos_void'));
+    case 'gratitude_gold':
+      return Boolean(profile.mysteryRewardClaimed);
   }
 }
 
@@ -234,8 +268,10 @@ export function getHighestUnlockedTitle(
   profile: Pick<ResearcherProfile, 'highestTier' | 'level'>
 ): ResearcherTitleId {
   for (let i = RESEARCHER_TITLES.length - 1; i >= 0; i--) {
-    if (isTitleUnlocked(RESEARCHER_TITLES[i].id, profile)) {
-      return RESEARCHER_TITLES[i].id;
+    const candidate = RESEARCHER_TITLES[i];
+    if (candidate.isShopExclusive || candidate.isMysteryReward) continue;
+    if (isTitleUnlocked(candidate.id, profile)) {
+      return candidate.id;
     }
   }
   return 'lab_intern';
@@ -840,6 +876,7 @@ export function createDefaultResearcherProfile(
     quantaWelcomeClaimed: false,
     lastDailyCoinClaimAtMs: 0,
     ownedShopItems: [],
+    mysteryRewardClaimed: false,
   };
 }
 
@@ -1006,6 +1043,7 @@ export function applyRunToResearcherProfile(
     quantaWelcomeClaimed: Boolean(prev.quantaWelcomeClaimed),
     lastDailyCoinClaimAtMs: prev.lastDailyCoinClaimAtMs ?? 0,
     ownedShopItems: prev.ownedShopItems ?? [],
+    mysteryRewardClaimed: Boolean(prev.mysteryRewardClaimed),
   };
 
   return {

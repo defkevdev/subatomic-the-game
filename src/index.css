@@ -1290,6 +1290,488 @@
   will-change: transform, opacity;
 }
 
+/* === LIMITED EDITION: THE CHAOS VOID (Matrix Emerald-Black FX) === */
+.font-chaos-display {
+  font-family: 'Orbitron', 'JetBrains Mono', monospace;
+}
+
+.font-chaos-mono {
+  font-family: 'Share Tech Mono', 'JetBrains Mono', monospace;
+}
+
+@keyframes chaos-matrix-fall {
+  0% {
+    transform: translate3d(0, -108%, 0);
+  }
+  100% {
+    transform: translate3d(0, 125%, 0);
+  }
+}
+
+@keyframes chaos-conic-spin {
+  0% {
+    transform: translate(-50%, -50%) rotate(0deg);
+  }
+  100% {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
+}
+
+@keyframes chaos-flare-pulse {
+  0%, 100% {
+    opacity: 0.45;
+    transform: translate(-50%, -50%) scale(0.92);
+  }
+  50% {
+    opacity: 0.92;
+    transform: translate(-50%, -50%) scale(1.12);
+  }
+}
+
+@keyframes chaos-sweep-scan {
+  0% {
+    transform: translate3d(-140%, 0, 0) skewX(-24deg);
+    opacity: 0;
+  }
+  16% {
+    opacity: 0.72;
+  }
+  54% {
+    opacity: 0.72;
+  }
+  74%, 100% {
+    transform: translate3d(320%, 0, 0) skewX(-24deg);
+    opacity: 0;
+  }
+}
+
+@keyframes chaos-glitch-pulse {
+  0%, 84%, 100% {
+    transform: translate3d(0, 0, 0);
+    text-shadow:
+      0 0 8px rgba(0, 255, 102, 0.72),
+      0 0 18px rgba(16, 185, 129, 0.48),
+      0 1px 0 rgba(1, 10, 4, 0.95);
+  }
+  86% {
+    transform: translate3d(-1px, 0, 0);
+    text-shadow:
+      -2px 0 rgba(0, 255, 102, 0.9),
+      2px 0 rgba(5, 150, 105, 0.8),
+      0 0 16px rgba(0, 255, 102, 0.65);
+  }
+  88% {
+    transform: translate3d(1px, 0, 0);
+    text-shadow:
+      2px 0 rgba(167, 243, 208, 0.85),
+      -2px 0 rgba(0, 0, 0, 0.9),
+      0 0 20px rgba(0, 255, 102, 0.75);
+  }
+  90% {
+    transform: translate3d(0, 0, 0);
+    text-shadow:
+      0 0 10px rgba(0, 255, 102, 0.85),
+      0 0 22px rgba(16, 185, 129, 0.58);
+  }
+}
+
+@keyframes chaos-border-glow {
+  0%, 100% {
+    box-shadow:
+      0 0 16px rgba(0, 255, 102, 0.24),
+      inset 0 0 14px rgba(0, 255, 102, 0.08);
+  }
+  50% {
+    box-shadow:
+      0 0 28px rgba(0, 255, 102, 0.42),
+      inset 0 0 22px rgba(0, 255, 102, 0.14);
+  }
+}
+
+.chaos-void-stage {
+  box-shadow:
+    0 0 16px rgba(0, 255, 102, 0.2),
+    inset 0 0 18px rgba(0, 255, 102, 0.1);
+}
+
+.chaos-void-card-shell {
+  position: relative;
+  border-radius: 0;
+  animation: chaos-border-glow 3.4s ease-in-out infinite;
+}
+
+.chaos-void-inline-shell {
+  box-shadow: 0 0 10px rgba(0, 255, 102, 0.25);
+}
+
+.chaos-void-rain-col {
+  position: absolute;
+  top: 0;
+  font-family: 'Share Tech Mono', 'JetBrains Mono', monospace;
+  writing-mode: vertical-rl;
+  text-orientation: upright;
+  letter-spacing: 0.05em;
+  color: #00ff66;
+  text-shadow: 0 0 6px rgba(0, 255, 102, 0.72);
+  user-select: none;
+  white-space: nowrap;
+  pointer-events: none;
+  animation: chaos-matrix-fall 5s linear infinite;
+  will-change: transform;
+}
+
+.chaos-void-conic-flare {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 220%;
+  height: 220%;
+  pointer-events: none;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    rgba(0, 255, 102, 0.18) 38deg,
+    transparent 82deg,
+    rgba(5, 150, 105, 0.16) 150deg,
+    transparent 205deg,
+    rgba(0, 255, 102, 0.2) 268deg,
+    transparent 315deg,
+    transparent 360deg
+  );
+  animation: chaos-conic-spin 11s linear infinite;
+  will-change: transform;
+}
+
+.chaos-void-radial-flare {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 96%;
+  height: 155%;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(0, 255, 102, 0.26) 0%,
+    rgba(5, 150, 105, 0.18) 36%,
+    rgba(1, 12, 5, 0.72) 72%,
+    transparent 100%
+  );
+  animation: chaos-flare-pulse 3.2s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.chaos-void-core-burst {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 58%;
+  height: 4px;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(0, 255, 102, 0.35) 30%,
+    rgba(220, 252, 231, 0.9) 50%,
+    rgba(0, 255, 102, 0.35) 70%,
+    transparent 100%
+  );
+  animation: chaos-flare-pulse 2.4s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.chaos-void-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(1, 10, 4, 0.28) 25%,
+    rgba(0, 0, 0, 0.78) 100%
+  );
+}
+
+.chaos-void-sweep-bar {
+  position: absolute;
+  top: -20%;
+  bottom: -20%;
+  left: 0;
+  width: 26%;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(0, 255, 102, 0.06) 28%,
+    rgba(167, 243, 208, 0.28) 50%,
+    rgba(0, 255, 102, 0.1) 72%,
+    transparent 100%
+  );
+  animation: chaos-sweep-scan 3.9s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.chaos-void-scanlines {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent 0px,
+    transparent 2px,
+    rgba(0, 0, 0, 0.32) 2px,
+    rgba(0, 0, 0, 0.32) 3px
+  );
+}
+
+.chaos-void-text {
+  color: #ecfdf5;
+  text-shadow:
+    0 0 8px rgba(0, 255, 102, 0.78),
+    0 0 18px rgba(16, 185, 129, 0.52),
+    0 1px 0 rgba(1, 10, 4, 0.96);
+}
+
+.chaos-void-glitch {
+  animation: chaos-glitch-pulse 4.2s steps(1, end) infinite;
+  will-change: transform, text-shadow;
+}
+
+.chaos-void-subglow {
+  text-shadow: 0 0 10px rgba(0, 255, 102, 0.65);
+}
+
+.chaos-void-limited-badge {
+  box-shadow: 0 0 16px rgba(0, 255, 102, 0.38);
+  animation: chaos-border-glow 2.4s ease-in-out infinite;
+}
+
+/* === SPECIAL REWARD: LUXURY GOLD SHIMMER & MYSTERY BOX FX === */
+@keyframes luxury-gold-gradient-flow {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+@keyframes luxury-gold-sweep {
+  0% {
+    transform: translate3d(-150%, 0, 0) skewX(-24deg);
+    opacity: 0;
+  }
+  14% {
+    opacity: 0.9;
+  }
+  48% {
+    opacity: 0.9;
+  }
+  68%, 100% {
+    transform: translate3d(340%, 0, 0) skewX(-24deg);
+    opacity: 0;
+  }
+}
+
+@keyframes luxury-gold-sparkle-twinkle {
+  0%, 100% {
+    transform: rotate(45deg) scale(0.35);
+    opacity: 0.1;
+  }
+  40% {
+    transform: rotate(45deg) scale(1.2);
+    opacity: 1;
+  }
+  70% {
+    transform: rotate(45deg) scale(0.5);
+    opacity: 0.35;
+  }
+}
+
+@keyframes luxury-gold-glow-breathe {
+  0%, 100% {
+    box-shadow:
+      0 0 14px rgba(250, 204, 21, 0.3),
+      inset 0 0 14px rgba(250, 204, 21, 0.12);
+  }
+  50% {
+    box-shadow:
+      0 0 26px rgba(253, 224, 71, 0.56),
+      0 0 42px rgba(217, 119, 6, 0.28),
+      inset 0 0 20px rgba(254, 240, 138, 0.22);
+  }
+}
+
+@keyframes mystery-box-pulse {
+  0%, 100% {
+    transform: scale(1);
+    box-shadow:
+      0 0 14px rgba(192, 132, 252, 0.35),
+      0 0 24px rgba(250, 204, 21, 0.2);
+  }
+  50% {
+    transform: scale(1.06);
+    box-shadow:
+      0 0 22px rgba(232, 121, 249, 0.58),
+      0 0 36px rgba(253, 224, 71, 0.35);
+  }
+}
+
+@keyframes mystery-card-aura {
+  0%, 100% {
+    border-color: rgba(192, 132, 252, 0.72);
+    box-shadow:
+      0 0 18px rgba(168, 85, 247, 0.22),
+      inset 0 0 18px rgba(168, 85, 247, 0.12),
+      4px 4px 0 rgba(2, 6, 23, 0.92);
+  }
+  50% {
+    border-color: rgba(253, 224, 71, 0.85);
+    box-shadow:
+      0 0 28px rgba(250, 204, 21, 0.3),
+      0 0 40px rgba(168, 85, 247, 0.25),
+      inset 0 0 22px rgba(250, 204, 21, 0.14),
+      4px 4px 0 rgba(2, 6, 23, 0.92);
+  }
+}
+
+.luxury-gold-stage {
+  box-shadow:
+    0 0 14px rgba(250, 204, 21, 0.28),
+    inset 0 0 14px rgba(250, 204, 21, 0.1);
+}
+
+.luxury-gold-border-pulse {
+  animation: luxury-gold-glow-breathe 2.8s ease-in-out infinite;
+}
+
+.luxury-gold-inline-shell {
+  box-shadow: 0 0 10px rgba(250, 204, 21, 0.3);
+}
+
+.luxury-gold-text {
+  background-image: linear-gradient(
+    110deg,
+    #b45309 0%,
+    #facc15 22%,
+    #fef9c3 46%,
+    #fde047 64%,
+    #ca8a04 82%,
+    #fef08a 100%
+  );
+  background-size: 240% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 8px rgba(250, 204, 21, 0.45));
+  animation: luxury-gold-gradient-flow 3.2s linear infinite;
+}
+
+.luxury-gold-subglow {
+  text-shadow: 0 0 10px rgba(250, 204, 21, 0.65);
+}
+
+.luxury-gold-radial-glow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(253, 224, 71, 0.24) 0%,
+    rgba(202, 138, 4, 0.12) 45%,
+    transparent 78%
+  );
+}
+
+.luxury-gold-conic-aura {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 220%;
+  height: 220%;
+  pointer-events: none;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    rgba(254, 240, 138, 0.16) 35deg,
+    transparent 85deg,
+    rgba(217, 119, 6, 0.14) 170deg,
+    transparent 215deg,
+    rgba(253, 224, 71, 0.18) 295deg,
+    transparent 360deg
+  );
+  animation: chaos-conic-spin 12s linear infinite;
+  will-change: transform;
+}
+
+.luxury-gold-sweep-bar {
+  position: absolute;
+  top: -20%;
+  bottom: -20%;
+  left: 0;
+  width: 28%;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(250, 204, 21, 0.12) 26%,
+    rgba(254, 249, 195, 0.52) 50%,
+    rgba(250, 204, 21, 0.16) 74%,
+    transparent 100%
+  );
+  animation: luxury-gold-sweep 2.9s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.luxury-gold-sparkle-dot {
+  position: absolute;
+  background: #fef9c3;
+  box-shadow:
+    0 0 8px rgba(254, 240, 138, 0.95),
+    0 0 14px rgba(250, 204, 21, 0.65);
+  pointer-events: none;
+  animation: luxury-gold-sparkle-twinkle 2.4s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.luxury-gold-sparkle {
+  box-shadow: 0 0 6px rgba(254, 240, 138, 0.9);
+  animation: luxury-gold-sparkle-twinkle 2.1s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.mystery-reward-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 0;
+  animation: mystery-card-aura 3.2s ease-in-out infinite;
+}
+
+.mystery-reward-icon {
+  animation: mystery-box-pulse 2.2s ease-in-out infinite;
+  will-change: transform, box-shadow;
+}
+
+.mystery-reward-sweep {
+  position: absolute;
+  top: -20%;
+  bottom: -20%;
+  left: 0;
+  width: 28%;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(192, 132, 252, 0.12) 28%,
+    rgba(254, 240, 138, 0.32) 50%,
+    rgba(192, 132, 252, 0.12) 72%,
+    transparent 100%
+  );
+  animation: luxury-gold-sweep 3.5s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-input-shake,
   .animate-pixel-float,
@@ -1349,11 +1831,39 @@
   .animate-aureole-ring,
   .animate-aureole-ring-outer,
   .animate-daily-noti-dot,
-  .animate-daily-toast-enter {
+  .animate-daily-toast-enter,
+  .chaos-void-card-shell,
+  .chaos-void-rain-col,
+  .chaos-void-conic-flare,
+  .chaos-void-radial-flare,
+  .chaos-void-core-burst,
+  .chaos-void-sweep-bar,
+  .chaos-void-glitch,
+  .chaos-void-limited-badge,
+  .luxury-gold-border-pulse,
+  .luxury-gold-text,
+  .luxury-gold-conic-aura,
+  .luxury-gold-sweep-bar,
+  .luxury-gold-sparkle-dot,
+  .luxury-gold-sparkle,
+  .mystery-reward-card,
+  .mystery-reward-icon,
+  .mystery-reward-sweep {
     animation: none !important;
   }
 
   .lobby-eh-card::after {
+    opacity: 0 !important;
+  }
+
+  .chaos-void-rain-col {
+    transform: translate3d(0, 6%, 0) !important;
+    opacity: 0.24 !important;
+  }
+
+  .chaos-void-sweep-bar,
+  .luxury-gold-sweep-bar,
+  .mystery-reward-sweep {
     opacity: 0 !important;
   }
 }

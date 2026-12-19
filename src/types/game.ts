@@ -245,7 +245,9 @@ export type ResearcherTitleId =
   | 'subatomic_specialist'
   | 'quark_architect_role'
   | 'singularity_director'
-  | 'grand_overseer';
+  | 'grand_overseer'
+  | 'chaos_void'
+  | 'gratitude_gold';
 
 export interface CategoryMastery {
   runs: number;
@@ -308,6 +310,8 @@ export interface ResearcherProfile {
   lastDailyCoinClaimAtMs?: number;
   /** Exclusive items purchased from the Quanta Coin shop */
   ownedShopItems?: string[];
+  /** One-time Mystery Free Reward claimed flag (unlocks gratitude_gold title) */
+  mysteryRewardClaimed?: boolean;
   /** Preferred UI & canvas theme skin */
   themeSkin?: ThemeSkinId;
 }

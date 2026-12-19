@@ -37,7 +37,12 @@ import {
   ProgressionToastItem,
 } from './components/AchievementBadge';
 import { LATEST_PATCH_VERSION } from './data/patchNotes';
-import { SHOP_AVATAR_ID, SHOP_FRAME_ID, ShopItemId } from './data/shopItems';
+import {
+  SHOP_AVATAR_ID,
+  SHOP_FRAME_ID,
+  SHOP_TITLE_ID,
+  ShopItemId,
+} from './data/shopItems';
 import {
   getOverallQuantumTier,
   selectQuantumPromptsStrict,
@@ -57,6 +62,7 @@ import { submitLeaderboardScore, syncLeaderboardProfile } from './lib/leaderboar
 import { generateEventHorizonQuestions } from './services/eventHorizonService';
 import {
   claimDailyQuantaCoins,
+  claimMysteryReward,
   claimWelcomeQuantaCoins,
   loadOrCreateResearcherProfile,
   purchaseShopItem,
@@ -122,6 +128,7 @@ import {
   createDefaultResearcherProfile,
   getHighestUnlockedTitle,
   getLevelStateFromTotalXp,
+  MYSTERY_GOLD_TITLE_ID,
   pickHigherTier,
 } from './utils/researcherProfile';
 import { soundEngine } from './utils/sound';
@@ -134,7 +141,9 @@ import {
   createEmptyStats,
   getDailyCoinStorageKey,
   getLastReadPatchVersion,
+  getMysteryRewardStorageKey,
   loadLocalEventHorizonState,
+  loadLocalMysteryRewardClaimed,
   loadLocalProgression,
   loadPrefs,
   loadStats,
@@ -143,6 +152,7 @@ import {
   resetSeenPrompts,
   saveLocalDailyCoinClaimMs,
   saveLocalEventHorizonState,
+  saveLocalMysteryRewardClaimed,
   saveLocalProgression,
   saveLocalThemeSkin,
   savePrefs,
@@ -196,6 +206,8 @@ export default function App() {
   const [quantaClaimBusy, setQuantaClaimBusy] = useState(false);
   const [dailyCoinClaimBusy, setDailyCoinClaimBusy] = useState(false);
   const [dailyCoinCachedMs, setDailyCoinCachedMs] = useState(0);
+  const [mysteryRewardClaimBusy, setMysteryRewardClaimBusy] = useState(false);
+  const [mysteryRewardCachedClaimed, setMysteryRewardCachedClaimed] = useState(false);
   const [dailyNotiDismissed, setDailyNotiDismissed] = useState(false);
   const [dailyCoinNotice, setDailyCoinNotice] = useState<{
     type: 'success' | 'warning' | 'error';
@@ -460,6 +472,9 @@ export default function App() {
         const serverDailyClaimMs = Math.max(0, Math.floor(Number(finalProfile.lastDailyCoinClaimAtMs ?? 0)));
         saveLocalDailyCoinClaimMs(user.uid, serverDailyClaimMs);
         setDailyCoinCachedMs(serverDailyClaimMs);
+        const serverMysteryClaimed = Boolean(finalProfile.mysteryRewardClaimed);
+        saveLocalMysteryRewardClaimed(user.uid, serverMysteryClaimed);
+        setMysteryRewardCachedClaimed(serverMysteryClaimed || loadLocalMysteryRewardClaimed(user.uid));
         setDailyNotiDismissed(false);
         setQuantaLoginModalOpen(false);
         setAuthNotice(null);
@@ -617,6 +632,25 @@ export default function App() {
     return () => window.removeEventListener('storage', handleStorage);
   }, [currentUser?.uid]);
 
+  // Cross-tab sync for Mystery Free Reward claim flag via localStorage
+  useEffect(() => {
+    const uid = currentUser?.uid;
+    if (!uid) {
+      setMysteryRewardCachedClaimed(false);
+      return;
+    }
+    const storageKey = getMysteryRewardStorageKey(uid);
+    const handleStorage = (e: StorageEvent) => {
+      if (e.key !== storageKey || e.newValue !== '1') return;
+      setMysteryRewardCachedClaimed(true);
+      setResearcherProfile((prev) =>
+        prev ? { ...prev, mysteryRewardClaimed: true } : null
+      );
+    };
+    window.addEventListener('storage', handleStorage);
+    return () => window.removeEventListener('storage', handleStorage);
+  }, [currentUser?.uid]);
+
   // Auto-dismiss transient daily coin feedback toast
   useEffect(() => {
     if (!dailyCoinNotice) return;
@@ -733,7 +767,9 @@ export default function App() {
       const isEquipped =
         itemId === SHOP_AVATAR_ID
           ? researcherProfile.selectedAvatar === SHOP_AVATAR_ID
-          : researcherProfile.selectedFrame === SHOP_FRAME_ID;
+          : itemId === SHOP_FRAME_ID
+          ? researcherProfile.selectedFrame === SHOP_FRAME_ID
+          : researcherProfile.equippedTitle === SHOP_TITLE_ID;
       const nextAvatar =
         itemId === SHOP_AVATAR_ID
           ? isEquipped
@@ -746,18 +782,25 @@ export default function App() {
             ? 'standard_steel'
             : SHOP_FRAME_ID
           : researcherProfile.selectedFrame;
+      const nextTitle =
+        itemId === SHOP_TITLE_ID
+          ? isEquipped
+            ? getHighestUnlockedTitle(researcherProfile)
+            : SHOP_TITLE_ID
+          : researcherProfile.equippedTitle;
 
       await saveResearcherCustomization(researcherProfile.uid, {
         displayName: researcherProfile.displayName,
         selectedAvatar: nextAvatar,
         selectedFrame: nextFrame,
-        equippedTitle: researcherProfile.equippedTitle,
+        equippedTitle: nextTitle,
       });
 
       const updated: ResearcherProfile = {
         ...researcherProfile,
         selectedAvatar: nextAvatar,
         selectedFrame: nextFrame,
+        equippedTitle: nextTitle,
       };
       setResearcherProfile(updated);
       soundEngine.playTierSound('rare');
@@ -767,6 +810,55 @@ export default function App() {
     },
     [currentUser, researcherProfile]
   );
+
+  const handleClaimMysteryReward = useCallback(async () => {
+    if (!currentUser || !researcherProfile || mysteryRewardClaimBusy) {
+      return null;
+    }
+    setMysteryRewardClaimBusy(true);
+    try {
+      const res = await claimMysteryReward(currentUser.uid);
+      if (res.mysteryRewardClaimed) {
+        setMysteryRewardCachedClaimed(true);
+        setResearcherProfile((prev) =>
+          prev ? { ...prev, mysteryRewardClaimed: true } : null
+        );
+      }
+      if (res.claimed) {
+        soundEngine.playTierSound('krillion');
+      }
+      return res;
+    } finally {
+      setMysteryRewardClaimBusy(false);
+    }
+  }, [currentUser, researcherProfile, mysteryRewardClaimBusy]);
+
+  const handleToggleGoldTitle = useCallback(async () => {
+    if (!currentUser || !researcherProfile) return;
+    if (!researcherProfile.mysteryRewardClaimed && !mysteryRewardCachedClaimed) return;
+    const isEquipped = researcherProfile.equippedTitle === MYSTERY_GOLD_TITLE_ID;
+    const nextTitle = isEquipped
+      ? getHighestUnlockedTitle(researcherProfile)
+      : MYSTERY_GOLD_TITLE_ID;
+
+    await saveResearcherCustomization(researcherProfile.uid, {
+      displayName: researcherProfile.displayName,
+      selectedAvatar: researcherProfile.selectedAvatar,
+      selectedFrame: researcherProfile.selectedFrame,
+      equippedTitle: nextTitle,
+    });
+
+    const updated: ResearcherProfile = {
+      ...researcherProfile,
+      mysteryRewardClaimed: true,
+      equippedTitle: nextTitle,
+    };
+    setResearcherProfile(updated);
+    soundEngine.playTierSound('rare');
+    void syncLeaderboardProfile(currentUser, updated).catch((err) => {
+      console.error('Leaderboard profile sync error:', err);
+    });
+  }, [currentUser, researcherProfile, mysteryRewardCachedClaimed]);
 
   const handlePlayerSignOut = useCallback(async () => {
     const prevUid = currentUser?.uid ?? lastSyncedUidRef.current;
@@ -2727,6 +2819,12 @@ export default function App() {
           onRequestSignIn={() => void handlePlayerLogin()}
           onPurchaseItem={handlePurchaseShopItem}
           onEquipItem={handleEquipShopItem}
+          mysteryRewardClaimed={Boolean(
+            researcherProfile?.mysteryRewardClaimed || mysteryRewardCachedClaimed
+          )}
+          mysteryRewardClaimBusy={mysteryRewardClaimBusy}
+          onClaimMysteryReward={handleClaimMysteryReward}
+          onToggleGoldTitle={handleToggleGoldTitle}
           onClose={() => setShopOpen(false)}
         />
       )}
