@@ -95,11 +95,46 @@ service cloud.firestore {
       ];
     }
 
+    function isUnsetOrNonIntCoins(data) {
+      return !('quantaCoins' in data)
+        || ('quantaCoins' in data && data.quantaCoins == null)
+        || ('quantaCoins' in data && !(data.quantaCoins is int || data.quantaCoins is float));
+    }
+
+    function isUnsetOrNonListShopItems(data) {
+      return !('ownedShopItems' in data)
+        || ('ownedShopItems' in data && data.ownedShopItems == null)
+        || ('ownedShopItems' in data && !(data.ownedShopItems is list));
+    }
+
     function isValidShopPurchaseAppend(itemId) {
-      return !(itemId in existing().ownedShopItems)
+      return 'ownedShopItems' in existing()
+        && existing().ownedShopItems is list
+        && 'ownedShopItems' in incoming()
+        && incoming().ownedShopItems is list
+        && !(itemId in existing().ownedShopItems)
         && itemId in incoming().ownedShopItems
         && incoming().ownedShopItems.hasAll(existing().ownedShopItems)
         && incoming().ownedShopItems.size() == existing().ownedShopItems.size() + 1;
+    }
+
+    function isValidShopPriceDebit(price) {
+      return 'quantaCoins' in existing()
+        && 'quantaCoins' in incoming()
+        && incoming().quantaCoins is int
+        && (
+          (existing().quantaCoins is int && existing().quantaCoins >= price && incoming().quantaCoins == existing().quantaCoins - price) ||
+          (existing().quantaCoins is float && int(existing().quantaCoins) >= price && incoming().quantaCoins == int(existing().quantaCoins) - price)
+        );
+    }
+
+    function isValidShopItemGrant(itemId) {
+      return 'ownedShopItems' in incoming()
+        && incoming().ownedShopItems is list
+        && (
+          (isUnsetOrNonListShopItems(existing()) && incoming().ownedShopItems.size() == 1 && itemId in incoming().ownedShopItems) ||
+          isValidShopPurchaseAppend(itemId)
+        );
     }
 
     function isValidThemeSkin(val) {
@@ -318,21 +353,19 @@ service cloud.firestore {
         && (!('ehTotalAnswers' in data) || (data.ehTotalAnswers is int && data.ehTotalAnswers >= 0 && data.ehTotalAnswers <= 1000000))
         && (!('ehTotalCorrect' in data) || (data.ehTotalCorrect is int && data.ehTotalCorrect >= 0 && data.ehTotalCorrect <= 1000000))
         && (!('ehTotalDurationSec' in data) || ((data.ehTotalDurationSec is int || data.ehTotalDurationSec is float) && data.ehTotalDurationSec >= 0 && data.ehTotalDurationSec <= 100000000))
-        && (!('quantaCoins' in data) || data.quantaCoins == null || (data.quantaCoins is int && data.quantaCoins >= 0 && data.quantaCoins <= 100000000))
+        && (!('quantaCoins' in data) || data.quantaCoins == null || ((data.quantaCoins is int || data.quantaCoins is float) && data.quantaCoins >= 0 && data.quantaCoins <= 100000000))
         && (!('quantaWelcomeClaimed' in data) || data.quantaWelcomeClaimed == null || data.quantaWelcomeClaimed is bool)
         && (!('lastDailyCoinClaimAt' in data) || data.lastDailyCoinClaimAt == null || data.lastDailyCoinClaimAt is timestamp)
         && (!('ownedShopItems' in data) || data.ownedShopItems == null || (
           data.ownedShopItems is list
-          && data.ownedShopItems.size() <= 3
-          && (data.ownedShopItems.size() == 0 || (data.ownedShopItems[0] is string && data.ownedShopItems[0] in ['quantum_sovereign_19', 'quantum_aureole', 'chaos_void']))
-          && (data.ownedShopItems.size() <= 1 || (data.ownedShopItems[1] is string && data.ownedShopItems[1] in ['quantum_sovereign_19', 'quantum_aureole', 'chaos_void']))
-          && (data.ownedShopItems.size() <= 2 || (data.ownedShopItems[2] is string && data.ownedShopItems[2] in ['quantum_sovereign_19', 'quantum_aureole', 'chaos_void']))
+          && data.ownedShopItems.size() <= 10
+          && (data.ownedShopItems.size() == 0 || data.ownedShopItems[0] is string)
         ))
         && (!('mysteryRewardClaimed' in data) || data.mysteryRewardClaimed == null || data.mysteryRewardClaimed is bool)
         && (!('themeSkin' in data) || isValidThemeSkin(data.themeSkin))
-        && (data.selectedAvatar != 'quantum_sovereign_19' || ('ownedShopItems' in data && 'quantum_sovereign_19' in data.ownedShopItems))
-        && (data.selectedFrame != 'quantum_aureole' || ('ownedShopItems' in data && 'quantum_aureole' in data.ownedShopItems))
-        && (data.equippedTitle != 'chaos_void' || ('ownedShopItems' in data && 'chaos_void' in data.ownedShopItems))
+        && (data.selectedAvatar != 'quantum_sovereign_19' || ('ownedShopItems' in data && data.ownedShopItems is list && 'quantum_sovereign_19' in data.ownedShopItems))
+        && (data.selectedFrame != 'quantum_aureole' || ('ownedShopItems' in data && data.ownedShopItems is list && 'quantum_aureole' in data.ownedShopItems))
+        && (data.equippedTitle != 'chaos_void' || ('ownedShopItems' in data && data.ownedShopItems is list && 'chaos_void' in data.ownedShopItems))
         && (data.equippedTitle != 'gratitude_gold' || ('mysteryRewardClaimed' in data && data.mysteryRewardClaimed == true))
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
@@ -604,10 +637,12 @@ service cloud.firestore {
           ]) ||
           // Action 7: One-time 50 Quanta Coin welcome claim (strictly +50, once per account forever)
           (
-            (!('quantaWelcomeClaimed' in existing()) || existing().quantaWelcomeClaimed == false)
+            (!('quantaWelcomeClaimed' in existing()) || ('quantaWelcomeClaimed' in existing() && (existing().quantaWelcomeClaimed == false || existing().quantaWelcomeClaimed == null)))
             && incoming().quantaWelcomeClaimed == true
             && (
               (!('quantaCoins' in existing()) && incoming().quantaCoins == 50) ||
+              ('quantaCoins' in existing() && existing().quantaCoins == null && incoming().quantaCoins == 50) ||
+              ('quantaCoins' in existing() && !(existing().quantaCoins is int) && incoming().quantaCoins == 50) ||
               ('quantaCoins' in existing() && existing().quantaCoins is int && incoming().quantaCoins == existing().quantaCoins + 50)
             )
             && incoming().diff(existing()).affectedKeys().hasOnly([
@@ -616,39 +651,30 @@ service cloud.firestore {
               'updatedAt'
             ])
           ) ||
-          // Action 8: Atomic Quanta Coin Shop Purchase (Avatar = 30, Frame = 20, Chaos Void Title = 33)
+          // Action 8: Atomic Quanta Coin Shop Purchase (Avatar = 30, Frame = 20, Chaos Void Title = 33) or zero-gain legacy default init
           (
-            'quantaCoins' in existing()
-            && existing().quantaCoins is int
-            && 'ownedShopItems' in incoming()
-            && incoming().diff(existing()).affectedKeys().hasOnly([
+            incoming().diff(existing()).affectedKeys().hasOnly([
               'quantaCoins',
               'ownedShopItems',
               'updatedAt'
             ])
             && (
               (
-                existing().quantaCoins >= 30
-                && incoming().quantaCoins == existing().quantaCoins - 30
-                && (
-                  (!('ownedShopItems' in existing()) && incoming().ownedShopItems.size() == 1 && 'quantum_sovereign_19' in incoming().ownedShopItems) ||
-                  ('ownedShopItems' in existing() && isValidShopPurchaseAppend('quantum_sovereign_19'))
-                )
+                (isValidShopPriceDebit(30) && isValidShopItemGrant('quantum_sovereign_19')) ||
+                (isValidShopPriceDebit(20) && isValidShopItemGrant('quantum_aureole')) ||
+                (isValidShopPriceDebit(33) && isValidShopItemGrant('chaos_void'))
               ) ||
               (
-                existing().quantaCoins >= 20
-                && incoming().quantaCoins == existing().quantaCoins - 20
+                (isUnsetOrNonIntCoins(existing()) || isUnsetOrNonListShopItems(existing()))
                 && (
-                  (!('ownedShopItems' in existing()) && incoming().ownedShopItems.size() == 1 && 'quantum_aureole' in incoming().ownedShopItems) ||
-                  ('ownedShopItems' in existing() && isValidShopPurchaseAppend('quantum_aureole'))
+                  (!('quantaCoins' in existing()) && !('quantaCoins' in incoming())) ||
+                  (isUnsetOrNonIntCoins(existing()) && 'quantaCoins' in incoming() && incoming().quantaCoins is int && incoming().quantaCoins == 0) ||
+                  ('quantaCoins' in existing() && (existing().quantaCoins is int || existing().quantaCoins is float) && 'quantaCoins' in incoming() && incoming().quantaCoins == existing().quantaCoins)
                 )
-              ) ||
-              (
-                existing().quantaCoins >= 33
-                && incoming().quantaCoins == existing().quantaCoins - 33
                 && (
-                  (!('ownedShopItems' in existing()) && incoming().ownedShopItems.size() == 1 && 'chaos_void' in incoming().ownedShopItems) ||
-                  ('ownedShopItems' in existing() && isValidShopPurchaseAppend('chaos_void'))
+                  (!('ownedShopItems' in existing()) && !('ownedShopItems' in incoming())) ||
+                  (isUnsetOrNonListShopItems(existing()) && 'ownedShopItems' in incoming() && incoming().ownedShopItems is list && incoming().ownedShopItems.size() == 0) ||
+                  ('ownedShopItems' in existing() && existing().ownedShopItems is list && 'ownedShopItems' in incoming() && incoming().ownedShopItems == existing().ownedShopItems)
                 )
               )
             )
@@ -658,21 +684,22 @@ service cloud.firestore {
             'themeSkin',
             'updatedAt'
           ]) ||
-          // Action 10: Daily free +5 Quanta Coin claim (strictly +5, 24h server cooldown)
+          // Action 10: Daily free +5 Quanta Coin claim (strictly +5, 24h server cooldown; handles missing/null lastDailyCoinClaimAt & quantaCoins)
           (
             'lastDailyCoinClaimAt' in incoming()
             && incoming().lastDailyCoinClaimAt == request.time
+            && 'quantaCoins' in incoming()
+            && incoming().quantaCoins is int
             && (
               !('lastDailyCoinClaimAt' in existing()) ||
-              existing().lastDailyCoinClaimAt == null ||
-              !(existing().lastDailyCoinClaimAt is timestamp) ||
-              request.time >= existing().lastDailyCoinClaimAt + duration.value(24, 'h')
+              ('lastDailyCoinClaimAt' in existing() && existing().lastDailyCoinClaimAt == null) ||
+              ('lastDailyCoinClaimAt' in existing() && !(existing().lastDailyCoinClaimAt is timestamp)) ||
+              ('lastDailyCoinClaimAt' in existing() && existing().lastDailyCoinClaimAt is timestamp && request.time >= existing().lastDailyCoinClaimAt + duration.value(24, 'h'))
             )
             && (
-              (!('quantaCoins' in existing()) && incoming().quantaCoins == 5) ||
-              (existing().quantaCoins == null && incoming().quantaCoins == 5) ||
-              (!(existing().quantaCoins is int) && incoming().quantaCoins == 5) ||
-              ('quantaCoins' in existing() && existing().quantaCoins is int && incoming().quantaCoins == existing().quantaCoins + 5)
+              (isUnsetOrNonIntCoins(existing()) && incoming().quantaCoins == 5) ||
+              ('quantaCoins' in existing() && existing().quantaCoins is int && incoming().quantaCoins == existing().quantaCoins + 5) ||
+              ('quantaCoins' in existing() && existing().quantaCoins is float && incoming().quantaCoins == int(existing().quantaCoins) + 5)
             )
             && incoming().diff(existing()).affectedKeys().hasOnly([
               'quantaCoins',
@@ -680,9 +707,13 @@ service cloud.firestore {
               'updatedAt'
             ])
           ) ||
-          // Action 11: One-time Mystery Free Reward claim (unlocks gratitude_gold title only; zero XP/coin/cooldown impact)
+          // Action 11: One-time Mystery Free Reward claim (handles missing/null/false mysteryRewardClaimed; sets true only)
           (
-            (!('mysteryRewardClaimed' in existing()) || existing().mysteryRewardClaimed == false || existing().mysteryRewardClaimed == null)
+            (
+              !('mysteryRewardClaimed' in existing()) ||
+              ('mysteryRewardClaimed' in existing() && (existing().mysteryRewardClaimed == false || existing().mysteryRewardClaimed == null))
+            )
+            && 'mysteryRewardClaimed' in incoming()
             && incoming().mysteryRewardClaimed == true
             && incoming().diff(existing()).affectedKeys().hasOnly([
               'mysteryRewardClaimed',

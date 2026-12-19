@@ -31,7 +31,6 @@ import {
 } from '../utils/researcherProfile';
 import type { LeaderboardEntry } from '../lib/leaderboard';
 import {
-  SHOP_ITEM_PRICE_BY_ID,
   ShopItemId,
   VALID_SHOP_ITEM_IDS,
 } from '../data/shopItems';
@@ -39,7 +38,6 @@ import {
   appendSeenIdsOrdered,
   clearGuestSessionStorage,
   clearUserLocalCache,
-  loadLocalDailyCoinClaimMs,
   loadLocalProgression,
   loadLocalShowcase,
   saveLocalDailyCoinClaimMs,
@@ -50,8 +48,6 @@ import {
   saveLocalShowcase,
 } from '../utils/storage';
 import {
-  DAILY_QUANTA_COIN_AMOUNT,
-  DAILY_QUANTA_COIN_COOLDOWN_MS,
   DailyClaimError,
   parseDailyClaimErrorCode,
 } from '../utils/dailyCoin';
@@ -154,6 +150,49 @@ function parseTimestampMs(raw: unknown): number {
   return 0;
 }
 
+function toSafeIntCoins(raw: unknown): number {
+  if (typeof raw === 'number' && Number.isFinite(raw)) {
+    return Math.max(0, Math.min(100000000, Math.floor(raw)));
+  }
+  return 0;
+}
+
+function sanitizeOwnedShopItems(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  return Array.from(
+    new Set(
+      raw
+        .map(String)
+        .filter((id) => VALID_SHOP_ITEM_IDS.has(id))
+    )
+  ).slice(0, 3);
+}
+
+async function ensureEconomyDefaults(
+  uid: string,
+  docRef: ReturnType<typeof doc>,
+  preloadedData?: Record<string, unknown>
+): Promise<void> {
+  let data = preloadedData;
+  if (!data) {
+    const snap = await getDoc(docRef);
+    if (!snap.exists()) return;
+    data = snap.data() as Record<string, unknown>;
+  }
+  const patch: Record<string, unknown> = {};
+  const hasNumericCoins = typeof data.quantaCoins === 'number' && Number.isFinite(data.quantaCoins);
+  if (!hasNumericCoins) {
+    patch.quantaCoins = 0;
+  }
+  if (!Array.isArray(data.ownedShopItems)) {
+    patch.ownedShopItems = [];
+  }
+  if (Object.keys(patch).length === 0) return;
+  patch.updatedAt = serverTimestamp();
+  await updateDoc(docRef, patch);
+  console.log(`[EconomyInit] Initialized legacy defaults for ${uid}`, Object.keys(patch));
+}
+
 function hydrateProfileFromDoc(
   uid: string,
   fallbackName: string,
@@ -216,18 +255,10 @@ function hydrateProfileFromDoc(
     pinnedShowcase: Array.isArray(data.pinnedShowcase)
       ? data.pinnedShowcase.map(String).slice(0, 3)
       : [],
-    quantaCoins: Math.max(0, Math.min(100000000, Math.floor(Number(data.quantaCoins ?? 0)))),
+    quantaCoins: toSafeIntCoins(data.quantaCoins),
     quantaWelcomeClaimed: Boolean(data.quantaWelcomeClaimed),
     lastDailyCoinClaimAtMs: parseTimestampMs(data.lastDailyCoinClaimAt),
-    ownedShopItems: Array.isArray(data.ownedShopItems)
-      ? Array.from(
-          new Set(
-            data.ownedShopItems
-              .map(String)
-              .filter((id) => VALID_SHOP_ITEM_IDS.has(id))
-          )
-        ).slice(0, 3)
-      : [],
+    ownedShopItems: sanitizeOwnedShopItems(data.ownedShopItems),
     mysteryRewardClaimed: data.mysteryRewardClaimed === true,
     ...(isValidThemeSkin(data.themeSkin) ? { themeSkin: data.themeSkin } : {}),
   };
@@ -296,11 +327,15 @@ export async function loadOrCreateResearcherProfile(
   }
 
   if (snap.exists()) {
+    const rawData = snap.data() as Record<string, unknown>;
+    void ensureEconomyDefaults(user.uid, docRef, rawData).catch((err) => {
+      console.warn('[EconomyInit] Deferred default init on login:', err);
+    });
     const localUserProg = loadLocalProgression(user.uid);
     const existing = hydrateProfileFromDoc(
       user.uid,
       defaultName,
-      snap.data() as Record<string, unknown>
+      rawData
     );
     const mergedRanks = Array.from(
       new Set([
@@ -644,7 +679,7 @@ export async function claimWelcomeQuantaCoins(
         throw new Error('Researcher profile does not exist.');
       }
       const data = snap.data() as Record<string, unknown>;
-      const currentCoins = Math.max(0, Math.floor(Number(data.quantaCoins ?? 0)));
+      const currentCoins = toSafeIntCoins(data.quantaCoins);
       if (data.quantaWelcomeClaimed === true) {
         return {
           claimed: false,
@@ -683,149 +718,158 @@ export interface ClaimDailyQuantaResult {
  * 2. Uses Firestore runTransaction to atomically check the 24h cooldown against server doc data.
  * 3. Safely syncs return state (lastDailyCoinClaimAtMs, remainingMs) with actual server result.
  */
+function logRewardFirestoreError(
+  scope: string,
+  targetUid: string,
+  path: string,
+  error: unknown,
+  diffKeys: string[] = [],
+  details?: Record<string, unknown>
+): { code: string; message: string } {
+  const rawCode =
+    error && typeof error === 'object' && 'code' in error && typeof (error as { code?: unknown }).code === 'string'
+      ? (error as { code: string }).code
+      : parseDailyClaimErrorCode(error);
+  const rawMessage = error instanceof Error ? error.message : String(error);
+  console.error(`[${scope} Error]`, {
+    errorCode: rawCode,
+    authUid: auth.currentUser?.uid ?? null,
+    targetUid,
+    emailVerified: auth.currentUser?.emailVerified ?? false,
+    path,
+    diffKeys,
+    ...(details ? { details } : {}),
+    errorMessage: rawMessage,
+  });
+  return { code: rawCode, message: rawMessage };
+}
+
+async function callShopApi<T extends Record<string, unknown>>(
+  endpoint: '/api/shop/claim-daily' | '/api/shop/claim-mystery' | '/api/shop/purchase',
+  uid: string,
+  body?: Record<string, unknown>
+): Promise<T> {
+  const currentAuthUser = auth.currentUser;
+  if (!currentAuthUser) {
+    throw new DailyClaimError(
+      'unauthenticated',
+      'No authenticated Firebase user found (unauthenticated).',
+      { status: 401 }
+    );
+  }
+  if (currentAuthUser.uid !== uid) {
+    throw new DailyClaimError(
+      'permission-denied',
+      `Authenticated UID (${currentAuthUser.uid}) does not match target profile (${uid}).`,
+      { status: 403 }
+    );
+  }
+
+  let idToken: string;
+  try {
+    idToken = await currentAuthUser.getIdToken();
+  } catch (err) {
+    const rawMsg = err instanceof Error ? err.message : String(err);
+    throw new DailyClaimError(
+      parseDailyClaimErrorCode(err) || 'auth/token-error',
+      rawMsg || 'Failed to retrieve Firebase ID token.',
+      { status: 401 }
+    );
+  }
+
+  let response: Response;
+  try {
+    response = await fetch(endpoint, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${idToken}`,
+      },
+      body: body ? JSON.stringify(body) : '{}',
+    });
+  } catch (err) {
+    const rawMsg = err instanceof Error ? err.message : String(err);
+    throw new DailyClaimError(
+      'network-error',
+      rawMsg || 'Network error while contacting shop server.',
+      { status: 0 }
+    );
+  }
+
+  let payload: Record<string, unknown> | null = null;
+  let rawText = '';
+  try {
+    rawText = await response.text();
+    payload = rawText ? (JSON.parse(rawText) as Record<string, unknown>) : null;
+  } catch {
+    payload = null;
+  }
+
+  if (!response.ok || payload?.ok === false) {
+    const serverStatus =
+      typeof payload?.status === 'number' ? payload.status : response.status;
+    const serverCode =
+      typeof payload?.code === 'string' && payload.code.trim()
+        ? payload.code.trim()
+        : response.status === 401
+        ? 'unauthenticated'
+        : response.status === 403
+        ? 'permission-denied'
+        : response.status === 404
+        ? 'not-found'
+        : `http-${response.status}`;
+    const serverMessage =
+      typeof payload?.message === 'string' && payload.message.trim()
+        ? payload.message.trim()
+        : rawText.replace(/\s+/g, ' ').trim().slice(0, 220) ||
+          response.statusText ||
+          `Request failed with HTTP ${response.status}`;
+    throw new DailyClaimError(serverCode, serverMessage, { status: serverStatus });
+  }
+
+  if (!payload) {
+    throw new DailyClaimError(
+      'invalid-response',
+      'Shop server returned an empty or invalid JSON response.',
+      { status: response.status }
+    );
+  }
+
+  return payload as T;
+}
+
 export async function claimDailyQuantaCoins(
   uid: string
 ): Promise<ClaimDailyQuantaResult> {
-  const currentAuthUser = auth.currentUser;
-  if (!currentAuthUser) {
-    const errorMsg = 'No authenticated Firebase user found (unauthenticated).';
-    console.error('[DailyReward Error] unauthenticated:', errorMsg);
-    throw new DailyClaimError('unauthenticated', errorMsg);
-  }
-  if (currentAuthUser.uid !== uid) {
-    const errorMsg = `Permission denied: authenticated UID (${currentAuthUser.uid}) does not match target profile (${uid}).`;
-    console.error('[DailyReward Error] permission-denied:', errorMsg);
-    throw new DailyClaimError('permission-denied', errorMsg);
-  }
-
   const path = `${USERS_COLLECTION}/${uid}`;
-  const docRef = doc(db, USERS_COLLECTION, uid);
-  const nowClientMs = Date.now();
-  const cachedClaimMs = loadLocalDailyCoinClaimMs(uid);
-
-  // If local cache definitely indicates an active cooldown, verify with server doc and return cooldown cleanly
-  if (cachedClaimMs > 0 && nowClientMs - cachedClaimMs < DAILY_QUANTA_COIN_COOLDOWN_MS) {
-    try {
-      const snap = await getDoc(docRef);
-      const data = snap.exists() ? (snap.data() as Record<string, unknown>) : {};
-      const serverCoins = Math.max(0, Math.floor(Number(data.quantaCoins ?? 0)));
-      const serverClaimMs = parseTimestampMs(data.lastDailyCoinClaimAt);
-      const effectiveLastClaimMs = serverClaimMs > 0 ? serverClaimMs : cachedClaimMs;
-      saveLocalDailyCoinClaimMs(uid, effectiveLastClaimMs);
-      const remainingMs = Math.max(0, DAILY_QUANTA_COIN_COOLDOWN_MS - (Date.now() - effectiveLastClaimMs));
-      console.log(`[DailyReward Cooldown] Active cooldown detected via cache/server. Remaining: ${remainingMs}ms`);
-      return {
-        claimed: false,
-        reason: 'cooldown',
-        quantaCoins: serverCoins,
-        lastDailyCoinClaimAtMs: effectiveLastClaimMs,
-        remainingMs,
-      };
-    } catch (e) {
-      console.warn('[DailyReward] Warning fetching doc during cached cooldown check:', e);
-      const remainingMs = Math.max(0, DAILY_QUANTA_COIN_COOLDOWN_MS - (nowClientMs - cachedClaimMs));
-      return {
-        claimed: false,
-        reason: 'cooldown',
-        quantaCoins: 0,
-        lastDailyCoinClaimAtMs: cachedClaimMs,
-        remainingMs,
-      };
-    }
-  }
-
   try {
-    const result = await runTransaction(db, async (tx) => {
-      const snap = await tx.get(docRef);
-      if (!snap.exists()) {
-        throw new DailyClaimError('profile-not-found', 'Researcher profile does not exist in Firestore.');
-      }
-      const data = snap.data() as Record<string, unknown>;
-      const currentCoins = Math.max(0, Math.floor(Number(data.quantaCoins ?? 0)));
-      const lastClaimMs = parseTimestampMs(data.lastDailyCoinClaimAt);
-      const txNowMs = Date.now();
+    const data = await callShopApi<{
+      ok: true;
+      claimed: boolean;
+      reason: 'claimed' | 'cooldown';
+      quantaCoins: number;
+      lastDailyCoinClaimAtMs: number;
+      remainingMs: number;
+    }>('/api/shop/claim-daily', uid);
 
-      if (lastClaimMs > 0 && txNowMs - lastClaimMs < DAILY_QUANTA_COIN_COOLDOWN_MS) {
-        const remainingMs = Math.max(0, DAILY_QUANTA_COIN_COOLDOWN_MS - (txNowMs - lastClaimMs));
-        return {
-          claimed: false,
-          reason: 'cooldown' as const,
-          quantaCoins: currentCoins,
-          lastDailyCoinClaimAtMs: lastClaimMs,
-          remainingMs,
-        };
-      }
-
-      const nextCoins = currentCoins + DAILY_QUANTA_COIN_AMOUNT;
-      tx.update(docRef, {
-        quantaCoins: nextCoins,
-        lastDailyCoinClaimAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
-
-      return {
-        claimed: true,
-        reason: 'claimed' as const,
-        quantaCoins: nextCoins,
-        lastDailyCoinClaimAtMs: txNowMs,
-        remainingMs: DAILY_QUANTA_COIN_COOLDOWN_MS,
-      };
-    });
+    const result: ClaimDailyQuantaResult = {
+      claimed: Boolean(data.claimed),
+      reason: data.reason === 'cooldown' ? 'cooldown' : 'claimed',
+      quantaCoins: toSafeIntCoins(data.quantaCoins),
+      lastDailyCoinClaimAtMs: Math.max(0, Math.floor(Number(data.lastDailyCoinClaimAtMs ?? 0))),
+      remainingMs: Math.max(0, Math.floor(Number(data.remainingMs ?? 0))),
+    };
 
     if (result.lastDailyCoinClaimAtMs > 0) {
       saveLocalDailyCoinClaimMs(uid, result.lastDailyCoinClaimAtMs);
     }
     return result;
   } catch (error) {
-    if (error instanceof DailyClaimError) {
-      console.error(`[DailyReward Error] ${error.code}:`, error.message);
-      throw error;
-    }
-
-    // Handle server-side 24h cooldown rejection due to clock skew or concurrent tab claim
-    const rawCode = (error as { code?: string })?.code || '';
-    const isPermissionDenied = rawCode === 'permission-denied' || String(error).includes('permission-denied');
-
-    if (isPermissionDenied) {
-      try {
-        const freshSnap = await getDoc(docRef);
-        if (freshSnap.exists()) {
-          const freshData = freshSnap.data() as Record<string, unknown>;
-          const serverClaimMs = parseTimestampMs(freshData.lastDailyCoinClaimAt);
-          const serverCoins = Math.max(0, Math.floor(Number(freshData.quantaCoins ?? 0)));
-          const elapsed = Date.now() - serverClaimMs;
-          if (serverClaimMs > 0 && elapsed < DAILY_QUANTA_COIN_COOLDOWN_MS) {
-            saveLocalDailyCoinClaimMs(uid, serverClaimMs);
-            const remainingMs = Math.max(0, DAILY_QUANTA_COIN_COOLDOWN_MS - elapsed);
-            console.log(`[DailyReward Cooldown] Server cooldown confirmed. Remaining: ${remainingMs}ms`);
-            return {
-              claimed: false,
-              reason: 'cooldown',
-              quantaCoins: serverCoins,
-              lastDailyCoinClaimAtMs: serverClaimMs,
-              remainingMs,
-            };
-          }
-        }
-      } catch (freshErr) {
-        console.warn('[DailyReward] Error reading fresh doc after permission-denied:', freshErr);
-      }
-    }
-
-    const resolvedCode = parseDailyClaimErrorCode(error);
-    console.error(`[DailyReward Error] ${resolvedCode}:`, {
-      code: resolvedCode,
-      uid,
-      authUserId: currentAuthUser.uid,
-      authUserEmail: currentAuthUser.email,
-      emailVerified: currentAuthUser.emailVerified,
-      rawError: error instanceof Error ? error.message : String(error),
-    });
-
+    logRewardFirestoreError('DailyReward', uid, path, error, ['api:/api/shop/claim-daily']);
+    if (error instanceof DailyClaimError) throw error;
     throw new DailyClaimError(
-      resolvedCode,
-      error instanceof Error ? error.message : String(error),
-      { lastClaimAtMs: cachedClaimMs }
+      parseDailyClaimErrorCode(error),
+      error instanceof Error ? error.message : String(error)
     );
   }
 }
@@ -838,75 +882,48 @@ export interface PurchaseShopItemResult {
 }
 
 /**
- * Atomically purchases one of the 2 exclusive shop items using Quanta Coins.
- * Verifies balance >= price and prevents duplicate purchases inside a Firestore transaction.
+ * Purchases an exclusive/limited shop item atomically via server-side Admin SDK endpoint.
  */
 export async function purchaseShopItem(
   uid: string,
   itemId: ShopItemId
 ): Promise<PurchaseShopItemResult> {
   if (!VALID_SHOP_ITEM_IDS.has(itemId)) {
-    throw new Error('Invalid shop item.');
+    throw new DailyClaimError('invalid-item', 'Invalid shop item.', { status: 400 });
   }
-  const price = SHOP_ITEM_PRICE_BY_ID[itemId];
   const path = `${USERS_COLLECTION}/${uid}`;
-  const docRef = doc(db, USERS_COLLECTION, uid);
   try {
-    return await runTransaction(db, async (tx) => {
-      const snap = await tx.get(docRef);
-      if (!snap.exists()) {
-        throw new Error('Researcher profile does not exist.');
-      }
-      const data = snap.data() as Record<string, unknown>;
-      const currentCoins = Math.max(0, Math.floor(Number(data.quantaCoins ?? 0)));
-      const currentOwned = Array.isArray(data.ownedShopItems)
-        ? Array.from(
-            new Set(
-              data.ownedShopItems
-                .map(String)
-                .filter((id) => VALID_SHOP_ITEM_IDS.has(id))
-            )
-          ).slice(0, 3)
-        : [];
+    const data = await callShopApi<{
+      ok: true;
+      purchased: boolean;
+      reason: 'purchased' | 'already_owned' | 'insufficient_coins';
+      quantaCoins: number;
+      ownedShopItems: string[];
+    }>('/api/shop/purchase', uid, { itemId });
 
-      if (currentOwned.includes(itemId)) {
-        saveLocalOwnedShopItems(uid, currentOwned);
-        return {
-          purchased: false,
-          reason: 'already_owned' as const,
-          quantaCoins: currentCoins,
-          ownedShopItems: currentOwned,
-        };
-      }
+    const result: PurchaseShopItemResult = {
+      purchased: Boolean(data.purchased),
+      reason:
+        data.reason === 'already_owned'
+          ? 'already_owned'
+          : data.reason === 'insufficient_coins'
+          ? 'insufficient_coins'
+          : 'purchased',
+      quantaCoins: toSafeIntCoins(data.quantaCoins),
+      ownedShopItems: sanitizeOwnedShopItems(data.ownedShopItems),
+    };
 
-      if (currentCoins < price) {
-        return {
-          purchased: false,
-          reason: 'insufficient_coins' as const,
-          quantaCoins: currentCoins,
-          ownedShopItems: currentOwned,
-        };
-      }
-
-      const nextCoins = currentCoins - price;
-      const nextOwned = [...currentOwned, itemId].slice(0, 3);
-
-      tx.update(docRef, {
-        quantaCoins: nextCoins,
-        ownedShopItems: nextOwned,
-        updatedAt: serverTimestamp(),
-      });
-
-      saveLocalOwnedShopItems(uid, nextOwned);
-      return {
-        purchased: true,
-        reason: 'purchased' as const,
-        quantaCoins: nextCoins,
-        ownedShopItems: nextOwned,
-      };
-    });
+    if (result.purchased || result.reason === 'already_owned') {
+      saveLocalOwnedShopItems(uid, result.ownedShopItems);
+    }
+    return result;
   } catch (error) {
-    handleFirestoreError(error, OperationType.UPDATE, path);
+    logRewardFirestoreError('ShopPurchase', uid, path, error, ['api:/api/shop/purchase'], { itemId });
+    if (error instanceof DailyClaimError) throw error;
+    throw new DailyClaimError(
+      parseDailyClaimErrorCode(error),
+      error instanceof Error ? error.message : String(error)
+    );
   }
 }
 
@@ -917,58 +934,36 @@ export interface ClaimMysteryRewardResult {
 }
 
 /**
- * Atomically claims the one-time Mystery Free Reward (unlocks 'gratitude_gold' title).
- * Does not touch XP, level, Quanta Coins, or daily coin cooldown.
+ * Claims the one-time Mystery Free Reward idempotently via server-side Admin SDK endpoint.
  */
 export async function claimMysteryReward(
   uid: string
 ): Promise<ClaimMysteryRewardResult> {
   const path = `${USERS_COLLECTION}/${uid}`;
-  const docRef = doc(db, USERS_COLLECTION, uid);
   try {
-    const result = await runTransaction(db, async (tx) => {
-      const snap = await tx.get(docRef);
-      if (!snap.exists()) {
-        throw new Error('Researcher profile does not exist.');
-      }
-      const data = snap.data() as Record<string, unknown>;
-      if (data.mysteryRewardClaimed === true) {
-        return {
-          claimed: false,
-          alreadyClaimed: true,
-          mysteryRewardClaimed: true,
-        };
-      }
-      tx.update(docRef, {
-        mysteryRewardClaimed: true,
-        updatedAt: serverTimestamp(),
-      });
-      return {
-        claimed: true,
-        alreadyClaimed: false,
-        mysteryRewardClaimed: true,
-      };
-    });
-    saveLocalMysteryRewardClaimed(uid, true);
+    const data = await callShopApi<{
+      ok: true;
+      claimed: boolean;
+      alreadyClaimed: boolean;
+      mysteryRewardClaimed: boolean;
+    }>('/api/shop/claim-mystery', uid);
+
+    const result: ClaimMysteryRewardResult = {
+      claimed: Boolean(data.claimed),
+      alreadyClaimed: Boolean(data.alreadyClaimed),
+      mysteryRewardClaimed: Boolean(data.mysteryRewardClaimed),
+    };
+    if (result.mysteryRewardClaimed) {
+      saveLocalMysteryRewardClaimed(uid, true);
+    }
     return result;
   } catch (error) {
-    const code = (error as { code?: string })?.code;
-    if (code === 'permission-denied') {
-      try {
-        const freshSnap = await getDoc(docRef);
-        if (freshSnap.exists() && freshSnap.data()?.mysteryRewardClaimed === true) {
-          saveLocalMysteryRewardClaimed(uid, true);
-          return {
-            claimed: false,
-            alreadyClaimed: true,
-            mysteryRewardClaimed: true,
-          };
-        }
-      } catch {
-        // Fall through to standard error handler
-      }
-    }
-    handleFirestoreError(error, OperationType.UPDATE, path);
+    logRewardFirestoreError('MysteryReward', uid, path, error, ['api:/api/shop/claim-mystery']);
+    if (error instanceof DailyClaimError) throw error;
+    throw new DailyClaimError(
+      parseDailyClaimErrorCode(error),
+      error instanceof Error ? error.message : String(error)
+    );
   }
 }
 

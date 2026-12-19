@@ -134,8 +134,10 @@ import {
 import { soundEngine } from './utils/sound';
 import {
   DAILY_QUANTA_COIN_AMOUNT,
+  extractShopApiError,
+  formatShopErrorTag,
   getDailyClaimErrorMessage,
-  parseDailyClaimErrorCode,
+  ShopApiErrorInfo,
 } from './utils/dailyCoin';
 import {
   appendSeenIdsOrdered,
@@ -147,7 +149,6 @@ import {
   getLastReadPatchVersion,
   getMysteryRewardStorageKey,
   loadLocalEventHorizonState,
-  loadLocalMysteryRewardClaimed,
   loadLocalProgression,
   loadPrefs,
   loadStats,
@@ -210,8 +211,10 @@ export default function App() {
   const [quantaClaimBusy, setQuantaClaimBusy] = useState(false);
   const [dailyCoinClaimBusy, setDailyCoinClaimBusy] = useState(false);
   const [dailyCoinCachedMs, setDailyCoinCachedMs] = useState(0);
+  const [dailyCoinError, setDailyCoinError] = useState<ShopApiErrorInfo | null>(null);
   const [mysteryRewardClaimBusy, setMysteryRewardClaimBusy] = useState(false);
   const [mysteryRewardCachedClaimed, setMysteryRewardCachedClaimed] = useState(false);
+  const [mysteryRewardError, setMysteryRewardError] = useState<ShopApiErrorInfo | null>(null);
   const [dailyNotiDismissed, setDailyNotiDismissed] = useState(false);
   const [dailyCoinNotice, setDailyCoinNotice] = useState<{
     type: 'success' | 'warning' | 'error';
@@ -476,9 +479,11 @@ export default function App() {
         const serverDailyClaimMs = Math.max(0, Math.floor(Number(finalProfile.lastDailyCoinClaimAtMs ?? 0)));
         saveLocalDailyCoinClaimMs(user.uid, serverDailyClaimMs);
         setDailyCoinCachedMs(serverDailyClaimMs);
+        setDailyCoinError(null);
         const serverMysteryClaimed = Boolean(finalProfile.mysteryRewardClaimed);
         saveLocalMysteryRewardClaimed(user.uid, serverMysteryClaimed);
-        setMysteryRewardCachedClaimed(serverMysteryClaimed || loadLocalMysteryRewardClaimed(user.uid));
+        setMysteryRewardCachedClaimed(serverMysteryClaimed);
+        setMysteryRewardError(null);
         setDailyNotiDismissed(false);
         setQuantaLoginModalOpen(false);
         setAuthNotice(null);
@@ -537,6 +542,8 @@ export default function App() {
         setResearcherProfile(null);
         setResearcherCardOpen(false);
         setDailyCoinCachedMs(0);
+        setDailyCoinError(null);
+        setMysteryRewardError(null);
         setDailyCoinNotice(null);
         setDailyNotiDismissed(false);
         if (hadSyncedUser) {
@@ -671,13 +678,25 @@ export default function App() {
   const handleClaimDailyQuanta = useCallback(async () => {
     if (!currentUser) {
       const msg = getDailyClaimErrorMessage('unauthenticated', language);
-      console.error('[DailyReward Error] unauthenticated: currentUser is null in App.tsx');
+      console.error('[DailyReward Error]', {
+        authUid: auth.currentUser?.uid ?? null,
+        path: null,
+        errorCode: 'unauthenticated',
+        errorMessage: 'currentUser is null in App.tsx',
+      });
+      setDailyCoinError({ code: 'unauthenticated', message: msg });
       setDailyCoinNotice({ type: 'error', message: msg });
       return null;
     }
     if (!researcherProfile) {
       const msg = getDailyClaimErrorMessage('profile-not-found', language);
-      console.error('[DailyReward Error] profile-not-found: researcherProfile is null in App.tsx');
+      console.error('[DailyReward Error]', {
+        authUid: auth.currentUser?.uid ?? null,
+        path: `users/${currentUser.uid}`,
+        errorCode: 'profile-not-found',
+        errorMessage: 'researcherProfile is null in App.tsx',
+      });
+      setDailyCoinError({ code: 'profile-not-found', message: msg });
       setDailyCoinNotice({ type: 'error', message: msg });
       return null;
     }
@@ -685,9 +704,11 @@ export default function App() {
       return null;
     }
     setDailyCoinClaimBusy(true);
+    setDailyCoinError(null);
     setDailyCoinNotice(null);
     try {
       const res = await claimDailyQuantaCoins(currentUser.uid);
+      setDailyCoinError(null);
       setDailyCoinCachedMs((prev) => Math.max(prev, res.lastDailyCoinClaimAtMs));
       setResearcherProfile((prev) =>
         prev
@@ -725,12 +746,20 @@ export default function App() {
         remainingMs: res.remainingMs,
       };
     } catch (err) {
-      const errCode = parseDailyClaimErrorCode(err);
-      console.error(`[DailyReward Error] ${errCode}:`, err);
-      const errMsg = getDailyClaimErrorMessage(errCode, language);
+      const apiErr = extractShopApiError(err);
+      const errTag = formatShopErrorTag(apiErr);
+      console.error('[App DailyReward Error]', {
+        authUid: auth.currentUser?.uid ?? null,
+        targetUid: currentUser.uid,
+        endpoint: '/api/shop/claim-daily',
+        status: apiErr.status ?? null,
+        errorCode: apiErr.code,
+        errorMessage: apiErr.message,
+      });
+      setDailyCoinError(apiErr);
       setDailyCoinNotice({
         type: 'error',
-        message: errMsg,
+        message: `${getDailyClaimErrorMessage(apiErr.code, language)} [${errTag}]: ${apiErr.message}`,
       });
       throw err;
     } finally {
@@ -826,8 +855,10 @@ export default function App() {
       return null;
     }
     setMysteryRewardClaimBusy(true);
+    setMysteryRewardError(null);
     try {
       const res = await claimMysteryReward(currentUser.uid);
+      setMysteryRewardError(null);
       if (res.mysteryRewardClaimed) {
         setMysteryRewardCachedClaimed(true);
         setResearcherProfile((prev) =>
@@ -838,6 +869,18 @@ export default function App() {
         soundEngine.playTierSound('krillion');
       }
       return res;
+    } catch (err) {
+      const apiErr = extractShopApiError(err);
+      console.error('[App MysteryReward Error]', {
+        authUid: auth.currentUser?.uid ?? null,
+        targetUid: currentUser.uid,
+        endpoint: '/api/shop/claim-mystery',
+        status: apiErr.status ?? null,
+        errorCode: apiErr.code,
+        errorMessage: apiErr.message,
+      });
+      setMysteryRewardError(apiErr);
+      throw err;
     } finally {
       setMysteryRewardClaimBusy(false);
     }
@@ -886,6 +929,8 @@ export default function App() {
       setResearcherProfile(null);
       setResearcherCardOpen(false);
       setDailyCoinCachedMs(0);
+      setDailyCoinError(null);
+      setMysteryRewardError(null);
       setDailyCoinNotice(null);
       setDailyNotiDismissed(false);
       setAuthNotice(null);
@@ -2479,6 +2524,7 @@ export default function App() {
                 quantaClaimBusy={quantaClaimBusy}
                 dailyCoinLastClaimAtMs={effectiveDailyCoinLastClaimMs}
                 dailyCoinClaimBusy={dailyCoinClaimBusy}
+                dailyCoinError={dailyCoinError}
                 dailyCoinNotice={dailyCoinNotice}
                 showDailyNotiBanner={!dailyNotiDismissed}
                 ehRankStep={effectiveEhRankStep}
@@ -2825,6 +2871,7 @@ export default function App() {
           authBusy={authBusy}
           dailyCoinLastClaimAtMs={effectiveDailyCoinLastClaimMs}
           dailyCoinClaimBusy={dailyCoinClaimBusy}
+          dailyCoinError={dailyCoinError}
           onClaimDailyCoin={handleClaimDailyQuanta}
           onRequestSignIn={() => void handlePlayerLogin()}
           onPurchaseItem={handlePurchaseShopItem}
@@ -2833,6 +2880,7 @@ export default function App() {
             researcherProfile?.mysteryRewardClaimed || mysteryRewardCachedClaimed
           )}
           mysteryRewardClaimBusy={mysteryRewardClaimBusy}
+          mysteryRewardError={mysteryRewardError}
           onClaimMysteryReward={handleClaimMysteryReward}
           onToggleGoldTitle={handleToggleGoldTitle}
           onClose={() => setShopOpen(false)}

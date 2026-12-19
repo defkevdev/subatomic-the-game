@@ -26,22 +26,50 @@ export function formatDailyCoinHMS(remainingMs: number): string {
   return formatCooldownHMS(remainingMs);
 }
 
+export interface ShopApiErrorInfo {
+  code: string;
+  status?: number;
+  message: string;
+}
+
 export class DailyClaimError extends Error {
   readonly code: string;
+  readonly status?: number;
   readonly remainingMs?: number;
   readonly lastClaimAtMs?: number;
 
   constructor(
     code: string,
     message: string,
-    extra?: { remainingMs?: number; lastClaimAtMs?: number }
+    extra?: { status?: number; remainingMs?: number; lastClaimAtMs?: number }
   ) {
     super(message);
     this.name = 'DailyClaimError';
     this.code = code;
+    this.status = extra?.status;
     this.remainingMs = extra?.remainingMs;
     this.lastClaimAtMs = extra?.lastClaimAtMs;
   }
+}
+
+export function extractShopApiError(err: unknown): ShopApiErrorInfo {
+  const code = parseDailyClaimErrorCode(err);
+  const status =
+    err instanceof DailyClaimError && typeof err.status === 'number'
+      ? err.status
+      : err && typeof err === 'object' && 'status' in err && typeof (err as { status?: unknown }).status === 'number'
+      ? (err as { status: number }).status
+      : undefined;
+  const rawMessage = err instanceof Error ? err.message : String(err);
+  return {
+    code,
+    ...(status !== undefined ? { status } : {}),
+    message: rawMessage.replace(/\s+/g, ' ').trim() || code,
+  };
+}
+
+export function formatShopErrorTag(err: Pick<ShopApiErrorInfo, 'code' | 'status'>): string {
+  return err.status !== undefined ? `HTTP ${err.status} · ${err.code}` : err.code;
 }
 
 export function parseDailyClaimErrorCode(err: unknown): string {
@@ -128,3 +156,39 @@ export function getDailyClaimErrorMessage(
   if (language === 'zh') return `领取每日量子币失败 (${code})`;
   return `Unable to claim daily coins (${code})`;
 }
+
+export function getMysteryClaimErrorMessage(
+  code: string,
+  language: Language
+): string {
+  if (code === 'unauthenticated') {
+    if (language === 'th') return 'ไม่สามารถรับรางวัลได้: ยังไม่ได้เข้าสู่ระบบ (unauthenticated)';
+    if (language === 'zh') return '无法领取神秘奖励：未登录账号 (unauthenticated)';
+    return 'Unable to claim mystery reward: Not signed in (unauthenticated)';
+  }
+  if (code === 'permission-denied') {
+    if (language === 'th') return 'ไม่สามารถรับรางวัลได้: สิทธิ์ถูกปฏิเสธ (permission-denied) — กรุณาตรวจสอบสิทธิ์บัญชีหรือลองใหม่อีกครั้ง';
+    if (language === 'zh') return '无法领取神秘奖励：权限被拒绝 (permission-denied) — 请检查账号状态或重试';
+    return 'Unable to claim mystery reward: Permission denied (permission-denied)';
+  }
+  if (code === 'profile-not-found') {
+    if (language === 'th') return 'ไม่สามารถรับรางวัลได้: ไม่พบโปรไฟล์ผู้เล่น (profile-not-found)';
+    if (language === 'zh') return '无法领取神秘奖励：未找到玩家档案 (profile-not-found)';
+    return 'Unable to claim mystery reward: Profile not found (profile-not-found)';
+  }
+  if (code === 'unavailable') {
+    if (language === 'th') return 'ไม่สามารถรับรางวัลได้: บริการขัดข้องหรือออฟไลน์ (unavailable)';
+    if (language === 'zh') return '无法领取神秘奖励：网络离线或服务暂不可用 (unavailable)';
+    return 'Unable to claim mystery reward: Service unavailable or offline (unavailable)';
+  }
+  if (code === 'resource-exhausted') {
+    if (language === 'th') return 'ไม่สามารถรับรางวัลได้: โควตาคลาวด์เต็มชั่วคราว (resource-exhausted)';
+    if (language === 'zh') return '无法领取神秘奖励：云端配额暂时耗尽 (resource-exhausted)';
+    return 'Unable to claim mystery reward: Quota limit reached (resource-exhausted)';
+  }
+
+  if (language === 'th') return `ไม่สามารถรับรางวัลลึกลับได้ (${code})`;
+  if (language === 'zh') return `领取神秘奖励失败 (${code})`;
+  return `Unable to claim mystery reward (${code})`;
+}
+

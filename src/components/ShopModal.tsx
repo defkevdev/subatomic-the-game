@@ -16,10 +16,13 @@ import { SHOP_ITEMS, ShopItemId } from '../data/shopItems';
 import { Language, ResearcherProfile } from '../types/game';
 import {
   DAILY_QUANTA_COIN_AMOUNT,
+  extractShopApiError,
   formatDailyCoinHMS,
+  formatShopErrorTag,
   getDailyClaimErrorMessage,
   getDailyCoinRemainingMs,
-  parseDailyClaimErrorCode,
+  getMysteryClaimErrorMessage,
+  ShopApiErrorInfo,
 } from '../utils/dailyCoin';
 import { MYSTERY_GOLD_TITLE_ID } from '../utils/researcherProfile';
 import { ChaosVoidTitle } from './ChaosVoidTitle';
@@ -34,6 +37,7 @@ interface ShopModalProps {
   authBusy: boolean;
   dailyCoinLastClaimAtMs: number;
   dailyCoinClaimBusy: boolean;
+  dailyCoinError?: ShopApiErrorInfo | null;
   onClaimDailyCoin: () => Promise<{
     claimed: boolean;
     reason: 'claimed' | 'cooldown';
@@ -49,6 +53,7 @@ interface ShopModalProps {
   onEquipItem: (itemId: ShopItemId) => Promise<void>;
   mysteryRewardClaimed: boolean;
   mysteryRewardClaimBusy: boolean;
+  mysteryRewardError?: ShopApiErrorInfo | null;
   onClaimMysteryReward: () => Promise<{
     claimed: boolean;
     alreadyClaimed: boolean;
@@ -64,12 +69,14 @@ export const ShopModal: React.FC<ShopModalProps> = ({
   authBusy,
   dailyCoinLastClaimAtMs,
   dailyCoinClaimBusy,
+  dailyCoinError = null,
   onClaimDailyCoin,
   onRequestSignIn,
   onPurchaseItem,
   onEquipItem,
   mysteryRewardClaimed,
   mysteryRewardClaimBusy,
+  mysteryRewardError = null,
   onClaimMysteryReward,
   onToggleGoldTitle,
   onClose,
@@ -86,6 +93,8 @@ export const ShopModal: React.FC<ShopModalProps> = ({
     type: 'success' | 'warning' | 'error';
     message: string;
   } | null>(null);
+  const [localDailyError, setLocalDailyError] = useState<ShopApiErrorInfo | null>(null);
+  const [localMysteryError, setLocalMysteryError] = useState<ShopApiErrorInfo | null>(null);
 
   const isLoggedIn = Boolean(profile);
   const balance = profile ? Math.max(0, Math.floor(profile.quantaCoins ?? 0)) : 0;
@@ -112,6 +121,9 @@ export const ShopModal: React.FC<ShopModalProps> = ({
     ? getDailyCoinRemainingMs(dailyCoinLastClaimAtMs, nowMs)
     : 0;
   const dailyReady = isLoggedIn && dailyRemainingMs <= 0;
+  const effectiveDailyError = dailyCoinError ?? localDailyError;
+  const effectiveMysteryError = mysteryRewardError ?? localMysteryError;
+  const showDailyReady = dailyReady && !effectiveDailyError;
 
   const handleDailyClaim = async () => {
     if (!isLoggedIn) {
@@ -123,9 +135,11 @@ export const ShopModal: React.FC<ShopModalProps> = ({
     }
     if (!dailyReady || dailyCoinClaimBusy) return;
     setFeedback(null);
+    setLocalDailyError(null);
     try {
       const res = await onClaimDailyCoin();
       if (!res) return;
+      setLocalDailyError(null);
       if (res.claimed) {
         setFeedback({
           type: 'success',
@@ -143,12 +157,19 @@ export const ShopModal: React.FC<ShopModalProps> = ({
         });
       }
     } catch (err) {
-      const errCode = parseDailyClaimErrorCode(err);
-      console.error(`[DailyReward Error] ${errCode}:`, err);
-      const errMsg = getDailyClaimErrorMessage(errCode, language);
+      const apiErr = extractShopApiError(err);
+      const errTag = formatShopErrorTag(apiErr);
+      console.error('[ShopModal DailyReward Error]', {
+        uid: profile?.uid ?? null,
+        endpoint: '/api/shop/claim-daily',
+        status: apiErr.status ?? null,
+        errorCode: apiErr.code,
+        errorMessage: apiErr.message,
+      });
+      setLocalDailyError(apiErr);
       setFeedback({
         type: 'error',
-        message: errMsg,
+        message: `${getDailyClaimErrorMessage(apiErr.code, language)} [${errTag}]: ${apiErr.message}`,
       });
     }
   };
@@ -166,7 +187,7 @@ export const ShopModal: React.FC<ShopModalProps> = ({
       return;
     }
 
-    if (ownedSet.has(itemId)) return;
+    if (ownedSet.has(itemId) || busyItemId !== null || authBusy) return;
 
     if (balance < price) {
       const shortage = price - balance;
@@ -205,14 +226,24 @@ export const ShopModal: React.FC<ShopModalProps> = ({
             : `Insufficient Quanta Coin (need ${shortage} more — no coins deducted).`,
         });
       }
-    } catch {
+    } catch (err) {
+      const apiErr = extractShopApiError(err);
+      const errTag = formatShopErrorTag(apiErr);
+      console.error('[ShopModal ShopPurchase Error]', {
+        uid: profile?.uid ?? null,
+        endpoint: '/api/shop/purchase',
+        itemId,
+        status: apiErr.status ?? null,
+        errorCode: apiErr.code,
+        errorMessage: apiErr.message,
+      });
       setFeedback({
         type: 'error',
         message: th
-          ? 'ไม่สามารถทำรายการได้ กรุณาลองใหม่อีกครั้ง'
+          ? `ไม่สามารถทำรายการได้ [${errTag}] — ${apiErr.message} (ไม่มีการหักเหรียญ)`
           : zh
-          ? '购买失败，请稍后重试。'
-          : 'Unable to complete purchase. Please try again.',
+          ? `购买失败 [${errTag}] — ${apiErr.message}（未扣除量子币）`
+          : `Purchase failed [${errTag}] — ${apiErr.message} (no coins deducted)`,
       });
     } finally {
       setBusyItemId(null);
@@ -256,9 +287,11 @@ export const ShopModal: React.FC<ShopModalProps> = ({
   const handleClaimMystery = async () => {
     if (!isLoggedIn || isGoldOwned || mysteryRewardClaimBusy) return;
     setFeedback(null);
+    setLocalMysteryError(null);
     try {
       const res = await onClaimMysteryReward();
       if (!res) return;
+      setLocalMysteryError(null);
       if (res.claimed) {
         setSurpriseOpen(true);
       } else if (res.alreadyClaimed) {
@@ -271,14 +304,20 @@ export const ShopModal: React.FC<ShopModalProps> = ({
             : 'You have already claimed this mystery reward.',
         });
       }
-    } catch {
+    } catch (err) {
+      const apiErr = extractShopApiError(err);
+      const errTag = formatShopErrorTag(apiErr);
+      console.error('[ShopModal MysteryReward Error]', {
+        uid: profile?.uid ?? null,
+        endpoint: '/api/shop/claim-mystery',
+        status: apiErr.status ?? null,
+        errorCode: apiErr.code,
+        errorMessage: apiErr.message,
+      });
+      setLocalMysteryError(apiErr);
       setFeedback({
         type: 'error',
-        message: th
-          ? 'ไม่สามารถรับรางวัลได้ กรุณาลองใหม่อีกครั้ง'
-          : zh
-          ? '领取失败，请稍后重试。'
-          : 'Unable to claim reward. Please try again.',
+        message: `${getMysteryClaimErrorMessage(apiErr.code, language)} [${errTag}]: ${apiErr.message}`,
       });
     }
   };
@@ -417,7 +456,7 @@ export const ShopModal: React.FC<ShopModalProps> = ({
               ) : (
                 <AlertTriangle className="w-4 h-4 text-[#FACC15] shrink-0" />
               )}
-              <span>{feedback.message}</span>
+              <span className="min-w-0 break-words">{feedback.message}</span>
             </div>
           )}
 
@@ -426,7 +465,9 @@ export const ShopModal: React.FC<ShopModalProps> = ({
             className={`w-full flex items-center justify-between gap-3 px-3.5 py-3 border-2 ${
               !isLoggedIn
                 ? 'bg-[var(--theme-bg-deep)]/90 border-slate-700/90'
-                : dailyReady
+                : effectiveDailyError && dailyReady
+                ? 'bg-rose-950/35 border-rose-400/80'
+                : showDailyReady
                 ? 'bg-amber-950/35 border-[#FACC15] shadow-[0_0_18px_rgba(250,204,21,0.2)]'
                 : 'bg-[var(--theme-bg-deep)]/90 border-slate-700/80'
             }`}
@@ -434,19 +475,23 @@ export const ShopModal: React.FC<ShopModalProps> = ({
             <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
               <div
                 className={`relative w-9 h-9 sm:w-10 sm:h-10 flex items-center justify-center border shrink-0 ${
-                  dailyReady
+                  effectiveDailyError && dailyReady
+                    ? 'bg-rose-500/15 border-rose-400/80 text-rose-300'
+                    : showDailyReady
                     ? 'bg-amber-500/20 border-[#FACC15] text-[#FEF08A]'
                     : 'bg-slate-900/90 border-slate-700 text-slate-400'
                 }`}
               >
                 {!isLoggedIn ? (
                   <Lock className="w-4 h-4 text-slate-400" />
-                ) : dailyReady ? (
+                ) : effectiveDailyError && dailyReady ? (
+                  <AlertTriangle className="w-4 h-4 text-rose-300" />
+                ) : showDailyReady ? (
                   <Gift className="w-4 h-4 text-[#FACC15]" />
                 ) : (
                   <Clock className="w-4 h-4 text-slate-400" />
                 )}
-                {dailyReady && (
+                {showDailyReady && (
                   <span
                     aria-hidden="true"
                     className="absolute -top-1 -right-1 w-2.5 h-2.5 bg-rose-500 border border-slate-950 animate-daily-noti-dot"
@@ -466,14 +511,24 @@ export const ShopModal: React.FC<ShopModalProps> = ({
                     +{DAILY_QUANTA_COIN_AMOUNT} QC
                   </span>
                 </div>
-                <p className="font-mono-num text-[11px] text-slate-300/85 leading-snug mt-0.5 truncate">
+                <p
+                  className={`font-mono-num text-[11px] leading-snug mt-0.5 ${
+                    effectiveDailyError && dailyReady ? 'text-rose-200 break-words' : 'text-slate-300/85 truncate'
+                  }`}
+                >
                   {!isLoggedIn
                     ? th
                       ? 'เข้าสู่ระบบก่อนเพื่อรับฟรี +5 Quanta Coin ทุก 24 ชั่วโมง'
                       : zh
                       ? '请先登录后每 24 小时免费领取 +5 量子币'
                       : 'Sign in first to claim +5 free Quanta Coin every 24 hours'
-                    : dailyReady
+                    : effectiveDailyError && dailyReady
+                    ? th
+                      ? `คำขอถูกปฏิเสธ [${formatShopErrorTag(effectiveDailyError)}] — ${effectiveDailyError.message}`
+                      : zh
+                      ? `请求未通过 [${formatShopErrorTag(effectiveDailyError)}] — ${effectiveDailyError.message}`
+                      : `Request rejected [${formatShopErrorTag(effectiveDailyError)}] — ${effectiveDailyError.message}`
+                    : showDailyReady
                     ? th
                       ? 'พร้อมรับแล้ว! รีเซ็ตทุก 24 ชั่วโมง'
                       : zh
@@ -499,7 +554,29 @@ export const ShopModal: React.FC<ShopModalProps> = ({
                   <LogIn className="w-3.5 h-3.5 shrink-0" />
                   <span>{th ? 'เข้าสู่ระบบ' : zh ? '请先登录' : 'SIGN IN'}</span>
                 </button>
-              ) : dailyReady ? (
+              ) : effectiveDailyError && dailyReady ? (
+                <button
+                  type="button"
+                  disabled={dailyCoinClaimBusy}
+                  onClick={() => void handleDailyClaim()}
+                  className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3.5 py-2 bg-rose-950/90 hover:bg-rose-900/90 disabled:opacity-60 border-2 border-rose-400/90 font-pixel text-[11px] font-bold text-rose-100 cursor-pointer whitespace-nowrap"
+                >
+                  <AlertTriangle className="w-3.5 h-3.5 text-rose-300 shrink-0" />
+                  <span>
+                    {dailyCoinClaimBusy
+                      ? th
+                        ? 'กำลังลอง...'
+                        : zh
+                        ? '重试中...'
+                        : 'RETRYING...'
+                      : th
+                      ? 'ลองใหม่'
+                      : zh
+                      ? '重试'
+                      : 'RETRY'}
+                  </span>
+                </button>
+              ) : showDailyReady ? (
                 <button
                   type="button"
                   disabled={dailyCoinClaimBusy}
@@ -541,10 +618,12 @@ export const ShopModal: React.FC<ShopModalProps> = ({
                 ? 'bg-[var(--theme-bg-deep)]/90 border-slate-700/90'
                 : isGoldOwned
                 ? 'bg-gradient-to-r from-[#1A1303]/95 via-[#0F0B02]/95 to-[#1A1303]/95 border-[#FACC15]/80 shadow-[0_0_20px_rgba(250,204,21,0.18)]'
+                : effectiveMysteryError
+                ? 'bg-rose-950/35 border-rose-400/80'
                 : 'mystery-reward-card bg-gradient-to-r from-[#170B2A]/95 via-[#0B0816]/95 to-[#1C1404]/95 border-[#C084FC]/85'
             }`}
           >
-            {isLoggedIn && !isGoldOwned && (
+            {isLoggedIn && !isGoldOwned && !effectiveMysteryError && (
               <div aria-hidden="true" className="mystery-reward-sweep" />
             )}
 
@@ -556,6 +635,8 @@ export const ShopModal: React.FC<ShopModalProps> = ({
                       ? 'bg-slate-900/90 border-slate-700 text-slate-400'
                       : isGoldOwned
                       ? 'bg-[#2A1E05] border-[#FDE047] text-[#FEF08A] shadow-[0_0_12px_rgba(250,204,21,0.3)]'
+                      : effectiveMysteryError
+                      ? 'bg-rose-500/15 border-rose-400/80 text-rose-300'
                       : 'mystery-reward-icon bg-gradient-to-br from-[#3B0764] via-[#1E1033] to-[#422006] border-[#FDE047] text-[#FEF08A]'
                   }`}
                 >
@@ -563,6 +644,8 @@ export const ShopModal: React.FC<ShopModalProps> = ({
                     <Lock className="w-4 h-4 text-slate-400" />
                   ) : isGoldOwned ? (
                     <Check className="w-5 h-5 text-[#FDE047] stroke-[2.5]" />
+                  ) : effectiveMysteryError ? (
+                    <AlertTriangle className="w-5 h-5 text-rose-300" />
                   ) : (
                     <HelpCircle className="w-5 h-5 text-[#FEF08A]" />
                   )}
@@ -574,13 +657,19 @@ export const ShopModal: React.FC<ShopModalProps> = ({
                       {th
                         ? isGoldOwned
                           ? 'รับรางวัลลึกลับแล้ว'
+                          : effectiveMysteryError
+                          ? 'รับรางวัลลึกลับไม่สำเร็จ'
                           : 'กดรับรางวัลฟรี'
                         : zh
                         ? isGoldOwned
                           ? '神秘奖励已领取'
+                          : effectiveMysteryError
+                          ? '神秘奖励领取失败'
                           : '神秘免费奖励'
                         : isGoldOwned
                         ? 'MYSTERY REWARD CLAIMED'
+                        : effectiveMysteryError
+                        ? 'MYSTERY CLAIM FAILED'
                         : 'MYSTERY FREE REWARD'}
                     </span>
                     <span
@@ -589,6 +678,8 @@ export const ShopModal: React.FC<ShopModalProps> = ({
                           ? 'bg-amber-500/20 border-[#FACC15]/80 text-[#FEF08A]'
                           : !isLoggedIn
                           ? 'bg-slate-900 border-slate-700 text-slate-400'
+                          : effectiveMysteryError
+                          ? 'bg-rose-500/20 border-rose-400/80 text-rose-200'
                           : 'bg-purple-500/25 border-[#E879F9]/80 text-[#F5D0FE]'
                       }`}
                     >
@@ -598,10 +689,16 @@ export const ShopModal: React.FC<ShopModalProps> = ({
                           : zh
                           ? '已领取'
                           : 'CLAIMED'
+                        : effectiveMysteryError
+                        ? formatShopErrorTag(effectiveMysteryError)
                         : '???'}
                     </span>
                   </div>
-                  <p className="font-mono-num text-[11px] text-slate-300/90 leading-snug mt-0.5">
+                  <p
+                    className={`font-mono-num text-[11px] leading-snug mt-0.5 ${
+                      !isGoldOwned && effectiveMysteryError ? 'text-rose-200' : 'text-slate-300/90'
+                    }`}
+                  >
                     {!isLoggedIn
                       ? th
                         ? 'สำหรับสมาชิกเท่านั้น กรุณาเข้าสู่ระบบก่อนเพื่อเปิดรับรางวัลลึกลับ'
@@ -614,6 +711,12 @@ export const ShopModal: React.FC<ShopModalProps> = ({
                         : zh
                         ? '感谢游玩 SUBATOMIC，期待与你再次相遇。'
                         : 'In gratitude for playing SUBATOMIC. Hope to see you again.'
+                      : effectiveMysteryError
+                      ? th
+                        ? `คำขอถูกปฏิเสธ [${formatShopErrorTag(effectiveMysteryError)}] — ${effectiveMysteryError.message}`
+                        : zh
+                        ? `请求未通过 [${formatShopErrorTag(effectiveMysteryError)}] — ${effectiveMysteryError.message}`
+                        : `Request rejected [${formatShopErrorTag(effectiveMysteryError)}] — ${effectiveMysteryError.message}`
                       : th
                       ? 'กล่องปริศนาสุดพิเศษสำหรับผู้เล่นที่ล็อกอินแล้ว กดเปิดเพื่อรับเซอร์ไพรส์'
                       : zh
@@ -642,6 +745,28 @@ export const ShopModal: React.FC<ShopModalProps> = ({
                 >
                   <Check className="w-3.5 h-3.5 text-[#FDE047] shrink-0" />
                   <span>{th ? 'รับแล้ว' : zh ? '已领取' : 'CLAIMED'}</span>
+                </button>
+              ) : effectiveMysteryError ? (
+                <button
+                  type="button"
+                  disabled={mysteryRewardClaimBusy}
+                  onClick={() => void handleClaimMystery()}
+                  className="inline-flex items-center justify-center gap-1.5 min-h-[42px] px-4 py-2 bg-rose-950/90 hover:bg-rose-900/90 disabled:opacity-60 border-2 border-rose-400/90 font-pixel text-[11px] font-bold text-rose-100 cursor-pointer shrink-0 ml-auto transition-all"
+                >
+                  <AlertTriangle className="w-3.5 h-3.5 text-rose-300 shrink-0" />
+                  <span>
+                    {mysteryRewardClaimBusy
+                      ? th
+                        ? 'กำลังลอง...'
+                        : zh
+                        ? '重试中...'
+                        : 'RETRYING...'
+                      : th
+                      ? 'ลองใหม่'
+                      : zh
+                      ? '重试'
+                      : 'RETRY'}
+                  </span>
                 </button>
               ) : (
                 <button

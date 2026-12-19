@@ -1,5 +1,5 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
-import { Clock, Gift } from 'lucide-react';
+import { AlertTriangle, Clock, Gift } from 'lucide-react';
 import { Language } from '../types/game';
 import {
   DAILY_QUANTA_COIN_AMOUNT,
@@ -218,6 +218,7 @@ interface QuantaCoinHeaderControlProps {
   dailyCoinReady: boolean;
   dailyCoinRemainingMs: number;
   dailyCoinClaimBusy: boolean;
+  dailyCoinError?: { code: string; message: string } | null;
   authBusy: boolean;
   onOpenLoginModal: () => void;
   onClaimWelcomeQuanta: () => void;
@@ -233,6 +234,7 @@ export const QuantaCoinHeaderControl: React.FC<QuantaCoinHeaderControlProps> = (
   dailyCoinReady,
   dailyCoinRemainingMs,
   dailyCoinClaimBusy,
+  dailyCoinError = null,
   authBusy,
   onOpenLoginModal,
   onClaimWelcomeQuanta,
@@ -334,7 +336,7 @@ export const QuantaCoinHeaderControl: React.FC<QuantaCoinHeaderControlProps> = (
           {displayedBalance}
         </span>
         <QuantaCoinIcon size={20} className="md:w-[22px] md:h-[22px]" sparkling={sparkling} />
-        {isLoggedIn && dailyCoinReady && (
+        {isLoggedIn && dailyCoinReady && !dailyCoinError && (
           <span
             aria-label={
               th
@@ -348,9 +350,38 @@ export const QuantaCoinHeaderControl: React.FC<QuantaCoinHeaderControlProps> = (
         )}
       </div>
 
-      {/* Logged-in Daily Free +5 QC Claim Button / Live 24h Countdown */}
+      {/* Logged-in Daily Free +5 QC Claim Button / Error Retry / Live 24h Countdown */}
       {isLoggedIn &&
-        (dailyCoinReady ? (
+        (dailyCoinReady && dailyCoinError ? (
+          <button
+            type="button"
+            disabled={dailyCoinClaimBusy}
+            onClick={onClaimDailyCoin}
+            title={
+              th
+                ? `รับเหรียญไม่สำเร็จ (${dailyCoinError.code}) — กดเพื่อลองใหม่`
+                : zh
+                ? `领取失败 (${dailyCoinError.code}) — 点击重试`
+                : `Claim failed (${dailyCoinError.code}) — click to retry`
+            }
+            className="inline-flex items-center gap-1 px-2 py-1.5 bg-rose-950/85 hover:bg-rose-900/85 disabled:opacity-60 border border-rose-400/80 text-[10px] font-pixel font-bold text-rose-200 transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-[2px_2px_0_rgba(2,6,23,0.85)]"
+          >
+            <AlertTriangle className="w-3 h-3 text-rose-300 shrink-0" />
+            <span className="font-mono-num">
+              {dailyCoinClaimBusy
+                ? th
+                  ? 'กำลังลอง...'
+                  : zh
+                  ? '重试中...'
+                  : 'RETRYING...'
+                : th
+                ? 'ลองใหม่'
+                : zh
+                ? '重试'
+                : 'RETRY'}
+            </span>
+          </button>
+        ) : dailyCoinReady ? (
           <button
             type="button"
             disabled={dailyCoinClaimBusy}

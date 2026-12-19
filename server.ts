@@ -3,6 +3,7 @@ import dotenv from 'dotenv';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { GoogleGenAI, Type } from '@google/genai';
+import { createShopRouter } from './server/shopRoutes';
 
 dotenv.config();
 
@@ -13,6 +14,7 @@ const app = express();
 const port = Number(process.env.PORT) || 3000;
 
 app.use(express.json({ limit: '2mb' }));
+app.use('/api/shop', createShopRouter(__dirname));
 
 // Initialize GoogleGenAI server-side with required User-Agent header
 const apiKey = process.env.GEMINI_API_KEY || '';

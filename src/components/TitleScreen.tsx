@@ -61,6 +61,7 @@ interface TitleScreenProps {
   quantaClaimBusy: boolean;
   dailyCoinLastClaimAtMs: number;
   dailyCoinClaimBusy: boolean;
+  dailyCoinError?: { code: string; message: string } | null;
   dailyCoinNotice: { type: 'success' | 'warning' | 'error'; message: string } | null;
   showDailyNotiBanner: boolean;
   ehRankStep: number;
@@ -106,6 +107,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   quantaClaimBusy,
   dailyCoinLastClaimAtMs,
   dailyCoinClaimBusy,
+  dailyCoinError = null,
   dailyCoinNotice,
   showDailyNotiBanner,
   ehRankStep,
@@ -400,6 +402,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             dailyCoinReady={dailyCoinReady}
             dailyCoinRemainingMs={dailyCoinRemainingMs}
             dailyCoinClaimBusy={dailyCoinClaimBusy}
+            dailyCoinError={dailyCoinError}
             authBusy={authBusy}
             onOpenLoginModal={onOpenQuantaLoginModal}
             onClaimWelcomeQuanta={onClaimWelcomeQuanta}
@@ -412,7 +415,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
           >
             <ShoppingBag className="w-3.5 h-3.5 text-[#FACC15] shrink-0" />
             <span>{th ? 'ร้านค้า' : zh ? '商店' : 'SHOP'}</span>
-            {dailyCoinReady && (
+            {dailyCoinReady && !dailyCoinError && (
               <span
                 aria-label={
                   th
@@ -461,7 +464,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
       </header>
 
       {/* Subtle Lobby Daily Free Coin Notification Banner / Claim Toast */}
-      {isLoggedIn && dailyCoinReady && showDailyNotiBanner && !dailyCoinNotice && (
+      {isLoggedIn && dailyCoinReady && !dailyCoinError && showDailyNotiBanner && !dailyCoinNotice && (
         <div
           role="status"
           className="relative z-30 w-full px-3 pt-2 md:px-6 flex justify-center animate-daily-toast-enter"
