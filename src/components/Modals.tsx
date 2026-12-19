@@ -1363,10 +1363,10 @@ export const GuideModal: React.FC<GuideModalProps> = ({ language, onClose }) => 
                 </div>
                 <p className="text-slate-300 mt-1 leading-normal">
                   {th
-                    ? 'ตอบผิดหรือตอบไม่ทันเวลา เสียชีวิต 1 ครั้ง (ไม่มีการได้ชีวิตคืนทุกกรณี) เกมจบเมื่อตอบผิด ตอบไม่ทัน หรือยอมแพ้รวมกัน 3 ครั้ง'
+                    ? 'จับเวลา 30 วินาทีต่อข้อ (ล็อกตัวเลือกเวลา) เสีย 1 ชีวิตเฉพาะเมื่อตอบคำถามผิด 1 ครั้งเท่านั้น (ไม่มีการได้ชีวิตคืนทุกกรณี) เกมจบเมื่อเสียครบ 3 ชีวิต'
                     : zh
-                    ? '答错、超时或跳过将扣除 1 次稳定度（任何情况下均不可恢复）。累计失误 3 次即结束挑战。'
-                    : 'Incorrect answers or timeouts cost 1 life (lives are never restored). Game ends after 3 mistakes, timeouts, or surrenders total.'}
+                    ? '每题锁定 30 秒倒计时（不可更改计时选项）。仅在答错 1 次时扣除 1 次稳定度（任何情况下均不可恢复），3 次耗尽即结束挑战。'
+                    : '30s timer per question (clock selector locked). Lose 1 life only when submitting a wrong answer (lives are never restored). Game ends after 3 lives are lost.'}
                 </p>
               </div>
             </div>

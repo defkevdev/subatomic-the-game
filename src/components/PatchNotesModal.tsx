@@ -23,7 +23,13 @@ const SPACE_GRID_STYLE: React.CSSProperties = {
 const TYPE_STYLE: Record<PatchChangeType, string> = {
   NEW: 'border-[#FACC15]/75 bg-[#FACC15]/12 text-[#FACC15]',
   IMPROVED: 'border-[#38BDF8]/75 bg-[#38BDF8]/12 text-[#38BDF8]',
-  FIX: 'border-[#F472B6]/75 bg-[#F472B6]/12 text-[#F472B6]',
+  FIX: 'border-[#A855F7]/80 bg-[#A855F7]/15 text-[#C084FC]',
+};
+
+const CARD_STYLE: Record<PatchChangeType, string> = {
+  NEW: 'bg-[#081224]/85 border-slate-800/90',
+  IMPROVED: 'bg-[#081224]/85 border-slate-800/90',
+  FIX: 'bg-[#120A24]/90 border-[#A855F7]/45',
 };
 
 export const PatchNotesModal: React.FC<PatchNotesModalProps> = ({
@@ -95,7 +101,9 @@ export const PatchNotesModal: React.FC<PatchNotesModalProps> = ({
               </div>
               <h3
                 id="patch-notes-modal-title"
-                className="font-pixel text-base sm:text-lg font-bold text-white tracking-wide mt-0.5"
+                className={`${
+                  th || zh ? 'font-sans tracking-normal' : 'font-pixel tracking-wide'
+                } text-base sm:text-lg font-bold text-white mt-0.5`}
               >
                 {th
                   ? `บันทึกอัปเดต ${LATEST_PATCH_VERSION}`
@@ -120,14 +128,21 @@ export const PatchNotesModal: React.FC<PatchNotesModalProps> = ({
         <div className="grid grid-cols-4 gap-1.5 p-1 bg-[#040812] border border-slate-800 shrink-0 rounded-none">
           {filterOptions.map((opt) => {
             const active = filter === opt.id;
+            const useSans = opt.id === 'ALL' && (th || zh);
+            const activeStyle =
+              opt.id === 'FIX'
+                ? 'bg-[#1A0D2E] border border-[#A855F7] text-[#C084FC] font-bold shadow-[0_0_12px_rgba(168,85,247,0.28)]'
+                : 'bg-[#0D1D36] border border-[#38BDF8] text-[#38BDF8] font-bold shadow-[0_0_12px_rgba(56,189,248,0.18)]';
             return (
               <button
                 key={opt.id}
                 type="button"
                 onClick={() => setFilter(opt.id)}
-                className={`py-1.5 px-2 font-pixel text-[10px] sm:text-xs tracking-wider transition-colors cursor-pointer rounded-none whitespace-nowrap ${
+                className={`py-1.5 px-2 ${
+                  useSans ? 'font-sans tracking-normal' : 'font-pixel tracking-wider'
+                } text-[10px] sm:text-xs transition-colors cursor-pointer rounded-none whitespace-nowrap ${
                   active
-                    ? 'bg-[#0D1D36] border border-[#38BDF8] text-[#38BDF8] font-bold shadow-[0_0_12px_rgba(56,189,248,0.18)]'
+                    ? activeStyle
                     : 'bg-transparent border border-transparent text-slate-400 hover:text-slate-200'
                 }`}
               >
@@ -161,7 +176,11 @@ export const PatchNotesModal: React.FC<PatchNotesModalProps> = ({
                       <span className="font-mono-num text-xs sm:text-sm font-bold px-2 py-0.5 border border-[#FACC15]/70 bg-[#FACC15]/10 text-[#FACC15] rounded-none">
                         {entry.version}
                       </span>
-                      <h4 className="font-pixel text-xs sm:text-sm font-bold text-white tracking-wide">
+                      <h4
+                        className={`${
+                          th || zh ? 'font-sans tracking-normal' : 'font-pixel tracking-wide'
+                        } text-xs sm:text-sm font-bold text-white leading-snug`}
+                      >
                         {th ? entry.title.th : zh ? entry.title.zh : entry.title.en}
                       </h4>
                       {isLatest && (
@@ -180,7 +199,7 @@ export const PatchNotesModal: React.FC<PatchNotesModalProps> = ({
                     {entry.changes.map((item, itemIdx) => (
                       <li
                         key={`${entry.version}-${item.type}-${itemIdx}`}
-                        className="flex items-start gap-3 bg-[#081224]/85 border border-slate-800/90 px-3.5 py-2.5 rounded-none"
+                        className={`flex items-start gap-3 border px-3.5 py-2.5 rounded-none ${CARD_STYLE[item.type]}`}
                       >
                         <span
                           className={`font-pixel text-[9px] sm:text-[10px] tracking-wider px-1.5 py-0.5 border shrink-0 mt-0.5 w-[74px] text-center rounded-none ${TYPE_STYLE[item.type]}`}
@@ -211,7 +230,9 @@ export const PatchNotesModal: React.FC<PatchNotesModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 bg-[#38BDF8] hover:bg-cyan-300 border-2 border-[#38BDF8] text-slate-950 font-pixel text-xs font-bold tracking-wider transition-colors cursor-pointer rounded-none"
+            className={`px-4 py-2 bg-[#38BDF8] hover:bg-cyan-300 border-2 border-[#38BDF8] text-slate-950 ${
+              th || zh ? 'font-sans tracking-normal' : 'font-pixel tracking-wider'
+            } text-xs font-bold transition-colors cursor-pointer rounded-none`}
           >
             {th ? 'รับทราบ' : zh ? '关闭' : 'CLOSE'}
           </button>

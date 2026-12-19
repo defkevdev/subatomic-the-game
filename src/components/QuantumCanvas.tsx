@@ -240,14 +240,37 @@ export const QuantumCanvas: React.FC<QuantumCanvasProps> = React.memo(
         const cy = snap(isShrinkingRef.current ? height * 0.26 : height * 0.5, PIXEL);
         const maxRadius = Math.hypot(width, height) * 0.72;
 
-        // 1. Dark Quantum Void Full-Screen Background with Answer-Score Ambience
+        const previewDepth = inTitle ? Math.min(1, Math.max(0, currentExp / 14)) : 0;
+        const previewRingsAlpha = inTitle ? Math.min(1, Math.max(0, (currentExp - 0.15) / 1.8)) : 0;
+
+        // 1. Dark Quantum Void Full-Screen Background with Answer-Score Ambience / Lobby Preview Palette
         if (inTitle) {
-          const bgGrad = ctx.createLinearGradient(0, 0, 0, height);
-          bgGrad.addColorStop(0, skin.titleGradient[0]);
-          bgGrad.addColorStop(0.46, skin.titleGradient[1]);
-          bgGrad.addColorStop(1, skin.titleGradient[2]);
-          ctx.fillStyle = bgGrad;
-          ctx.fillRect(0, 0, width, height);
+          if (currentExp > 0.02) {
+            const { innerRgb, outerRgb } = getQuantumColors(currentExp, skin.scalePalettes);
+            const blend = Math.min(1, currentExp / 0.85);
+            const bgGrad = ctx.createRadialGradient(cx, cy, 12, cx, cy, maxRadius * 1.12);
+            const topFallback: [number, number, number] = [
+              parseInt(skin.titleGradient[1].slice(1, 3), 16),
+              parseInt(skin.titleGradient[1].slice(3, 5), 16),
+              parseInt(skin.titleGradient[1].slice(5, 7), 16),
+            ];
+            const botFallback: [number, number, number] = [
+              parseInt(skin.titleGradient[0].slice(1, 3), 16),
+              parseInt(skin.titleGradient[0].slice(3, 5), 16),
+              parseInt(skin.titleGradient[0].slice(5, 7), 16),
+            ];
+            bgGrad.addColorStop(0, lerpColor(topFallback, innerRgb, blend));
+            bgGrad.addColorStop(1, lerpColor(botFallback, outerRgb, blend));
+            ctx.fillStyle = bgGrad;
+            ctx.fillRect(0, 0, width, height);
+          } else {
+            const bgGrad = ctx.createLinearGradient(0, 0, 0, height);
+            bgGrad.addColorStop(0, skin.titleGradient[0]);
+            bgGrad.addColorStop(0.46, skin.titleGradient[1]);
+            bgGrad.addColorStop(1, skin.titleGradient[2]);
+            ctx.fillStyle = bgGrad;
+            ctx.fillRect(0, 0, width, height);
+          }
         } else {
           const bgGrad = ctx.createRadialGradient(cx, cy, 12, cx, cy, maxRadius * 1.1);
           if (isRainbow) {
@@ -267,7 +290,7 @@ export const QuantumCanvas: React.FC<QuantumCanvasProps> = React.memo(
           ctx.fillRect(0, 0, width, height);
         }
 
-        // 2. Subtle Quantum Blueprint / Coordinate Grid tinted by Ambience (with zoom-in during start transition)
+        // 2. Subtle Quantum Blueprint / Coordinate Grid tinted by Ambience (with zoom-in & Lobby density shift)
         ctx.save();
         if (isCrossTransition) {
           const gridZoom = 0.91 + 0.09 * enterEase;
@@ -275,24 +298,48 @@ export const QuantumCanvas: React.FC<QuantumCanvasProps> = React.memo(
           ctx.translate(cx, cy + gridShiftY);
           ctx.scale(gridZoom, gridZoom);
           ctx.translate(-cx, -cy);
+        } else if (inTitle && currentExp > 0.02) {
+          const frac = ((currentExp % 1) + 1) % 1;
+          const previewGridZoom = 1 + frac * 0.42;
+          ctx.translate(cx, cy);
+          ctx.scale(previewGridZoom, previewGridZoom);
+          ctx.translate(-cx, -cy);
         }
         const gridStep = 48;
-        ctx.fillStyle = isRainbow
-          ? `hsla(${rainbowHue}, 85%, 65%, 0.06)`
+        const gridBaseAlpha = isRainbow
+          ? 0.06
           : isCustomAmbience
-          ? `rgba(${tr}, ${tg}, ${tb}, 0.065)`
-          : `rgba(${gr}, ${gg}, ${gb}, 0.048)`;
-        for (let x = 0; x < width; x += gridStep) {
-          ctx.fillRect(x, 0, 1, height);
+          ? 0.065
+          : 0.048 + previewDepth * 0.048;
+        ctx.fillStyle = isRainbow
+          ? `hsla(${rainbowHue}, 85%, 65%, ${gridBaseAlpha})`
+          : isCustomAmbience
+          ? `rgba(${tr}, ${tg}, ${tb}, ${gridBaseAlpha})`
+          : `rgba(${gr}, ${gg}, ${gb}, ${gridBaseAlpha})`;
+        for (let x = -gridStep; x < width + gridStep; x += gridStep) {
+          ctx.fillRect(x, -gridStep, 1, height + gridStep * 2);
         }
-        for (let y = 0; y < height; y += gridStep) {
-          ctx.fillRect(0, y, width, 1);
+        for (let y = -gridStep; y < height + gridStep; y += gridStep) {
+          ctx.fillRect(-gridStep, y, width + gridStep * 2, 1);
+        }
+        // Emerging fine sub-grid during Lobby preview for zooming-deeper sensation
+        if (inTitle && currentExp > 0.05) {
+          const frac = ((currentExp % 1) + 1) % 1;
+          const subAlpha = Math.min(0.068, (0.016 + frac * 0.048) * Math.min(1, currentExp / 1.2));
+          ctx.fillStyle = `rgba(${sr}, ${sg}, ${sb}, ${subAlpha})`;
+          const subStep = gridStep / 2;
+          for (let x = subStep; x < width + gridStep; x += gridStep) {
+            ctx.fillRect(x, -gridStep, 1, height + gridStep * 2);
+          }
+          for (let y = subStep; y < height + gridStep; y += gridStep) {
+            ctx.fillRect(-gridStep, y, width + gridStep * 2, 1);
+          }
         }
         ctx.fillStyle = isRainbow
           ? `hsla(${(rainbowHue + 45) % 360}, 90%, 68%, 0.18)`
           : isCustomAmbience
           ? `rgba(${tr}, ${tg}, ${tb}, 0.18)`
-          : `rgba(${gr}, ${gg}, ${gb}, 0.15)`;
+          : `rgba(${gr}, ${gg}, ${gb}, ${0.15 + previewDepth * 0.16})`;
         for (let x = 0; x < width; x += gridStep * 4) {
           for (let y = 0; y < height; y += gridStep * 4) {
             ctx.fillRect(x - 3, y, 7, 1);
@@ -300,6 +347,44 @@ export const QuantumCanvas: React.FC<QuantumCanvasProps> = React.memo(
           }
         }
         ctx.restore();
+
+        // 2b. Concentric Depth Preview Rings behind Lobby Scene while exploring deeper
+        if (inTitle && previewRingsAlpha > 0.01) {
+          const minRing = Math.max(0, Math.floor(currentExp) - 2);
+          const maxRing = Math.ceil(currentExp) + 6;
+          ctx.save();
+          ctx.globalAlpha = previewRingsAlpha * 0.62;
+          ctx.font = '700 10px "Silkscreen", "JetBrains Mono", monospace';
+          ctx.textAlign = 'left';
+          for (let e = minRing; e <= maxRing; e++) {
+            const rel = e - currentExp;
+            const ringRadius = 170 * Math.pow(1.56, -rel);
+            if (ringRadius < 20 || ringRadius > maxRadius * 1.12) continue;
+            const isMajor = e % 3 === 0 || e === 13 || e === 14;
+            const fadeIn = Math.min(1, (ringRadius - 20) / 55);
+            const fadeOut = Math.max(0, 1 - ringRadius / (maxRadius * 1.08));
+            const alpha = fadeIn * fadeOut * (isMajor ? 0.56 : 0.28);
+            const ringColor =
+              e >= 13
+                ? `rgba(250, 204, 21, ${Math.min(0.85, alpha * 1.55)})`
+                : isMajor
+                ? `rgba(${pr}, ${pg}, ${pb}, ${alpha})`
+                : `rgba(${sr}, ${sg}, ${sb}, ${alpha * 0.85})`;
+            drawPixelRing(ctx, cx, cy, ringRadius, isMajor ? 3 : 2, ringColor);
+
+            if (isMajor && ringRadius > 75 && ringRadius < maxRadius * 0.85 && width > 640) {
+              const labelAngle = -0.32;
+              const lx = snap(cx + Math.cos(labelAngle) * (ringRadius + 8), 2);
+              const ly = snap(cy + Math.sin(labelAngle) * (ringRadius + 8), 2);
+              ctx.fillStyle =
+                e >= 13
+                  ? `rgba(253, 224, 71, ${Math.min(0.9, alpha * 2)})`
+                  : `rgba(${pr}, ${pg}, ${pb}, ${Math.min(0.85, alpha * 1.9)})`;
+              ctx.fillText(formatMetricTick(e), lx, ly);
+            }
+          }
+          ctx.restore();
+        }
 
         if (inTitle || isCrossTransition) {
           // === TITLE SCENE: QUANTUM COLLIDER & SUBATOMIC HORIZON ===
@@ -414,21 +499,22 @@ export const QuantumCanvas: React.FC<QuantumCanvasProps> = React.memo(
           ctx.fillRect(coreX - 2, coreY - 2, 4, 4);
           ctx.restore();
 
-          // D. Floating Pixel Photons / Quarks
+          // D. Floating Pixel Photons / Quarks (accelerate subtly as Lobby scale dives deeper)
+          const previewBoost = inTitle ? 1 + previewDepth * 1.9 + Math.min(2.4, Math.abs(shrinkVelocity) * 0.45) : 1;
           for (const p of particles) {
             if (!prefersReducedMotion) {
-              p.yNorm -= p.vy * dt;
-              p.wavePhase += dt * 1.8;
+              p.yNorm -= p.vy * previewBoost * dt;
+              p.wavePhase += dt * (1.8 + previewDepth * 1.4);
               if (p.yNorm < 0.02) {
                 p.yNorm = 0.98;
                 p.xNorm = Math.random();
               }
             }
-            const px = snap(p.xNorm * width + Math.sin(p.wavePhase) * 6, p.blockSize);
+            const px = snap(p.xNorm * width + Math.sin(p.wavePhase) * (6 + previewDepth * 6), p.blockSize);
             const py = snap(p.yNorm * height, p.blockSize);
             const titleHue = skin.hues[p.hue % 3];
             ctx.fillStyle = p.isWave
-              ? `hsla(${titleHue}, 95%, 70%, ${p.alpha * 0.75})`
+              ? `hsla(${titleHue}, 95%, 70%, ${Math.min(0.95, p.alpha * (0.75 + previewDepth * 0.25))})`
               : skin.particleTint;
             ctx.fillRect(px, py, p.blockSize, p.blockSize);
           }

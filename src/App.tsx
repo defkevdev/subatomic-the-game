@@ -56,6 +56,7 @@ import {
 import { submitLeaderboardScore, syncLeaderboardProfile } from './lib/leaderboard';
 import { generateEventHorizonQuestions } from './services/eventHorizonService';
 import {
+  claimDailyQuantaCoins,
   claimWelcomeQuantaCoins,
   loadOrCreateResearcherProfile,
   purchaseShopItem,
@@ -86,6 +87,7 @@ import {
   GameState,
   Language,
   PromptCategory,
+  QUANTUM_FOAM_TIME_LIMIT_SEC,
   QuantumRunRecord,
   QuantumStats,
   RarityTier,
@@ -123,12 +125,14 @@ import {
   pickHigherTier,
 } from './utils/researcherProfile';
 import { soundEngine } from './utils/sound';
+import { DAILY_QUANTA_COIN_AMOUNT } from './utils/dailyCoin';
 import {
   appendSeenIdsOrdered,
   clearGuestSessionStorage,
   clearUserLocalCache,
   createDefaultEventHorizonState,
   createEmptyStats,
+  getDailyCoinStorageKey,
   getLastReadPatchVersion,
   loadLocalEventHorizonState,
   loadLocalProgression,
@@ -137,6 +141,7 @@ import {
   LocalEventHorizonState,
   resetLocalEventHorizonCooldown,
   resetSeenPrompts,
+  saveLocalDailyCoinClaimMs,
   saveLocalEventHorizonState,
   saveLocalProgression,
   saveLocalThemeSkin,
@@ -148,6 +153,13 @@ import {
 } from './utils/storage';
 
 const CLASSIC_COUNT = 7;
+
+const getEffectiveTimerLimit = (targetMode: GameMode, setting: TimerSetting): number =>
+  targetMode === 'event_horizon'
+    ? EVENT_HORIZON_TIME_LIMIT_SEC
+    : targetMode === 'endless'
+    ? QUANTUM_FOAM_TIME_LIMIT_SEC
+    : setting;
 
 export default function App() {
   const initialPrefs = useRef(loadPrefs());
@@ -182,6 +194,13 @@ export default function App() {
   const [quantaLoginModalOpen, setQuantaLoginModalOpen] = useState(false);
   const [authNotice, setAuthNotice] = useState<AuthFailureNotice | null>(null);
   const [quantaClaimBusy, setQuantaClaimBusy] = useState(false);
+  const [dailyCoinClaimBusy, setDailyCoinClaimBusy] = useState(false);
+  const [dailyCoinCachedMs, setDailyCoinCachedMs] = useState(0);
+  const [dailyNotiDismissed, setDailyNotiDismissed] = useState(false);
+  const [dailyCoinNotice, setDailyCoinNotice] = useState<{
+    type: 'success' | 'warning' | 'error';
+    message: string;
+  } | null>(null);
   const [shopOpen, setShopOpen] = useState(false);
   const [guestXp, setGuestXp] = useState(() => loadLocalProgression('guest')?.guestXp ?? 0);
   const [guestProgression, setGuestProgression] = useState<StoredLocalProgression>(() => {
@@ -217,10 +236,14 @@ export default function App() {
   /** Cumulative order-of-magnitude shrinkage (x in 10^-x m). 20 pts = 1.0 order; 700 pts = 35.0 (Planck) */
   const [scaleExponent, setScaleExponent] = useState(0);
   const [shrinkStartExponent, setShrinkStartExponent] = useState(0);
+  const [lobbyPreviewExponent, setLobbyPreviewExponent] = useState(0);
+  const [lobbyPreviewActive, setLobbyPreviewActive] = useState(false);
   const [totalPoints, setTotalPoints] = useState(0);
   /** Quantum Foam Survival stability / Event Horizon Lives (0..3) */
   const [coherence, setCoherence] = useState(3);
-  const [timeLeft, setTimeLeft] = useState<number>(timerSetting);
+  const [timeLeft, setTimeLeft] = useState<number>(
+    getEffectiveTimerLimit(initialPrefs.current.mode, initialPrefs.current.timerSetting)
+  );
   const [wrongAttempts, setWrongAttempts] = useState<string[]>([]);
   const [spellingSuggestions, setSpellingSuggestions] = useState<AnswerEntry[]>([]);
   const [shakeTrigger, setShakeTrigger] = useState(0);
@@ -242,6 +265,13 @@ export default function App() {
     const timer = window.setTimeout(() => setEhRpFeedback(null), 1650);
     return () => window.clearTimeout(timer);
   }, [ehRpFeedback]);
+
+  useEffect(() => {
+    if (gameState !== 'TITLE_MENU') {
+      setLobbyPreviewExponent(0);
+      setLobbyPreviewActive(false);
+    }
+  }, [gameState]);
 
   const [isVerifyingAnswer, setIsVerifyingAnswer] = useState(false);
   const [exitingTitleState, setExitingTitleState] = useState<{ scrollY: number } | null>(null);
@@ -427,6 +457,10 @@ export default function App() {
           guestXp: 0,
         });
         setResearcherProfile(finalProfile);
+        const serverDailyClaimMs = Math.max(0, Math.floor(Number(finalProfile.lastDailyCoinClaimAtMs ?? 0)));
+        saveLocalDailyCoinClaimMs(user.uid, serverDailyClaimMs);
+        setDailyCoinCachedMs(serverDailyClaimMs);
+        setDailyNotiDismissed(false);
         setQuantaLoginModalOpen(false);
         setAuthNotice(null);
         setStats({
@@ -483,6 +517,9 @@ export default function App() {
         setCurrentUser(null);
         setResearcherProfile(null);
         setResearcherCardOpen(false);
+        setDailyCoinCachedMs(0);
+        setDailyCoinNotice(null);
+        setDailyNotiDismissed(false);
         if (hadSyncedUser) {
           clearGuestSessionStorage();
           setStats(createEmptyStats());
@@ -555,6 +592,107 @@ export default function App() {
       setQuantaClaimBusy(false);
     }
   }, [currentUser, researcherProfile, quantaClaimBusy]);
+
+  // Cross-tab sync for daily free Quanta Coin claim timestamp via localStorage
+  useEffect(() => {
+    const uid = currentUser?.uid;
+    if (!uid) return;
+    const storageKey = getDailyCoinStorageKey(uid);
+    const handleStorage = (e: StorageEvent) => {
+      if (e.key !== storageKey) return;
+      const nextMs = Math.max(0, Math.floor(Number(e.newValue ?? 0)));
+      if (!Number.isFinite(nextMs) || nextMs <= 0) return;
+      setDailyCoinCachedMs((prev) => Math.max(prev, nextMs));
+      setResearcherProfile((prev) =>
+        prev
+          ? {
+              ...prev,
+              lastDailyCoinClaimAtMs: Math.max(prev.lastDailyCoinClaimAtMs ?? 0, nextMs),
+            }
+          : null
+      );
+      setDailyNotiDismissed(true);
+    };
+    window.addEventListener('storage', handleStorage);
+    return () => window.removeEventListener('storage', handleStorage);
+  }, [currentUser?.uid]);
+
+  // Auto-dismiss transient daily coin feedback toast
+  useEffect(() => {
+    if (!dailyCoinNotice) return;
+    const timer = window.setTimeout(() => {
+      setDailyCoinNotice(null);
+    }, 4500);
+    return () => window.clearTimeout(timer);
+  }, [dailyCoinNotice]);
+
+  const effectiveDailyCoinLastClaimMs = researcherProfile
+    ? Math.max(researcherProfile.lastDailyCoinClaimAtMs ?? 0, dailyCoinCachedMs)
+    : 0;
+
+  const handleClaimDailyQuanta = useCallback(async () => {
+    if (!currentUser || !researcherProfile || dailyCoinClaimBusy) {
+      return null;
+    }
+    setDailyCoinClaimBusy(true);
+    setDailyCoinNotice(null);
+    try {
+      const res = await claimDailyQuantaCoins(currentUser.uid);
+      setDailyCoinCachedMs((prev) => Math.max(prev, res.lastDailyCoinClaimAtMs));
+      setResearcherProfile((prev) =>
+        prev
+          ? {
+              ...prev,
+              quantaCoins: res.quantaCoins,
+              lastDailyCoinClaimAtMs: res.lastDailyCoinClaimAtMs,
+            }
+          : null
+      );
+      if (res.claimed) {
+        setDailyNotiDismissed(true);
+        soundEngine.playTierSound('rare');
+        setDailyCoinNotice({
+          type: 'success',
+          message:
+            language === 'th'
+              ? `รับฟรี +${DAILY_QUANTA_COIN_AMOUNT} Quanta Coin สำเร็จแล้ว!`
+              : language === 'zh'
+              ? `已成功领取 +${DAILY_QUANTA_COIN_AMOUNT} 量子币！`
+              : `Claimed +${DAILY_QUANTA_COIN_AMOUNT} free Quanta Coin!`,
+        });
+      } else {
+        setDailyNotiDismissed(true);
+        setDailyCoinNotice({
+          type: 'warning',
+          message:
+            language === 'th'
+              ? 'รับสิทธิ์ของวันนี้ไปแล้ว กรุณารอครบ 24 ชั่วโมง'
+              : language === 'zh'
+              ? '今日免费量子币已领取，请等待 24 小时冷却结束。'
+              : 'Daily free coins already claimed. Please wait 24 hours.',
+        });
+      }
+      return {
+        claimed: res.claimed,
+        reason: res.reason,
+        quantaCoins: res.quantaCoins,
+      };
+    } catch (err) {
+      console.error('Failed to claim daily Quanta Coin:', err);
+      setDailyCoinNotice({
+        type: 'error',
+        message:
+          language === 'th'
+            ? 'ไม่สามารถรับเหรียญรายวันได้ กรุณาลองใหม่อีกครั้ง'
+            : language === 'zh'
+            ? '领取每日量子币失败，请稍后重试。'
+            : 'Unable to claim daily coins. Please try again.',
+      });
+      throw err;
+    } finally {
+      setDailyCoinClaimBusy(false);
+    }
+  }, [currentUser, researcherProfile, dailyCoinClaimBusy, language]);
 
   const handlePurchaseShopItem = useCallback(
     async (itemId: ShopItemId) => {
@@ -645,6 +783,9 @@ export default function App() {
       setCurrentUser(null);
       setResearcherProfile(null);
       setResearcherCardOpen(false);
+      setDailyCoinCachedMs(0);
+      setDailyCoinNotice(null);
+      setDailyNotiDismissed(false);
       setAuthNotice(null);
       setStats(createEmptyStats());
       setGuestXp(0);
@@ -744,7 +885,10 @@ export default function App() {
       const activeMode: GameMode =
         rawMode === 'event_horizon' ? lastStandardModeRef.current : rawMode;
       const activeCat = overrideCategory ?? category;
-      const activeTimer = overrideTimer ?? timerSetting;
+      const activeTimer =
+        activeMode === 'endless'
+          ? QUANTUM_FOAM_TIME_LIMIT_SEC
+          : overrideTimer ?? timerSetting;
       if (mode === 'event_horizon') {
         setMode(activeMode);
       }
@@ -991,7 +1135,8 @@ export default function App() {
       answerElapsedSec?: number,
       aiReasonZh?: string,
       answerSource?: RoundResult['answerSource'],
-      isNewAiCachedAnswer?: boolean
+      isNewAiCachedAnswer?: boolean,
+      deductFoamLife = false
     ) => {
       if (roundLockedRef.current) return;
       roundLockedRef.current = true;
@@ -1082,10 +1227,11 @@ export default function App() {
       };
 
       const nextResults = [...results, roundResult];
-      const coherenceAfterRound =
-        tier === 'miss' && (mode === 'endless' || isEh)
-          ? Math.max(0, coherence - 1)
-          : coherence;
+      const shouldLoseLife =
+        tier === 'miss' && (isEh || (mode === 'endless' && deductFoamLife));
+      const coherenceAfterRound = shouldLoseLife
+        ? Math.max(0, coherence - 1)
+        : coherence;
       const isEhCompleteRun =
         isEh && promptIndex + 1 >= promptQueue.length && coherenceAfterRound > 0;
 
@@ -1119,7 +1265,7 @@ export default function App() {
           roundResult,
           runResultsSoFar: nextResults,
           coherenceAfterRound,
-          timeLimitSec: isEh ? EVENT_HORIZON_TIME_LIMIT_SEC : timerSetting,
+          timeLimitSec: getEffectiveTimerLimit(mode, timerSetting),
           isEventHorizonCompleteRun: isEhCompleteRun,
         }
       );
@@ -1329,11 +1475,13 @@ export default function App() {
         }
         setGameState('DIVING');
       } else if (mode === 'endless' || isEh) {
-        // Wrong/missed round: red Pixel Glitch Shake + recoil depth back upward 1 step + lose 1 life
+        // Wrong/missed round: red Pixel Glitch Shake + recoil depth back upward 1 step; deduct life only when allowed
         const recoilStep = Math.min(scaleExponent, 1.0);
         const recoiledExp = Math.max(0, Number((scaleExponent - recoilStep).toFixed(4)));
         setScaleExponent(recoiledExp);
-        setCoherence((prev) => Math.max(0, prev - 1));
+        if (shouldLoseLife) {
+          setCoherence((prev) => Math.max(0, prev - 1));
+        }
 
         diveHandledRef.current = false;
         shrinkHandledRef.current = false;
@@ -1439,7 +1587,7 @@ export default function App() {
       };
     }
 
-    if (timerSetting === 0 || isVerifyingAnswer) return;
+    if (getEffectiveTimerLimit(mode, timerSetting) === 0 || isVerifyingAnswer) return;
 
     const intervalId = window.setInterval(() => {
       setTimeLeft((prev) => {
@@ -1459,17 +1607,32 @@ export default function App() {
 
   // Trigger Decoherence (Miss) when clock reaches 0
   useEffect(() => {
-    const activeLimit = mode === 'event_horizon' ? EVENT_HORIZON_TIME_LIMIT_SEC : timerSetting;
+    const activeLimit = getEffectiveTimerLimit(mode, timerSetting);
     if (gameState === 'PLAYING' && activeLimit > 0 && timeLeft <= 0) {
       finishRound(
         'miss',
         '',
         null,
         undefined,
-        mode === 'event_horizon' ? 'Time expired (15.0s limit).' : undefined,
-        mode === 'event_horizon' ? 'หมดเวลา 15 วินาที' : undefined,
-        EVENT_HORIZON_TIME_LIMIT_SEC,
-        mode === 'event_horizon' ? '已超时（15.0 秒限制）。' : undefined
+        mode === 'event_horizon'
+          ? 'Time expired (15.0s limit).'
+          : mode === 'endless'
+          ? 'Time expired (30s limit).'
+          : undefined,
+        mode === 'event_horizon'
+          ? 'หมดเวลา 15 วินาที'
+          : mode === 'endless'
+          ? 'หมดเวลา 30 วินาที'
+          : undefined,
+        activeLimit,
+        mode === 'event_horizon'
+          ? '已超时（15.0 秒限制）。'
+          : mode === 'endless'
+          ? '已超时（30 秒限制）。'
+          : undefined,
+        undefined,
+        undefined,
+        false
       );
     }
   }, [gameState, mode, timerSetting, timeLeft, finishRound]);
@@ -1580,14 +1743,28 @@ export default function App() {
           capturedElapsedSec,
           outcome.reasonZh
         );
+      } else if (mode === 'endless') {
+        // In Quantum Foam, a wrong answer deducts 1 life atomically via finishRound
+        setSpellingSuggestions([]);
+        setFoamGlitchPulse((prev) => prev + 1);
+        finishRound(
+          'miss',
+          guess,
+          null,
+          undefined,
+          outcome.reasonEn,
+          outcome.reasonTh,
+          capturedElapsedSec,
+          outcome.reasonZh,
+          outcome.source,
+          undefined,
+          true
+        );
       } else {
         soundEngine.playReject();
         setWrongAttempts((prev) => (prev.includes(guess) ? prev : [...prev, guess]));
         setSpellingSuggestions(outcome.suggestions);
         setShakeTrigger((prev) => prev + 1);
-        if (mode === 'endless') {
-          setFoamGlitchPulse((prev) => prev + 1);
-        }
       }
     } catch (err) {
       console.error('[AI Verification Error]:', err);
@@ -1632,7 +1809,10 @@ export default function App() {
       mode === 'event_horizon' ? 'Skipped / Passed by player.' : undefined,
       mode === 'event_horizon' ? 'ผู้เล่นกดยอมแพ้ข้อนี้' : undefined,
       capturedElapsedSec,
-      mode === 'event_horizon' ? '玩家跳过了本题。' : undefined
+      mode === 'event_horizon' ? '玩家跳过了本题。' : undefined,
+      undefined,
+      undefined,
+      false
     );
   };
 
@@ -2043,7 +2223,7 @@ export default function App() {
     questionElapsedMsRef.current = 0;
     questionLastTickTsRef.current = null;
     setPromptIndex(nextIdx);
-    setTimeLeft(mode === 'event_horizon' ? EVENT_HORIZON_TIME_LIMIT_SEC : timerSetting);
+    setTimeLeft(getEffectiveTimerLimit(mode, timerSetting));
     setWrongAttempts([]);
     setSpellingSuggestions([]);
     setShakeTrigger(0);
@@ -2069,7 +2249,7 @@ export default function App() {
     <div className="relative min-h-dvh w-full overflow-x-hidden bg-[var(--theme-bg-root)] text-slate-100">
       <div aria-hidden="true" className="crt-scanlines fixed inset-0 pointer-events-none z-30" />
       <QuantumCanvas
-        targetExponent={gameState === 'TITLE_MENU' ? 0 : scaleExponent}
+        targetExponent={gameState === 'TITLE_MENU' ? lobbyPreviewExponent : scaleExponent}
         isShrinking={gameState === 'SHRINKING' || gameState === 'DIVING'}
         isTitleMenu={gameState === 'TITLE_MENU'}
         accentColor={latestAccent}
@@ -2097,24 +2277,30 @@ export default function App() {
       )}
 
       <VerticalScaleBar
-        scaleExponent={gameState === 'TITLE_MENU' ? 0 : scaleExponent}
+        scaleExponent={gameState === 'TITLE_MENU' ? lobbyPreviewExponent : scaleExponent}
         language={language}
         ambienceTheme={latestTheme.key}
         diveDirection={diveDirection}
         isTitleMenu={gameState === 'TITLE_MENU'}
         isEntering={gameState === 'ENTERING'}
         isQuantumFoam={mode === 'endless'}
+        themeSkin={themeSkin}
+        interactive={gameState === 'TITLE_MENU'}
+        onPreviewExponentChange={setLobbyPreviewExponent}
+        onPreviewActiveChange={setLobbyPreviewActive}
         visible={gameState !== 'GAME_OVER' && gameState !== 'EVENT_HORIZON_LOADING'}
       />
 
       <ScaleLandmarks
-        scaleExponent={scaleExponent}
+        scaleExponent={gameState === 'TITLE_MENU' ? lobbyPreviewExponent : scaleExponent}
         previousExponent={shrinkStartExponent}
         language={language}
         diveDirection={diveDirection}
         diveKey={diveKey}
         isEntering={gameState === 'ENTERING'}
-        visible={gameState !== 'TITLE_MENU'}
+        isLobbyPreview={gameState === 'TITLE_MENU'}
+        previewActive={lobbyPreviewActive}
+        visible={gameState !== 'GAME_OVER' && gameState !== 'EVENT_HORIZON_LOADING'}
       />
 
       {(gameState === 'PLAYING' || mode === 'endless' || mode === 'event_horizon') &&
@@ -2189,6 +2375,10 @@ export default function App() {
                 researcherProfile={researcherProfile}
                 authBusy={authBusy}
                 quantaClaimBusy={quantaClaimBusy}
+                dailyCoinLastClaimAtMs={effectiveDailyCoinLastClaimMs}
+                dailyCoinClaimBusy={dailyCoinClaimBusy}
+                dailyCoinNotice={dailyCoinNotice}
+                showDailyNotiBanner={!dailyNotiDismissed}
                 ehRankStep={effectiveEhRankStep}
                 ehRp={effectiveEhRp}
                 ehLastPlayedAtMs={effectiveEhLastPlayedAtMs}
@@ -2205,7 +2395,10 @@ export default function App() {
                   setMode(nextMode);
                 }}
                 onChangeCategory={setCategory}
-                onChangeTimer={setTimerSetting}
+                onChangeTimer={(nextTimer) => {
+                  if (mode === 'endless') return;
+                  setTimerSetting(nextTimer);
+                }}
                 onChangeThemeSkin={handleChangeThemeSkin}
                 onStartRun={() => startNewRun()}
                 onStartEventHorizon={() => void startEventHorizonRun()}
@@ -2224,6 +2417,11 @@ export default function App() {
                   setQuantaLoginModalOpen(true);
                 }}
                 onClaimWelcomeQuanta={() => void handleClaimWelcomeQuanta()}
+                onClaimDailyCoin={() => {
+                  void handleClaimDailyQuanta().catch(() => {});
+                }}
+                onDismissDailyNoti={() => setDailyNotiDismissed(true)}
+                onDismissDailyNotice={() => setDailyCoinNotice(null)}
                 onOpenResearcherCard={() => setResearcherCardOpen(true)}
                 onOpenTerms={() => setLegalModalTab('terms')}
                 onOpenPrivacy={() => setLegalModalTab('privacy')}
@@ -2327,7 +2525,7 @@ export default function App() {
           muted={muted}
           showTranslation={showTranslation}
           mode={mode}
-          timerSetting={mode === 'event_horizon' ? EVENT_HORIZON_TIME_LIMIT_SEC : timerSetting}
+          timerSetting={getEffectiveTimerLimit(mode, timerSetting)}
           currentPrompt={currentPrompt}
           promptIndex={promptIndex}
           totalPrompts={
@@ -2523,6 +2721,9 @@ export default function App() {
           language={language}
           profile={researcherProfile}
           authBusy={authBusy}
+          dailyCoinLastClaimAtMs={effectiveDailyCoinLastClaimMs}
+          dailyCoinClaimBusy={dailyCoinClaimBusy}
+          onClaimDailyCoin={handleClaimDailyQuanta}
           onRequestSignIn={() => void handlePlayerLogin()}
           onPurchaseItem={handlePurchaseShopItem}
           onEquipItem={handleEquipShopItem}

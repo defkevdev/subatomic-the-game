@@ -262,6 +262,7 @@ service cloud.firestore {
           'pinnedShowcase',
           'quantaCoins',
           'quantaWelcomeClaimed',
+          'lastDailyCoinClaimAt',
           'ownedShopItems',
           'themeSkin',
           'createdAt',
@@ -309,6 +310,7 @@ service cloud.firestore {
         && (!('ehTotalDurationSec' in data) || ((data.ehTotalDurationSec is int || data.ehTotalDurationSec is float) && data.ehTotalDurationSec >= 0 && data.ehTotalDurationSec <= 100000000))
         && (!('quantaCoins' in data) || (data.quantaCoins is int && data.quantaCoins >= 0 && data.quantaCoins <= 100000000))
         && (!('quantaWelcomeClaimed' in data) || data.quantaWelcomeClaimed is bool)
+        && (!('lastDailyCoinClaimAt' in data) || data.lastDailyCoinClaimAt is timestamp)
         && (!('ownedShopItems' in data) || (
           data.ownedShopItems is list
           && data.ownedShopItems.size() <= 2
@@ -513,6 +515,7 @@ service cloud.firestore {
         && incoming().uid == userId
         && (!('quantaCoins' in incoming()) || incoming().quantaCoins == 0)
         && (!('quantaWelcomeClaimed' in incoming()) || incoming().quantaWelcomeClaimed == false)
+        && !('lastDailyCoinClaimAt' in incoming())
         && (!('ownedShopItems' in incoming()) || incoming().ownedShopItems.size() == 0)
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
@@ -584,12 +587,14 @@ service cloud.firestore {
             'pinnedShowcase',
             'updatedAt'
           ]) ||
-          // Action 7: One-time 50 Quanta Coin welcome claim (strictly 0 -> 50, once per account forever)
+          // Action 7: One-time 50 Quanta Coin welcome claim (strictly +50, once per account forever)
           (
             (!('quantaWelcomeClaimed' in existing()) || existing().quantaWelcomeClaimed == false)
-            && (!('quantaCoins' in existing()) || existing().quantaCoins == 0)
             && incoming().quantaWelcomeClaimed == true
-            && incoming().quantaCoins == 50
+            && (
+              (!('quantaCoins' in existing()) && incoming().quantaCoins == 50) ||
+              ('quantaCoins' in existing() && existing().quantaCoins is int && incoming().quantaCoins == existing().quantaCoins + 50)
+            )
             && incoming().diff(existing()).affectedKeys().hasOnly([
               'quantaCoins',
               'quantaWelcomeClaimed',
@@ -635,7 +640,25 @@ service cloud.firestore {
           incoming().diff(existing()).affectedKeys().hasOnly([
             'themeSkin',
             'updatedAt'
-          ])
+          ]) ||
+          // Action 10: Daily free +5 Quanta Coin claim (strictly +5, 24h server cooldown)
+          (
+            'lastDailyCoinClaimAt' in incoming()
+            && incoming().lastDailyCoinClaimAt == request.time
+            && (
+              !('lastDailyCoinClaimAt' in existing()) ||
+              request.time >= existing().lastDailyCoinClaimAt + duration.value(24, 'h')
+            )
+            && (
+              (!('quantaCoins' in existing()) && incoming().quantaCoins == 5) ||
+              ('quantaCoins' in existing() && existing().quantaCoins is int && incoming().quantaCoins == existing().quantaCoins + 5)
+            )
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'quantaCoins',
+              'lastDailyCoinClaimAt',
+              'updatedAt'
+            ])
+          )
         );
       allow delete: if isValidId(userId) && isOwner(userId);
     }

@@ -254,6 +254,11 @@
           "type": "boolean",
           "description": "Permanent one-time flag indicating whether the 50 Quanta Coin welcome grant has been claimed."
         },
+        "lastDailyCoinClaimAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest daily free +5 Quanta Coin claim (24-hour cooldown)."
+        },
         "ownedShopItems": {
           "type": "array",
           "description": "Exclusive Quanta Coin shop items owned by the player (max 2: quantum_sovereign_19, quantum_aureole)."

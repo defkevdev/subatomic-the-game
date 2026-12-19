@@ -28,6 +28,39 @@ export interface PatchNoteEntry {
  */
 export const patchNotes: PatchNoteEntry[] = [
   {
+    version: 'v1.9.1',
+    date: {
+      th: '19 ธ.ค. 2026',
+      en: '19 Dec 2026',
+      zh: '2026-12-19',
+    },
+    title: {
+      th: 'อัปเดตแพทช์ v1.9.1: ขยายคลังคำถาม, สเกลบาร์ Lobby, Quanta Coin รายวัน & Game HUD',
+      en: 'Patch v1.9.1 Update: Question Expansion, Lobby Scale Bar, Daily Quanta Coin & Game HUD',
+      zh: 'v1.9.1 版本更新：题库扩充、大厅尺度条、每日量子币与 Game HUD',
+    },
+    changes: [
+      {
+        type: 'NEW',
+        th: 'แก้อักขระซ้อนในหัวข้อการ์ด พร้อมขยายคลังคำถามหลัก, สกินธีม 3 แบบ (quantum-void / event-horizon / planck-lattice), สเกลบาร์แบบโต้ตอบได้เฉพาะหน้า Lobby และปุ่มรับ Quanta Coin ฟรีรายวัน (+5 QC / 24h) สำหรับผู้ใช้ที่ล็อกอินแล้ว พร้อมตัวนับเวลาถอยหลังและ Noti แจ้งเตือนเมื่อยังไม่ได้กดรับ',
+        en: 'Fixed duplicate characters in card titles, expanded main question database, added 3 theme skins (quantum-void / event-horizon / planck-lattice), interactive scale bar on Lobby only, and free daily Quanta Coin claim button (+5 QC / 24h) for logged-in users with countdown and unclaimed notification',
+        zh: '修复卡片标题中的重叠字符，扩充主线题库，新增 3 款主题皮肤（quantum-void / event-horizon / planck-lattice）、大厅专属交互式尺度条，以及登录用户每日免费领取量子币（+5 QC / 24h）按钮、倒计时与未领取提醒通知',
+      },
+      {
+        type: 'IMPROVED',
+        th: 'รีดีไซน์หน้า Lobby แบบ Game HUD, Dropdown เลือกหมวดหมู่พร้อมอิโมจิ, คืนค่า UI และเอฟเฟกต์แสงวิ่งของการ์ด Event Horizon, ล็อกกติกา Quantum Foam 30 วินาที (เสีย 1 ชีวิตเมื่อตอบผิด 1 ครั้ง) + อัปเดตหน้าคู่มือ, และขยาย Static DB / AI Fallback สำหรับเคส YouTube Creator Award, ตัวละคร Pokémon anime และคำตอบเฉพาะทาง',
+        en: 'Redesigned Lobby as Game HUD, category dropdown with emojis, restored Event Horizon card UI & glowing light effects, locked Quantum Foam to 30s per question (lose 1 life on wrong answer) + manual update, and expanded Static DB / AI Fallback for YouTube Creator Awards, Pokémon anime characters, and specialized answers',
+        zh: '采用 Game HUD 风格重设计大厅，配备带表情符号的分类下拉菜单，恢复事件视界卡片 UI 与流动光效，锁定量子泡沫模式 30 秒规则（答错 1 次扣 1 命）及手册更新，并为 YouTube 创作者奖杯、宝可梦动漫角色及专业特异答案扩充静态数据库与 AI 容错回退',
+      },
+      {
+        type: 'FIX',
+        th: 'คงรายการ FIXED ค่าเริ่มต้นของบัญชีผู้เล่นใหม่, Google Login บนมือถือ iOS และ UI ร้านค้าควอนตัมให้เลื่อนดูและกดซื้อได้ครบถ้วน',
+        en: 'Maintained FIXED items for new player account defaults, Google Login on iOS mobile, and full scrollability & purchase buttons in the Quantum Shop UI',
+        zh: '保留新玩家账号默认值、iOS 移动端 Google 登录及量子商店 UI 完整滚动与购买按钮的 FIXED 修复记录',
+      },
+    ],
+  },
+  {
     version: 'v1.9.0',
     date: {
       th: '16 ธ.ค. 2026',
@@ -35,9 +68,9 @@ export const patchNotes: PatchNoteEntry[] = [
       zh: '2026-12-16',
     },
     title: {
-      th: 'อัปเดตแพทช์ใหญ่: ขยายคลังคำถามเป็น 799 โจทย์ & 8 หมวดหมู่ใหม่',
-      en: 'Major Patch Update: Question Bank Expanded to 799 Prompts & 8 Category Expansions',
-      zh: '重大版本更新：题库扩充至 799 题与 8 大分类专题新增',
+      th: 'อัปเดตแพทช์ใหญ่: ขยายคลังคำถามเป็น 799 โจทย์ และ 9 หมวดหมู่ใหม่',
+      en: 'Major Patch Update: Question Bank Expanded to 799 Prompts & 9 Category Expansions',
+      zh: '重大版本更新：题库扩充至 799 题与 9 大分类专题新增',
     },
     changes: [
       {
@@ -48,9 +81,15 @@ export const patchNotes: PatchNoteEntry[] = [
       },
       {
         type: 'NEW',
-        th: 'เพิ่มคลังคำถามใหม่ในหมวด Geography, Nature & Animals, Food & Drink, Movies & Cinema, Music & Sound, Video Games & Esports, Anime & Manga, YouTuber / Streamer และ Thailand',
-        en: 'Added new question packs across Geography, Nature & Animals, Food & Drink, Movies & Cinema, Music & Sound, Video Games & Esports, Anime & Manga, YouTuber / Streamer, and Thailand',
-        zh: '在 Geography、Nature & Animals、Food & Drink、Movies & Cinema、Music & Sound、Video Games & Esports、Anime & Manga、YouTuber / Streamer 及 Thailand 分类中新增大量扩充题目',
+        th: 'เพิ่มคลังคำถามใหม่ใน 9 หมวดหมู่ ได้แก่ Geography, Nature & Animals, Food & Drink, Movies & Cinema, Music & Sound, Video Games & Esports, Anime & Manga, YouTuber / Streamer และ Thailand',
+        en: 'Added new question packs across 9 categories: Geography, Nature & Animals, Food & Drink, Movies & Cinema, Music & Sound, Video Games & Esports, Anime & Manga, YouTuber / Streamer, and Thailand',
+        zh: '在 9 个分类中新增大量扩充题目：Geography、Nature & Animals、Food & Drink、Movies & Cinema、Music & Sound、Video Games & Esports、Anime & Manga、YouTuber / Streamer 及 Thailand',
+      },
+      {
+        type: 'NEW',
+        th: 'เพิ่มสกินธีมเกมให้เลือก 3 แบบ (quantum-void, event-horizon, planck-lattice) บันทึกใน localStorage และซิงก์โปรไฟล์โดยไม่กระทบ XP/Level',
+        en: 'Added 3 selectable game theme skins (quantum-void, event-horizon, planck-lattice), saved in localStorage and synced to player profiles without affecting XP or Level',
+        zh: '新增 3 款可选游戏主题皮肤（quantum-void、event-horizon、planck-lattice），支持保存至 localStorage 并同步至个人档案，且不影响 XP 与等级',
       },
       {
         type: 'IMPROVED',
@@ -74,7 +113,7 @@ export const patchNotes: PatchNoteEntry[] = [
       zh: '2026-12-16',
     },
     title: {
-      th: 'ระบบค่าเงิน QUANTA COIN, ร้านค้าควอนตัม & ปรับปรุงประสิทธิภาพเซิร์ฟเวอร์',
+      th: 'ระบบค่าเงิน QUANTA COIN, ร้านค้าควอนตัม และปรับปรุงประสิทธิภาพเซิร์ฟเวอร์',
       en: 'QUANTA COIN Currency System, Quantum Shop & Server Performance Optimization',
       zh: '量子币 (QUANTA COIN) 货币系统、量子商店与服务器性能优化',
     },

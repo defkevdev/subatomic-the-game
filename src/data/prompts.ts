@@ -210,43 +210,47 @@ export const TIER_META: Record<RarityTier, TierMeta> = {
 
 export interface CategoryMeta {
   id: PromptCategory;
+  emoji: string;
   labelEn: string;
   labelTh: string;
   labelZh: string;
 }
 
 export const CATEGORIES: CategoryMeta[] = [
-  { id: 'all', labelEn: 'All Scales', labelTh: 'ทุกหมวดหมู่', labelZh: '全尺度领域' },
-  { id: 'geography', labelEn: 'Geography', labelTh: 'ภูมิศาสตร์', labelZh: '地理人文' },
-  { id: 'nature', labelEn: 'Nature', labelTh: 'ธรรมชาติและสัตว์', labelZh: '自然生态' },
-  { id: 'science', labelEn: 'Science', labelTh: 'วิทยาศาสตร์และอวกาศ', labelZh: '科学与宇宙' },
-  { id: 'food', labelEn: 'Food & Drink', labelTh: 'อาหารและเครื่องดื่ม', labelZh: '饮食与风味' },
-  { id: 'movies', labelEn: 'Movies', labelTh: 'หนัง', labelZh: '电影银幕' },
-  { id: 'music', labelEn: 'Music', labelTh: 'เพลง', labelZh: '音乐旋律' },
-  { id: 'games', labelEn: 'Games', labelTh: 'เกม', labelZh: '电子游戏' },
-  { id: 'history', labelEn: 'History & Sport', labelTh: 'ประวัติศาสตร์และกีฬา', labelZh: '历史与体育' },
-  { id: 'anime', labelEn: 'Anime', labelTh: 'อนิเมะ', labelZh: '动漫二次元' },
-  { id: 'art', labelEn: 'Art & Design', labelTh: 'ศิลปะ', labelZh: '艺术与设计' },
-  { id: 'creators', labelEn: 'YouTuber & Streamer', labelTh: 'YouTuber / Streamer', labelZh: '视频创作者 / 主播' },
-  { id: 'psychology', labelEn: 'Psychology', labelTh: 'จิตวิทยา', labelZh: '心理学' },
-  { id: 'poker', labelEn: 'Poker', labelTh: 'โป๊กเกอร์ (Poker)', labelZh: '德州扑克' },
-  { id: 'gambling', labelEn: 'Gambling & Casino', labelTh: 'การพนันและคาสิโน', labelZh: '博彩与赌场' },
-  { id: 'china', labelEn: 'China', labelTh: 'ประเทศจีน (CHINA)', labelZh: '中国 (CHINA)' },
-  { id: 'thailand', labelEn: 'Thailand', labelTh: 'ประเทศไทย (THAILAND)', labelZh: '泰国 (THAILAND)' },
+  { id: 'all', emoji: '✨', labelEn: 'All Scales', labelTh: 'ทุกหมวดหมู่', labelZh: '全尺度领域' },
+  { id: 'geography', emoji: '🌍', labelEn: 'Geography', labelTh: 'ภูมิศาสตร์', labelZh: '地理人文' },
+  { id: 'nature', emoji: '🦁', labelEn: 'Nature', labelTh: 'ธรรมชาติและสัตว์', labelZh: '自然生态' },
+  { id: 'science', emoji: '🚀', labelEn: 'Science', labelTh: 'วิทยาศาสตร์และอวกาศ', labelZh: '科学与宇宙' },
+  { id: 'food', emoji: '🍔', labelEn: 'Food & Drink', labelTh: 'อาหารและเครื่องดื่ม', labelZh: '饮食与风味' },
+  { id: 'movies', emoji: '🎬', labelEn: 'Movies', labelTh: 'หนัง', labelZh: '电影银幕' },
+  { id: 'music', emoji: '🎵', labelEn: 'Music', labelTh: 'เพลง', labelZh: '音乐旋律' },
+  { id: 'games', emoji: '🎮', labelEn: 'Games', labelTh: 'เกม', labelZh: '电子游戏' },
+  { id: 'history', emoji: '🏛️', labelEn: 'History & Sport', labelTh: 'ประวัติศาสตร์และกีฬา', labelZh: '历史与体育' },
+  { id: 'anime', emoji: '⚔️', labelEn: 'Anime', labelTh: 'อนิเมะ', labelZh: '动漫二次元' },
+  { id: 'art', emoji: '🎨', labelEn: 'Art & Design', labelTh: 'ศิลปะ', labelZh: '艺术与设计' },
+  { id: 'creators', emoji: '📹', labelEn: 'YouTuber & Streamer', labelTh: 'YouTuber / Streamer', labelZh: '视频创作者 / 主播' },
+  { id: 'psychology', emoji: '🧠', labelEn: 'Psychology', labelTh: 'จิตวิทยา', labelZh: '心理学' },
+  { id: 'poker', emoji: '♠️', labelEn: 'Poker', labelTh: 'โป๊กเกอร์ (Poker)', labelZh: '德州扑克' },
+  { id: 'gambling', emoji: '🎲', labelEn: 'Gambling & Casino', labelTh: 'การพนันและคาสิโน', labelZh: '博彩与赌场' },
+  { id: 'china', emoji: '🇨🇳', labelEn: 'China', labelTh: 'ประเทศจีน (CHINA)', labelZh: '中国 (CHINA)' },
+  { id: 'thailand', emoji: '🇹🇭', labelEn: 'Thailand', labelTh: 'ประเทศไทย (THAILAND)', labelZh: '泰国 (THAILAND)' },
   {
     id: 'tech',
+    emoji: '💻',
     labelEn: 'Tech / IT',
     labelTh: 'เทคโนโลยีและไอที (TECH / IT)',
     labelZh: '科技与信息技术 (TECH / IT)',
   },
   {
     id: 'fashion',
+    emoji: '👗',
     labelEn: 'Fashion',
     labelTh: 'แฟชั่น (FASHION)',
     labelZh: '时尚与服饰 (FASHION)',
   },
   {
     id: 'everyday_objects',
+    emoji: '🏠',
     labelEn: 'Everyday Objects',
     labelTh: 'ของใช้ในบ้าน (EVERYDAY OBJECTS)',
     labelZh: '日常用品 (EVERYDAY OBJECTS)',

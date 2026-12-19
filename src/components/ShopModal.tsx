@@ -1,7 +1,10 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   AlertTriangle,
   Check,
+  Clock,
+  Gift,
+  Lock,
   LogIn,
   ShoppingBag,
   Sparkles,
@@ -9,6 +12,11 @@ import {
 } from 'lucide-react';
 import { SHOP_ITEMS, ShopItemId } from '../data/shopItems';
 import { Language, ResearcherProfile } from '../types/game';
+import {
+  DAILY_QUANTA_COIN_AMOUNT,
+  formatDailyCoinHMS,
+  getDailyCoinRemainingMs,
+} from '../utils/dailyCoin';
 import { PixelAvatar } from './PixelAvatar';
 import { PixelFrame } from './PixelFrame';
 import { QuantaCoinIcon } from './QuantaCoinBadge';
@@ -17,6 +25,13 @@ interface ShopModalProps {
   language: Language;
   profile: ResearcherProfile | null;
   authBusy: boolean;
+  dailyCoinLastClaimAtMs: number;
+  dailyCoinClaimBusy: boolean;
+  onClaimDailyCoin: () => Promise<{
+    claimed: boolean;
+    reason: 'claimed' | 'cooldown';
+    quantaCoins: number;
+  } | null>;
   onRequestSignIn: () => void;
   onPurchaseItem: (itemId: ShopItemId) => Promise<{
     purchased: boolean;
@@ -31,6 +46,9 @@ export const ShopModal: React.FC<ShopModalProps> = ({
   language,
   profile,
   authBusy,
+  dailyCoinLastClaimAtMs,
+  dailyCoinClaimBusy,
+  onClaimDailyCoin,
   onRequestSignIn,
   onPurchaseItem,
   onEquipItem,
@@ -39,6 +57,7 @@ export const ShopModal: React.FC<ShopModalProps> = ({
   const th = language === 'th';
   const zh = language === 'zh';
 
+  const [nowMs, setNowMs] = useState(() => Date.now());
   const [busyItemId, setBusyItemId] = useState<ShopItemId | null>(null);
   const [equippingId, setEquippingId] = useState<ShopItemId | null>(null);
   const [feedback, setFeedback] = useState<{
@@ -49,6 +68,59 @@ export const ShopModal: React.FC<ShopModalProps> = ({
   const isLoggedIn = Boolean(profile);
   const balance = profile ? Math.max(0, Math.floor(profile.quantaCoins ?? 0)) : 0;
   const ownedSet = new Set(profile?.ownedShopItems ?? []);
+
+  useEffect(() => {
+    setNowMs(Date.now());
+    if (!isLoggedIn) return;
+    const rem = getDailyCoinRemainingMs(dailyCoinLastClaimAtMs, Date.now());
+    if (rem <= 0) return;
+    const id = window.setInterval(() => {
+      setNowMs(Date.now());
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [isLoggedIn, dailyCoinLastClaimAtMs]);
+
+  const dailyRemainingMs = isLoggedIn
+    ? getDailyCoinRemainingMs(dailyCoinLastClaimAtMs, nowMs)
+    : 0;
+  const dailyReady = isLoggedIn && dailyRemainingMs <= 0;
+
+  const handleDailyClaim = async () => {
+    if (!isLoggedIn || !dailyReady || dailyCoinClaimBusy) return;
+    setFeedback(null);
+    try {
+      const res = await onClaimDailyCoin();
+      if (!res) return;
+      if (res.claimed) {
+        setFeedback({
+          type: 'success',
+          message: th
+            ? `รับฟรี +${DAILY_QUANTA_COIN_AMOUNT} Quanta Coin สำเร็จแล้ว! กลับมาใหม่ในอีก 24 ชั่วโมง`
+            : zh
+            ? `成功领取 +${DAILY_QUANTA_COIN_AMOUNT} 量子币！24 小时后可再次领取。`
+            : `Claimed +${DAILY_QUANTA_COIN_AMOUNT} free Quanta Coin! Come back in 24 hours.`,
+        });
+      } else {
+        setFeedback({
+          type: 'warning',
+          message: th
+            ? 'รับสิทธิ์ของวันนี้ไปแล้ว กรุณารอครบ 24 ชั่วโมง'
+            : zh
+            ? '今日免费量子币已领取，请等待 24 小时冷却结束。'
+            : 'Daily free coins already claimed. Please wait for the 24h cooldown.',
+        });
+      }
+    } catch {
+      setFeedback({
+        type: 'error',
+        message: th
+          ? 'ไม่สามารถรับเหรียญรายวันได้ กรุณาลองใหม่อีกครั้ง'
+          : zh
+          ? '领取每日量子币失败，请稍后重试。'
+          : 'Unable to claim daily coins. Please try again.',
+      });
+    }
+  };
 
   const handleBuy = async (itemId: ShopItemId, price: number) => {
     if (!profile) {
@@ -251,6 +323,116 @@ export const ShopModal: React.FC<ShopModalProps> = ({
               <span>{feedback.message}</span>
             </div>
           )}
+
+          {/* Daily Free +5 Quanta Coin Panel */}
+          <div
+            className={`flex flex-wrap items-center justify-between gap-3 px-3.5 py-3 border-2 ${
+              !isLoggedIn
+                ? 'bg-[var(--theme-bg-deep)]/90 border-slate-700/90'
+                : dailyReady
+                ? 'bg-amber-950/35 border-[#FACC15] shadow-[0_0_18px_rgba(250,204,21,0.2)]'
+                : 'bg-[var(--theme-bg-deep)]/90 border-slate-700/80'
+            }`}
+          >
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div
+                className={`relative w-9 h-9 flex items-center justify-center border shrink-0 ${
+                  dailyReady
+                    ? 'bg-amber-500/20 border-[#FACC15] text-[#FEF08A]'
+                    : 'bg-slate-900/90 border-slate-700 text-slate-400'
+                }`}
+              >
+                {!isLoggedIn ? (
+                  <Lock className="w-4 h-4 text-slate-400" />
+                ) : dailyReady ? (
+                  <Gift className="w-4 h-4 text-[#FACC15]" />
+                ) : (
+                  <Clock className="w-4 h-4 text-slate-400" />
+                )}
+                {dailyReady && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute -top-1 -right-1 w-2.5 h-2.5 bg-rose-500 border border-slate-950 animate-daily-noti-dot"
+                  />
+                )}
+              </div>
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="font-pixel text-[11px] font-bold text-[#FEF08A] tracking-wide">
+                    {th
+                      ? 'รับเหรียญฟรีประจำวัน'
+                      : zh
+                      ? '每日免费量子币'
+                      : 'DAILY FREE QUANTA'}
+                  </span>
+                  <span className="inline-flex items-center px-1.5 py-0.5 bg-amber-500/20 border border-[#FACC15]/75 font-mono-num text-[10px] font-bold text-[#FEF08A]">
+                    +{DAILY_QUANTA_COIN_AMOUNT} QC
+                  </span>
+                </div>
+                <p className="font-mono-num text-[11px] text-slate-300/85 leading-snug mt-0.5">
+                  {!isLoggedIn
+                    ? th
+                      ? 'เข้าสู่ระบบก่อนเพื่อรับฟรี +5 Quanta Coin ทุก 24 ชั่วโมง'
+                      : zh
+                      ? '请先登录后每 24 小时免费领取 +5 量子币'
+                      : 'Sign in first to claim +5 free Quanta Coin every 24 hours'
+                    : dailyReady
+                    ? th
+                      ? 'พร้อมรับแล้ว! รีเซ็ตทุก 24 ชั่วโมง'
+                      : zh
+                      ? '当前可领取！每 24 小时重置一次'
+                      : 'Ready to claim! Resets every 24 hours'
+                    : th
+                    ? 'รับไปแล้ว รอครบ 24 ชั่วโมงเพื่อรับรอบถัดไป'
+                    : zh
+                    ? '已领取，请等待 24 小时后再次领取'
+                    : 'Claimed today. Next reward unlocks in 24h'}
+                </p>
+              </div>
+            </div>
+
+            {!isLoggedIn ? (
+              <button
+                type="button"
+                disabled={authBusy}
+                onClick={onRequestSignIn}
+                className="inline-flex items-center justify-center gap-1.5 min-h-[38px] px-3 py-1.5 bg-[var(--theme-bg-surface)] hover:bg-[var(--theme-bg-hover)] disabled:opacity-60 border border-[var(--theme-accent)]/70 font-pixel text-[10px] text-[var(--theme-accent-text)] cursor-pointer shrink-0 ml-auto"
+              >
+                <LogIn className="w-3.5 h-3.5 shrink-0" />
+                <span>{th ? 'เข้าสู่ระบบ' : zh ? '请先登录' : 'SIGN IN'}</span>
+              </button>
+            ) : dailyReady ? (
+              <button
+                type="button"
+                disabled={dailyCoinClaimBusy}
+                onClick={() => void handleDailyClaim()}
+                className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3.5 py-2 bg-gradient-to-b from-[#FACC15] to-[#CA8A04] hover:from-[#FEF08A] hover:to-[#EAB308] disabled:opacity-60 border-2 border-[#FEF08A] font-pixel text-[11px] font-bold text-slate-950 cursor-pointer shrink-0 ml-auto shadow-[0_0_14px_rgba(250,204,21,0.32),2px_2px_0_rgba(2,6,23,0.9)]"
+              >
+                <QuantaCoinIcon size={14} />
+                <span>
+                  {dailyCoinClaimBusy
+                    ? th
+                      ? 'กำลังรับ...'
+                      : zh
+                      ? '领取中...'
+                      : 'CLAIMING...'
+                    : th
+                    ? `กดรับฟรี +${DAILY_QUANTA_COIN_AMOUNT} QC`
+                    : zh
+                    ? `领取 +${DAILY_QUANTA_COIN_AMOUNT} QC`
+                    : `CLAIM +${DAILY_QUANTA_COIN_AMOUNT} QC`}
+                </span>
+              </button>
+            ) : (
+              <div
+                role="status"
+                className="inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 bg-slate-950/90 border border-slate-700 font-mono-num text-xs font-bold text-slate-300 tabular-nums shrink-0 ml-auto select-none"
+              >
+                <Clock className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                <span>{formatDailyCoinHMS(dailyRemainingMs)}</span>
+              </div>
+            )}
+          </div>
 
           {/* Strictly 2 Exclusive Premium Shop Cards */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4">

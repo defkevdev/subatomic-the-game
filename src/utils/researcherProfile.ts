@@ -838,6 +838,7 @@ export function createDefaultResearcherProfile(
     pinnedShowcase: [],
     quantaCoins: 0,
     quantaWelcomeClaimed: false,
+    lastDailyCoinClaimAtMs: 0,
     ownedShopItems: [],
   };
 }
@@ -1003,6 +1004,7 @@ export function applyRunToResearcherProfile(
     pinnedShowcase: prev.pinnedShowcase ?? [],
     quantaCoins: prev.quantaCoins ?? 0,
     quantaWelcomeClaimed: Boolean(prev.quantaWelcomeClaimed),
+    lastDailyCoinClaimAtMs: prev.lastDailyCoinClaimAtMs ?? 0,
     ownedShopItems: prev.ownedShopItems ?? [],
   };
 

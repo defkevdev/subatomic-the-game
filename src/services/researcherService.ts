@@ -4,6 +4,7 @@ import {
   runTransaction,
   serverTimestamp,
   setDoc,
+  Timestamp,
   updateDoc,
 } from 'firebase/firestore';
 import { User } from 'firebase/auth';
@@ -38,12 +39,18 @@ import {
   appendSeenIdsOrdered,
   clearGuestSessionStorage,
   clearUserLocalCache,
+  loadLocalDailyCoinClaimMs,
   loadLocalProgression,
   loadLocalShowcase,
+  saveLocalDailyCoinClaimMs,
   saveLocalProgression,
   saveLocalResearcherLook,
   saveLocalShowcase,
 } from '../utils/storage';
+import {
+  DAILY_QUANTA_COIN_AMOUNT,
+  DAILY_QUANTA_COIN_COOLDOWN_MS,
+} from '../utils/dailyCoin';
 
 const USERS_COLLECTION = 'users';
 
@@ -127,6 +134,20 @@ function sanitizeCategoryStats(
   return result;
 }
 
+function parseTimestampMs(raw: unknown): number {
+  if (raw instanceof Timestamp) {
+    return Math.max(0, Math.floor(raw.toMillis()));
+  }
+  if (raw && typeof raw === 'object' && 'toMillis' in raw && typeof (raw as { toMillis: unknown }).toMillis === 'function') {
+    const ms = Number((raw as { toMillis: () => number }).toMillis());
+    return Number.isFinite(ms) && ms > 0 ? Math.floor(ms) : 0;
+  }
+  if (typeof raw === 'number' && Number.isFinite(raw) && raw > 0) {
+    return Math.floor(raw);
+  }
+  return 0;
+}
+
 function hydrateProfileFromDoc(
   uid: string,
   fallbackName: string,
@@ -191,6 +212,7 @@ function hydrateProfileFromDoc(
       : [],
     quantaCoins: Math.max(0, Math.min(100000000, Math.floor(Number(data.quantaCoins ?? 0)))),
     quantaWelcomeClaimed: Boolean(data.quantaWelcomeClaimed),
+    lastDailyCoinClaimAtMs: parseTimestampMs(data.lastDailyCoinClaimAt),
     ownedShopItems: Array.isArray(data.ownedShopItems)
       ? Array.from(
           new Set(
@@ -609,7 +631,7 @@ export async function claimWelcomeQuantaCoins(
           quantaCoins: currentCoins,
         };
       }
-      const nextCoins = WELCOME_QUANTA_COINS_AMOUNT;
+      const nextCoins = currentCoins + WELCOME_QUANTA_COINS_AMOUNT;
       tx.update(docRef, {
         quantaCoins: nextCoins,
         quantaWelcomeClaimed: true,
@@ -622,6 +644,108 @@ export async function claimWelcomeQuantaCoins(
       };
     });
   } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+export interface ClaimDailyQuantaResult {
+  claimed: boolean;
+  reason: 'claimed' | 'cooldown';
+  quantaCoins: number;
+  lastDailyCoinClaimAtMs: number;
+}
+
+/**
+ * Atomically claims the daily +5 Quanta Coin reward for a signed-in user.
+ * Guarded by localStorage anti-spam cache, Firestore transaction, and server rules (24h request.time check).
+ */
+export async function claimDailyQuantaCoins(
+  uid: string
+): Promise<ClaimDailyQuantaResult> {
+  const path = `${USERS_COLLECTION}/${uid}`;
+  const docRef = doc(db, USERS_COLLECTION, uid);
+  const nowClientMs = Date.now();
+  const cachedClaimMs = loadLocalDailyCoinClaimMs(uid);
+
+  if (cachedClaimMs > 0 && nowClientMs - cachedClaimMs < DAILY_QUANTA_COIN_COOLDOWN_MS) {
+    const snap = await getDoc(docRef);
+    const data = snap.exists() ? (snap.data() as Record<string, unknown>) : {};
+    const serverCoins = Math.max(0, Math.floor(Number(data.quantaCoins ?? 0)));
+    const serverClaimMs = parseTimestampMs(data.lastDailyCoinClaimAt);
+    if (serverClaimMs > 0) {
+      saveLocalDailyCoinClaimMs(uid, serverClaimMs);
+    }
+    return {
+      claimed: false,
+      reason: 'cooldown',
+      quantaCoins: serverCoins,
+      lastDailyCoinClaimAtMs: serverClaimMs || cachedClaimMs,
+    };
+  }
+
+  try {
+    const result = await runTransaction(db, async (tx) => {
+      const snap = await tx.get(docRef);
+      if (!snap.exists()) {
+        throw new Error('Researcher profile does not exist.');
+      }
+      const data = snap.data() as Record<string, unknown>;
+      const currentCoins = Math.max(0, Math.floor(Number(data.quantaCoins ?? 0)));
+      const lastClaimMs = parseTimestampMs(data.lastDailyCoinClaimAt);
+      const txNowMs = Date.now();
+
+      if (lastClaimMs > 0 && txNowMs - lastClaimMs < DAILY_QUANTA_COIN_COOLDOWN_MS) {
+        return {
+          claimed: false,
+          reason: 'cooldown' as const,
+          quantaCoins: currentCoins,
+          lastDailyCoinClaimAtMs: lastClaimMs,
+        };
+      }
+
+      const nextCoins = currentCoins + DAILY_QUANTA_COIN_AMOUNT;
+      tx.update(docRef, {
+        quantaCoins: nextCoins,
+        lastDailyCoinClaimAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+
+      return {
+        claimed: true,
+        reason: 'claimed' as const,
+        quantaCoins: nextCoins,
+        lastDailyCoinClaimAtMs: txNowMs,
+      };
+    });
+
+    if (result.lastDailyCoinClaimAtMs > 0) {
+      saveLocalDailyCoinClaimMs(uid, result.lastDailyCoinClaimAtMs);
+    }
+    return result;
+  } catch (error) {
+    // Handle server-side 24h cooldown rejection due to clock skew or concurrent tab claim
+    const code = (error as { code?: string })?.code;
+    if (code === 'permission-denied') {
+      try {
+        const freshSnap = await getDoc(docRef);
+        if (freshSnap.exists()) {
+          const freshData = freshSnap.data() as Record<string, unknown>;
+          const serverClaimMs = parseTimestampMs(freshData.lastDailyCoinClaimAt);
+          const serverCoins = Math.max(0, Math.floor(Number(freshData.quantaCoins ?? 0)));
+          if (serverClaimMs > 0 && Date.now() - serverClaimMs < DAILY_QUANTA_COIN_COOLDOWN_MS) {
+            saveLocalDailyCoinClaimMs(uid, serverClaimMs);
+            return {
+              claimed: false,
+              reason: 'cooldown',
+              quantaCoins: serverCoins,
+              lastDailyCoinClaimAtMs: serverClaimMs,
+            };
+          }
+        }
+      } catch {
+        // Fall through to standard error handler
+      }
+    }
     handleFirestoreError(error, OperationType.UPDATE, path);
   }
 }

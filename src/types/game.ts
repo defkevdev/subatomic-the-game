@@ -36,6 +36,7 @@ export type PromptCategory =
 
 export type GameMode = 'classic' | 'endless' | 'event_horizon';
 export type TimerSetting = 30 | 45 | 0; // 0 = relaxed (untimed)
+export const QUANTUM_FOAM_TIME_LIMIT_SEC: TimerSetting = 30;
 export type Language = 'th' | 'en' | 'zh';
 export type ThemeSkinId = 'quantum-void' | 'event-horizon' | 'planck-lattice';
 export type DiveDirection = 'idle' | 'down' | 'recoil_up';
@@ -303,6 +304,8 @@ export interface ResearcherProfile {
   /** Quanta Coin balance & one-time welcome claim flag */
   quantaCoins?: number;
   quantaWelcomeClaimed?: boolean;
+  /** Epoch ms timestamp of latest daily free +5 Quanta Coin claim */
+  lastDailyCoinClaimAtMs?: number;
   /** Exclusive items purchased from the Quanta Coin shop */
   ownedShopItems?: string[];
   /** Preferred UI & canvas theme skin */

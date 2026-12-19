@@ -16,6 +16,9 @@ export interface ScaleLandmarkBand {
   minExp: number;
   maxExp: number;
   rangeLabel: string;
+  shortTh: string;
+  shortEn: string;
+  shortZh: string;
   labelTh: string;
   labelEn: string;
   labelZh: string;
@@ -40,6 +43,9 @@ export const SCALE_LANDMARK_BANDS: ScaleLandmarkBand[] = [
     minExp: 0,
     maxExp: 2,
     rangeLabel: '1 km – 10 m',
+    shortTh: 'ตึกระฟ้า & หอส่งสัญญาณ',
+    shortEn: 'SKYSCRAPER & ANTENNA',
+    shortZh: '摩天大楼与信号塔',
     labelTh: 'เทียบเท่า: ตึกระฟ้า & หอส่งสัญญาณ (~100 m)',
     labelEn: 'EQUIV: SKYSCRAPER & ANTENNA (~100 m)',
     labelZh: '参照尺度：摩天大楼与信号塔 (~100 m)',
@@ -50,6 +56,9 @@ export const SCALE_LANDMARK_BANDS: ScaleLandmarkBand[] = [
     minExp: 2,
     maxExp: 4,
     rangeLabel: '10 m – 10 cm',
+    shortTh: 'ร่างมนุษย์ & ลูกบาศก์',
+    shortEn: 'HUMAN & 1M CUBE',
+    shortZh: '人体与标准立方体',
     labelTh: 'เทียบเท่า: ร่างมนุษย์ & ลูกบาศก์มาตรฐาน (~1.7 m)',
     labelEn: 'EQUIV: HUMAN SILHOUETTE & 1m CUBE (~1.7 m)',
     labelZh: '参照尺度：人体身高与标准立方体 (~1.7 m)',
@@ -60,6 +69,9 @@ export const SCALE_LANDMARK_BANDS: ScaleLandmarkBand[] = [
     minExp: 4,
     maxExp: 6,
     rangeLabel: '10 cm – 1 mm',
+    shortTh: 'เมล็ดทราย & ปลายเข็ม',
+    shortEn: 'GRAIN OF SAND & NEEDLE',
+    shortZh: '细沙粒与缝衣针尖',
     labelTh: 'เทียบเท่า: เมล็ดทราย & ปลายเข็ม (~1.5 mm)',
     labelEn: 'EQUIV: GRAIN OF SAND & NEEDLE TIP (~1.5 mm)',
     labelZh: '参照尺度：细沙粒与缝衣针尖 (~1.5 mm)',
@@ -70,6 +82,9 @@ export const SCALE_LANDMARK_BANDS: ScaleLandmarkBand[] = [
     minExp: 6,
     maxExp: 8,
     rangeLabel: '1 mm – 10 µm',
+    shortTh: 'เส้นผมมนุษย์ & เกสร',
+    shortEn: 'HUMAN HAIR & POLLEN',
+    shortZh: '人类发丝与花粉',
     labelTh: 'เทียบเท่า: เส้นผมมนุษย์ & ละอองเกสร (~70 µm)',
     labelEn: 'EQUIV: HUMAN HAIR & POLLEN (~70 µm)',
     labelZh: '参照尺度：人类发丝与花粉微粒 (~70 µm)',
@@ -80,6 +95,9 @@ export const SCALE_LANDMARK_BANDS: ScaleLandmarkBand[] = [
     minExp: 8,
     maxExp: 9,
     rangeLabel: '10 µm – 1 µm',
+    shortTh: 'เม็ดเลือดแดง & แบคทีเรีย',
+    shortEn: 'RED BLOOD CELL',
+    shortZh: '红细胞与细菌',
     labelTh: 'เทียบเท่า: เซลล์เม็ดเลือดแดง & แบคทีเรีย (~7 µm)',
     labelEn: 'EQUIV: RED BLOOD CELL & BACTERIA (~7 µm)',
     labelZh: '参照尺度：红细胞与杆状细菌 (~7 µm)',
@@ -90,6 +108,9 @@ export const SCALE_LANDMARK_BANDS: ScaleLandmarkBand[] = [
     minExp: 9,
     maxExp: 11,
     rangeLabel: '1 µm – 10 nm',
+    shortTh: 'เกลียว DNA & ไวรัส',
+    shortEn: 'DNA HELIX & VIRUS',
+    shortZh: 'DNA 双螺旋与病毒',
     labelTh: 'เทียบเท่า: เกลียว DNA & ไวรัสทรงเหลี่ยม (~2.5 nm)',
     labelEn: 'EQUIV: DNA HELIX & VIRAL CAPSID (~2.5 nm)',
     labelZh: '参照尺度：DNA 双螺旋与病毒衣壳 (~2.5 nm)',
@@ -100,6 +121,9 @@ export const SCALE_LANDMARK_BANDS: ScaleLandmarkBand[] = [
     minExp: 11,
     maxExp: 13,
     rangeLabel: '10 nm – 0.1 nm',
+    shortTh: 'อะตอมไฮโดรเจน',
+    shortEn: 'HYDROGEN ATOM',
+    shortZh: '氢原子与轨道',
     labelTh: 'เทียบเท่า: อะตอมไฮโดรเจน & วงโคจร (~0.1 nm)',
     labelEn: 'EQUIV: HYDROGEN ATOM & ORBITALS (~0.1 nm)',
     labelZh: '参照尺度：氢原子与电子轨道 (~0.1 nm)',
@@ -110,6 +134,9 @@ export const SCALE_LANDMARK_BANDS: ScaleLandmarkBand[] = [
     minExp: 13,
     maxExp: Infinity,
     rangeLabel: '< 0.1 nm',
+    shortTh: 'ควาร์ก & โครงข่ายควอนตัม',
+    shortEn: 'QUARKS & QUANTUM GRID',
+    shortZh: '夸克与量子网格',
     labelTh: 'เทียบเท่า: กลุ่มก้อนควาร์ก & โครงข่ายควอนตัม (< 0.1 nm)',
     labelEn: 'EQUIV: QUARKS & QUANTUM GRID (< 0.1 nm)',
     labelZh: '参照尺度：夸克粒子与量子网格 (< 0.1 nm)',
@@ -668,6 +695,8 @@ interface ScaleLandmarksProps {
   diveDirection?: DiveDirection;
   diveKey?: number;
   isEntering?: boolean;
+  isLobbyPreview?: boolean;
+  previewActive?: boolean;
   visible?: boolean;
 }
 
@@ -679,12 +708,18 @@ export const ScaleLandmarks: React.FC<ScaleLandmarksProps> = React.memo(
     diveDirection = 'idle',
     diveKey = 0,
     isEntering = false,
+    isLobbyPreview = false,
+    previewActive = false,
     visible = true,
   }) => {
     const [parallaxOffset, setParallaxOffset] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
     const [displayedExp, setDisplayedExp] = useState<number>(scaleExponent);
 
     useEffect(() => {
+      if (isLobbyPreview) {
+        setDisplayedExp(scaleExponent);
+        return;
+      }
       if (
         diveDirection === 'down' &&
         previousExponent !== undefined &&
@@ -697,7 +732,7 @@ export const ScaleLandmarks: React.FC<ScaleLandmarksProps> = React.memo(
         return () => window.clearTimeout(timer);
       }
       setDisplayedExp(scaleExponent);
-    }, [scaleExponent, previousExponent, diveDirection, diveKey]);
+    }, [scaleExponent, previousExponent, diveDirection, diveKey, isLobbyPreview]);
 
     useEffect(() => {
       if (!visible) return;
@@ -725,23 +760,35 @@ export const ScaleLandmarks: React.FC<ScaleLandmarksProps> = React.memo(
     const zh = language === 'zh';
 
     const panClass =
-      diveDirection === 'down'
+      !isLobbyPreview && diveDirection === 'down'
         ? 'animate-landmark-pan-up'
-        : diveDirection === 'recoil_up'
+        : !isLobbyPreview && diveDirection === 'recoil_up'
         ? 'animate-landmark-pan-down'
         : '';
 
-    // Strictly 15% - 25% opacity during gameplay so question readability is never impaired;
-    // slightly heightened during active dive transition for dramatic parallax feedback.
-    const primaryOpacityClass =
-      diveDirection === 'down'
-        ? 'opacity-[0.36]'
-        : diveDirection === 'recoil_up'
-        ? 'opacity-[0.30]'
-        : 'opacity-[0.22]';
+    // In Lobby preview, objects gently emerge behind the locked UI as the player explores down.
+    const lobbyReveal = isLobbyPreview
+      ? Math.min(1, Math.max(0.45, (displayedExp / 1.4) * 0.55 + (previewActive ? 0.35 : 0)))
+      : 1;
+    const lobbyScale = isLobbyPreview
+      ? 0.94 + ((displayedExp % 2) / 2) * 0.14
+      : 1;
 
-    const farOpacityClass =
-      diveDirection === 'down' ? 'opacity-[0.22]' : 'opacity-[0.15]';
+    // Strictly 15% - 25% opacity during gameplay so question readability is never impaired;
+    // heightened during Lobby interactive preview so scale objects shine through the floating HUD.
+    const primaryOpacity = isLobbyPreview
+      ? Math.min(0.56, (previewActive ? 0.52 : 0.34) * lobbyReveal)
+      : diveDirection === 'down'
+      ? 0.36
+      : diveDirection === 'recoil_up'
+      ? 0.3
+      : 0.22;
+
+    const farOpacity = isLobbyPreview
+      ? Math.min(0.32, (previewActive ? 0.3 : 0.2) * lobbyReveal)
+      : diveDirection === 'down'
+      ? 0.22
+      : 0.15;
 
     return (
       <div
@@ -752,100 +799,114 @@ export const ScaleLandmarks: React.FC<ScaleLandmarksProps> = React.memo(
       >
         {/* Parallax Camera Pan Wrapper (keyed by diveKey so midpoint landmark swap stays seamless) */}
         <div
-          key={`pan-${diveKey}`}
+          key={`pan-${isLobbyPreview ? 'lobby' : diveKey}`}
           className={`absolute inset-0 ${panClass}`}
         >
-          {/* Far Background Echo Silhouette (slower parallax, 15% opacity) */}
+          {/* Far Background Echo Silhouette (slower parallax) */}
           <div
-            className={`hidden md:block absolute top-[14%] left-[22%] transition-transform duration-300 ease-out ${farOpacityClass}`}
+            className="hidden md:block absolute top-[14%] left-[22%] transition-[transform,opacity] duration-300 ease-out"
             style={{
+              opacity: farOpacity,
               transform: `translate3d(${Math.round(parallaxOffset.x * 0.5)}px, ${Math.round(
                 parallaxOffset.y * 0.5
-              )}px, 0)`,
+              )}px, 0) scale(${lobbyScale.toFixed(3)})`,
             }}
           >
             <div className="animate-landmark-float-b">
               <PixelSprite
+                key={`echo-r-${band.id}`}
                 viewBox={sprites.viewBox}
                 blocks={sprites.right}
-                className="w-28 h-36 lg:w-36 lg:h-44"
+                className={`w-28 h-36 lg:w-36 lg:h-44 ${isLobbyPreview ? 'animate-landmark-reveal' : ''}`}
               />
             </div>
           </div>
 
           <div
-            className={`hidden md:block absolute bottom-[16%] right-[22%] transition-transform duration-300 ease-out ${farOpacityClass}`}
+            className="hidden md:block absolute bottom-[16%] right-[22%] transition-[transform,opacity] duration-300 ease-out"
             style={{
+              opacity: farOpacity,
               transform: `translate3d(${Math.round(parallaxOffset.x * -0.5)}px, ${Math.round(
                 parallaxOffset.y * 0.5
-              )}px, 0)`,
+              )}px, 0) scale(${lobbyScale.toFixed(3)})`,
             }}
           >
             <div className="animate-landmark-float-a">
               <PixelSprite
+                key={`echo-l-${band.id}`}
                 viewBox={sprites.viewBox}
                 blocks={sprites.left}
-                className="w-28 h-36 lg:w-36 lg:h-44"
+                className={`w-28 h-36 lg:w-36 lg:h-44 ${isLobbyPreview ? 'animate-landmark-reveal' : ''}`}
               />
             </div>
           </div>
 
-          {/* Left Flank Primary Pixel Landmark (22% opacity) */}
+          {/* Left Flank Primary Pixel Landmark */}
           <div
-            className={`absolute left-2 sm:left-6 lg:left-12 top-1/2 -translate-y-1/2 transition-transform duration-200 ease-out ${primaryOpacityClass}`}
+            className="absolute left-2 sm:left-6 lg:left-12 top-1/2 transition-[transform,opacity] duration-200 ease-out"
             style={{
-              transform: `translate3d(${parallaxOffset.x}px, calc(-50% + ${parallaxOffset.y}px), 0)`,
+              opacity: primaryOpacity,
+              transform: `translate3d(${parallaxOffset.x}px, calc(-50% + ${parallaxOffset.y}px), 0) scale(${lobbyScale.toFixed(3)})`,
             }}
           >
             <div className="animate-landmark-float-a">
               <PixelSprite
+                key={`main-l-${band.id}`}
                 viewBox={sprites.viewBox}
                 blocks={sprites.left}
-                className="w-36 h-44 sm:w-52 sm:h-64 lg:w-64 lg:h-80"
+                className={`w-36 h-44 sm:w-52 sm:h-64 lg:w-64 lg:h-80 ${
+                  isLobbyPreview ? 'animate-landmark-reveal' : ''
+                }`}
               />
             </div>
           </div>
 
-          {/* Right Flank Companion Pixel Landmark (22% opacity, clear of right metric ruler) */}
+          {/* Right Flank Companion Pixel Landmark (clear of right metric ruler) */}
           <div
-            className={`absolute right-8 sm:right-14 lg:right-20 top-1/2 -translate-y-1/2 transition-transform duration-200 ease-out ${primaryOpacityClass}`}
+            className="absolute right-8 sm:right-14 lg:right-20 top-1/2 transition-[transform,opacity] duration-200 ease-out"
             style={{
+              opacity: primaryOpacity,
               transform: `translate3d(${Math.round(parallaxOffset.x * 1.15)}px, calc(-50% + ${Math.round(
                 parallaxOffset.y * -0.85
-              )}px), 0)`,
+              )}px), 0) scale(${lobbyScale.toFixed(3)})`,
             }}
           >
             <div className="animate-landmark-float-b">
               <PixelSprite
+                key={`main-r-${band.id}`}
                 viewBox={sprites.viewBox}
                 blocks={sprites.right}
-                className="w-36 h-44 sm:w-52 sm:h-64 lg:w-64 lg:h-80"
+                className={`w-36 h-44 sm:w-52 sm:h-64 lg:w-64 lg:h-80 ${
+                  isLobbyPreview ? 'animate-landmark-reveal' : ''
+                }`}
               />
             </div>
           </div>
         </div>
 
-        {/* Small Corner Pixel Scale Landmark Label (positioned cleanly above Support Creator button) */}
-        <div className="fixed bottom-16 left-4 sm:left-6 z-0 max-w-[calc(100vw-2rem)] sm:max-w-md">
-          <div className="inline-flex flex-col gap-0.5 bg-[#050B18]/75 border border-cyan-500/25 px-2.5 py-1.5">
-            <div className="flex items-center gap-2">
-              <span
-                className="inline-block w-2 h-2 shrink-0"
-                style={{ backgroundColor: band.accentHex }}
-              />
-              <span className="font-pixel text-[9px] sm:text-[10px] tracking-wide text-cyan-200/85 truncate">
-                {th ? band.labelTh : zh ? band.labelZh : band.labelEn}
-              </span>
-            </div>
-            <div className="font-mono-num text-[9px] text-slate-400/80 pl-4">
-              {th
-                ? `ช่วงความลึก: ${band.rangeLabel}`
-                : zh
-                ? `深度区间: ${band.rangeLabel}`
-                : `DEPTH BAND: ${band.rangeLabel}`}
+        {/* Small Corner Pixel Scale Landmark Label (gameplay only; Lobby uses the scale thumb tooltip) */}
+        {!isLobbyPreview && (
+          <div className="fixed bottom-16 left-4 sm:left-6 z-0 max-w-[calc(100vw-2rem)] sm:max-w-md">
+            <div className="inline-flex flex-col gap-0.5 bg-[#050B18]/75 border border-cyan-500/25 px-2.5 py-1.5">
+              <div className="flex items-center gap-2">
+                <span
+                  className="inline-block w-2 h-2 shrink-0"
+                  style={{ backgroundColor: band.accentHex }}
+                />
+                <span className="font-pixel text-[9px] sm:text-[10px] tracking-wide text-cyan-200/85 truncate">
+                  {th ? band.labelTh : zh ? band.labelZh : band.labelEn}
+                </span>
+              </div>
+              <div className="font-mono-num text-[9px] text-slate-400/80 pl-4">
+                {th
+                  ? `ช่วงความลึก: ${band.rangeLabel}`
+                  : zh
+                  ? `深度区间: ${band.rangeLabel}`
+                  : `DEPTH BAND: ${band.rangeLabel}`}
+              </div>
             </div>
           </div>
-        </div>
+        )}
       </div>
     );
   }

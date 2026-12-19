@@ -1,5 +1,10 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
+import { Clock, Gift } from 'lucide-react';
 import { Language } from '../types/game';
+import {
+  DAILY_QUANTA_COIN_AMOUNT,
+  formatDailyCoinHMS,
+} from '../utils/dailyCoin';
 
 interface QuantaCoinIconProps {
   size?: number;
@@ -210,9 +215,13 @@ interface QuantaCoinHeaderControlProps {
   isLoggedIn: boolean;
   hasClaimedWelcome: boolean;
   claimBusy: boolean;
+  dailyCoinReady: boolean;
+  dailyCoinRemainingMs: number;
+  dailyCoinClaimBusy: boolean;
   authBusy: boolean;
   onOpenLoginModal: () => void;
   onClaimWelcomeQuanta: () => void;
+  onClaimDailyCoin: () => void;
 }
 
 export const QuantaCoinHeaderControl: React.FC<QuantaCoinHeaderControlProps> = ({
@@ -221,14 +230,18 @@ export const QuantaCoinHeaderControl: React.FC<QuantaCoinHeaderControlProps> = (
   isLoggedIn,
   hasClaimedWelcome,
   claimBusy,
+  dailyCoinReady,
+  dailyCoinRemainingMs,
+  dailyCoinClaimBusy,
   authBusy,
   onOpenLoginModal,
   onClaimWelcomeQuanta,
+  onClaimDailyCoin,
 }) => {
   const th = language === 'th';
   const zh = language === 'zh';
   const targetBalance = isLoggedIn ? Math.max(0, Math.floor(balance)) : 0;
-  const showClaimButton = !isLoggedIn || !hasClaimedWelcome;
+  const showWelcomeButton = !isLoggedIn || !hasClaimedWelcome;
 
   const [displayedBalance, setDisplayedBalance] = useState(targetBalance);
   const [sparkling, setSparkling] = useState(false);
@@ -272,7 +285,7 @@ export const QuantaCoinHeaderControl: React.FC<QuantaCoinHeaderControlProps> = (
     setSparkling(false);
   }, [targetBalance, isLoggedIn]);
 
-  const claimLabel = !isLoggedIn
+  const welcomeLabel = !isLoggedIn
     ? th
       ? 'เข้าสู่ระบบเพื่อรับฟรี 50 Quanta Coin'
       : zh
@@ -290,40 +303,110 @@ export const QuantaCoinHeaderControl: React.FC<QuantaCoinHeaderControlProps> = (
     ? '免费领取 50 量子币'
     : 'CLAIM 50 FREE QUANTA COIN';
 
-  const hudTooltip = isLoggedIn && hasClaimedWelcome
+  const hudTooltip = !isLoggedIn
     ? th
-      ? `Quanta Coin คงเหลือ: ${targetBalance} (รับสิทธิ์ 50 เหรียญแล้ว)`
+      ? 'เข้าสู่ระบบเพื่อรับฟรี +5 Quanta Coin ทุก 24 ชั่วโมง'
       : zh
-      ? `量子币余额：${targetBalance}（已领取 50 新人奖励）`
-      : `Quanta Coin Balance: ${targetBalance} (Welcome grant claimed)`
+      ? '登录后每 24 小时可免费领取 +5 量子币'
+      : 'Sign in to claim +5 free Quanta Coin every 24 hours'
+    : dailyCoinReady
+    ? th
+      ? `Quanta Coin คงเหลือ: ${targetBalance} · พร้อมรับฟรี +${DAILY_QUANTA_COIN_AMOUNT} QC วันนี้`
+      : zh
+      ? `量子币余额：${targetBalance} · 今日 +${DAILY_QUANTA_COIN_AMOUNT} QC 可领取`
+      : `Quanta Coin Balance: ${targetBalance} · Daily +${DAILY_QUANTA_COIN_AMOUNT} QC ready`
     : th
-    ? `Quanta Coin คงเหลือ: ${targetBalance}`
+    ? `Quanta Coin คงเหลือ: ${targetBalance} · รับได้อีกครั้งใน ${formatDailyCoinHMS(dailyCoinRemainingMs)}`
     : zh
-    ? `量子币余额：${targetBalance}`
-    : `Quanta Coin Balance: ${targetBalance}`;
+    ? `量子币余额：${targetBalance} · 下次领取倒计时 ${formatDailyCoinHMS(dailyCoinRemainingMs)}`
+    : `Quanta Coin Balance: ${targetBalance} · Next claim in ${formatDailyCoinHMS(dailyCoinRemainingMs)}`;
+
+  const dailyCountdownText = formatDailyCoinHMS(dailyCoinRemainingMs);
 
   return (
-    <div className="inline-flex flex-wrap items-center justify-end gap-2.5 shrink-0 max-w-full">
-      {/* Frameless / Borderless floating balance readout (tight gap-1 between number & glowing coin) */}
+    <div className="inline-flex flex-wrap items-center justify-end gap-1.5 sm:gap-2 shrink-0 max-w-full">
+      {/* Frameless / Borderless floating balance readout with red notification dot when daily coin is ready */}
       <div
         title={hudTooltip}
-        className="inline-flex items-center gap-1 px-1 py-0.5 select-none shrink-0 cursor-default"
+        className="relative inline-flex items-center gap-1 px-1 py-0.5 select-none shrink-0 cursor-default"
       >
         <span className="font-mono-num text-sm md:text-base font-bold text-[#FEF08A] tracking-tight leading-none drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)]">
           {displayedBalance}
         </span>
         <QuantaCoinIcon size={20} className="md:w-[22px] md:h-[22px]" sparkling={sparkling} />
+        {isLoggedIn && dailyCoinReady && (
+          <span
+            aria-label={
+              th
+                ? 'มีเหรียญฟรีรายวันพร้อมรับ'
+                : zh
+                ? '每日免费量子币可领取'
+                : 'Daily free coins ready to claim'
+            }
+            className="absolute -top-0.5 -right-0.5 w-2 h-2 bg-rose-500 border border-slate-950 shadow-[0_0_8px_rgba(244,63,94,0.85)] animate-daily-noti-dot"
+          />
+        )}
       </div>
 
+      {/* Logged-in Daily Free +5 QC Claim Button / Live 24h Countdown */}
+      {isLoggedIn &&
+        (dailyCoinReady ? (
+          <button
+            type="button"
+            disabled={dailyCoinClaimBusy}
+            onClick={onClaimDailyCoin}
+            title={
+              th
+                ? `รับฟรี +${DAILY_QUANTA_COIN_AMOUNT} Quanta Coin (ทุก 24 ชั่วโมง)`
+                : zh
+                ? `免费领取 +${DAILY_QUANTA_COIN_AMOUNT} 量子币（每 24 小时）`
+                : `Claim +${DAILY_QUANTA_COIN_AMOUNT} free Quanta Coin (every 24h)`
+            }
+            className="relative inline-flex items-center gap-1.5 px-2 py-1.5 bg-gradient-to-b from-[#FACC15] to-[#CA8A04] hover:from-[#FEF08A] hover:to-[#EAB308] disabled:opacity-60 border border-[#FEF08A] text-[10px] font-pixel font-bold text-slate-950 transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-[0_0_12px_rgba(250,204,21,0.34),2px_2px_0_rgba(2,6,23,0.9)]"
+          >
+            <Gift className="w-3 h-3 shrink-0" />
+            <span className="font-mono-num">
+              {dailyCoinClaimBusy
+                ? th
+                  ? 'กำลังรับ...'
+                  : zh
+                  ? '领取中...'
+                  : 'CLAIMING...'
+                : `+${DAILY_QUANTA_COIN_AMOUNT} QC`}
+            </span>
+            {!dailyCoinClaimBusy && (
+              <span
+                aria-hidden="true"
+                className="w-1.5 h-1.5 bg-rose-600 border border-rose-200 animate-daily-noti-dot shrink-0"
+              />
+            )}
+          </button>
+        ) : (
+          <div
+            role="status"
+            title={
+              th
+                ? `รับ +${DAILY_QUANTA_COIN_AMOUNT} QC ฟรีได้อีกครั้งใน ${dailyCountdownText}`
+                : zh
+                ? `${dailyCountdownText} 后可再次领取 +${DAILY_QUANTA_COIN_AMOUNT} QC`
+                : `Next +${DAILY_QUANTA_COIN_AMOUNT} QC claim available in ${dailyCountdownText}`
+            }
+            className="inline-flex items-center gap-1 px-2 py-1.5 bg-[var(--theme-bg-header)]/80 border border-slate-700/85 text-[10px] font-mono-num font-bold text-slate-400 tabular-nums whitespace-nowrap shrink-0 select-none shadow-[2px_2px_0_rgba(2,6,23,0.8)]"
+          >
+            <Clock className="w-3 h-3 text-slate-500 shrink-0" />
+            <span>{dailyCountdownText}</span>
+          </div>
+        ))}
+
       {/* One-time 50 Quanta Coin Claim / Sign-in Button */}
-      {showClaimButton && (
+      {showWelcomeButton && (
         <button
           type="button"
           disabled={claimBusy || authBusy}
           onClick={isLoggedIn ? onClaimWelcomeQuanta : onOpenLoginModal}
           className="inline-flex items-center gap-1.5 px-2.5 py-1.5 md:px-3 md:py-2 bg-gradient-to-b from-[#FACC15] to-[#CA8A04] hover:from-[#FEF08A] hover:to-[#EAB308] disabled:opacity-60 border-2 border-[#FEF08A]/85 text-[10px] md:text-xs font-pixel font-bold text-slate-950 transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-[0_0_14px_rgba(250,204,21,0.28),2px_2px_0_rgba(2,6,23,0.9)]"
         >
-          <span>{claimLabel}</span>
+          <span>{welcomeLabel}</span>
         </button>
       )}
     </div>

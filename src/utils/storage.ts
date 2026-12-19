@@ -512,3 +512,36 @@ export function clearUserLocalCache(uid: string): void {
   }
 }
 
+export const DAILY_COIN_KEY_PREFIX = 'subatomic_daily_coin_claim_v1_';
+
+export function getDailyCoinStorageKey(uid: string): string {
+  return `${DAILY_COIN_KEY_PREFIX}${uid}`;
+}
+
+export function loadLocalDailyCoinClaimMs(uid: string): number {
+  if (!uid) return 0;
+  try {
+    const raw = localStorage.getItem(getDailyCoinStorageKey(uid));
+    if (!raw) return 0;
+    const parsed = Number(raw);
+    return Number.isFinite(parsed) && parsed > 0 ? Math.floor(parsed) : 0;
+  } catch {
+    return 0;
+  }
+}
+
+export function saveLocalDailyCoinClaimMs(uid: string, timestampMs: number): void {
+  if (!uid) return;
+  const safeMs = Number.isFinite(timestampMs) && timestampMs > 0 ? Math.floor(timestampMs) : 0;
+  try {
+    if (safeMs <= 0) {
+      localStorage.removeItem(getDailyCoinStorageKey(uid));
+    } else {
+      localStorage.setItem(getDailyCoinStorageKey(uid), String(safeMs));
+    }
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+

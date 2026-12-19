@@ -509,7 +509,7 @@ export const PlayView: React.FC<PlayViewProps> = ({
               </div>
             ) : (
               <span className="font-pixel text-slate-400">
-                {th ? 'ไม่จับเวลา' : zh ? '不限时' : 'RELAXED'}
+                {th ? 'จับเวลา' : zh ? '不限时' : 'RELAXED'}
               </span>
             )}
           </div>
