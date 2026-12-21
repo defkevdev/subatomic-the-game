@@ -118,6 +118,7 @@ const VALID_AVATARS = new Set<PixelAvatarId>([
   'pure_singularity_17',
   'cosmic_architect_18',
   'quantum_sovereign_19',
+  'christmas_santa_avatar',
 ]);
 
 const VALID_FRAMES = new Set<PixelFrameId>([
@@ -148,6 +149,7 @@ const VALID_FRAMES = new Set<PixelFrameId>([
   'atomic_matrix',
   'singularity_crown',
   'quantum_aureole',
+  'christmas_candy_frame',
 ]);
 
 const VALID_TITLES = new Set<ResearcherTitleId>([
@@ -169,6 +171,7 @@ const VALID_TITLES = new Set<ResearcherTitleId>([
   'unbroken_singularity',
   'chaos_void',
   'gratitude_gold',
+  'christmas_2027_title',
 ]);
 
 const VALID_CATEGORIES = new Set<PromptCategory>([

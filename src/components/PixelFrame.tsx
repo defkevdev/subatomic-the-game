@@ -596,6 +596,65 @@ const FRAME_RECTS: Record<PixelFrameId, PixelRect[]> = {
     { x: 28, y: 28, w: 4, h: 4, fill: '#FEF08A' },
     { x: 29, y: 29, w: 2, h: 2, fill: '#38BDF8' },
   ],
+
+  // 28. Candy Cane Frame (Christmas 2027 Free Pack: crisp red-white candy stripes, restrained below quantum_aureole)
+  christmas_candy_frame: [
+    // Deep pine-slate base border leaving inner 24x24 open (4..28)
+    { x: 0, y: 0, w: 32, h: 4, fill: '#064E3B' },
+    { x: 0, y: 28, w: 32, h: 4, fill: '#064E3B' },
+    { x: 0, y: 4, w: 4, h: 24, fill: '#064E3B' },
+    { x: 28, y: 4, w: 4, h: 24, fill: '#064E3B' },
+    // Crisp white inner candy-rim bevel
+    { x: 3, y: 3, w: 26, h: 1, fill: '#F1F5F9', opacity: 0.9 },
+    { x: 3, y: 28, w: 26, h: 1, fill: '#F1F5F9', opacity: 0.9 },
+    { x: 3, y: 3, w: 1, h: 26, fill: '#F1F5F9', opacity: 0.9 },
+    { x: 28, y: 3, w: 1, h: 26, fill: '#F1F5F9', opacity: 0.9 },
+    // Top candy cane alternating stripes
+    { x: 4, y: 1, w: 3, h: 2, fill: '#EF4444' },
+    { x: 7, y: 1, w: 3, h: 2, fill: '#F8FAFC' },
+    { x: 10, y: 1, w: 3, h: 2, fill: '#DC2626' },
+    { x: 13, y: 1, w: 3, h: 2, fill: '#F8FAFC' },
+    { x: 16, y: 1, w: 3, h: 2, fill: '#EF4444' },
+    { x: 19, y: 1, w: 3, h: 2, fill: '#F8FAFC' },
+    { x: 22, y: 1, w: 3, h: 2, fill: '#DC2626' },
+    { x: 25, y: 1, w: 3, h: 2, fill: '#F8FAFC' },
+    // Bottom candy cane alternating stripes
+    { x: 4, y: 29, w: 3, h: 2, fill: '#F8FAFC' },
+    { x: 7, y: 29, w: 3, h: 2, fill: '#EF4444' },
+    { x: 10, y: 29, w: 3, h: 2, fill: '#F8FAFC' },
+    { x: 13, y: 29, w: 3, h: 2, fill: '#DC2626' },
+    { x: 16, y: 29, w: 3, h: 2, fill: '#F8FAFC' },
+    { x: 19, y: 29, w: 3, h: 2, fill: '#EF4444' },
+    { x: 22, y: 29, w: 3, h: 2, fill: '#F8FAFC' },
+    { x: 25, y: 29, w: 3, h: 2, fill: '#DC2626' },
+    // Left candy cane alternating stripes
+    { x: 1, y: 4, w: 2, h: 3, fill: '#F8FAFC' },
+    { x: 1, y: 7, w: 2, h: 3, fill: '#EF4444' },
+    { x: 1, y: 10, w: 2, h: 3, fill: '#F8FAFC' },
+    { x: 1, y: 13, w: 2, h: 3, fill: '#DC2626' },
+    { x: 1, y: 16, w: 2, h: 3, fill: '#F8FAFC' },
+    { x: 1, y: 19, w: 2, h: 3, fill: '#EF4444' },
+    { x: 1, y: 22, w: 2, h: 3, fill: '#F8FAFC' },
+    { x: 1, y: 25, w: 2, h: 3, fill: '#DC2626' },
+    // Right candy cane alternating stripes
+    { x: 29, y: 4, w: 2, h: 3, fill: '#EF4444' },
+    { x: 29, y: 7, w: 2, h: 3, fill: '#F8FAFC' },
+    { x: 29, y: 10, w: 2, h: 3, fill: '#DC2626' },
+    { x: 29, y: 13, w: 2, h: 3, fill: '#F8FAFC' },
+    { x: 29, y: 16, w: 2, h: 3, fill: '#EF4444' },
+    { x: 29, y: 19, w: 2, h: 3, fill: '#F8FAFC' },
+    { x: 29, y: 22, w: 2, h: 3, fill: '#DC2626' },
+    { x: 29, y: 25, w: 2, h: 3, fill: '#F8FAFC' },
+    // Restrained holly-mint corner accents with tiny red berry
+    { x: 0, y: 0, w: 4, h: 4, fill: '#10B981' },
+    { x: 1, y: 1, w: 2, h: 2, fill: '#EF4444' },
+    { x: 28, y: 0, w: 4, h: 4, fill: '#10B981' },
+    { x: 29, y: 1, w: 2, h: 2, fill: '#EF4444' },
+    { x: 0, y: 28, w: 4, h: 4, fill: '#10B981' },
+    { x: 1, y: 29, w: 2, h: 2, fill: '#EF4444' },
+    { x: 28, y: 28, w: 4, h: 4, fill: '#10B981' },
+    { x: 29, y: 29, w: 2, h: 2, fill: '#EF4444' },
+  ],
 };
 
 export function getPixelFrameSvgMarkup(frameId: PixelFrameId, pixelSize = 192): string {
@@ -632,6 +691,7 @@ export const PixelFrame: React.FC<PixelFrameProps> = ({
   const isBreaker = frameId === 'breaker_edge';
   const isAtomicMatrix = frameId === 'atomic_matrix';
   const isSingularityCrown = frameId === 'singularity_crown';
+  const isChristmasCandy = frameId === 'christmas_candy_frame';
   const isSovereign = avatarId === 'quantum_sovereign_19';
 
   return (
@@ -667,6 +727,12 @@ export const PixelFrame: React.FC<PixelFrameProps> = ({
         <span
           aria-hidden="true"
           className="pointer-events-none absolute inset-[3%] z-[1] shadow-[0_0_8px_rgba(167,139,250,0.24),0_0_12px_rgba(94,234,212,0.14)]"
+        />
+      )}
+      {isChristmasCandy && (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-[3%] z-[1] shadow-[0_0_6px_rgba(239,68,68,0.2),0_0_8px_rgba(16,185,129,0.12)]"
         />
       )}
 

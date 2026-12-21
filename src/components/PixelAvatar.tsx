@@ -512,6 +512,53 @@ const AVATAR_RECTS: Record<PixelAvatarId, PixelRect[]> = {
     { x: 10, y: 19, w: 4, h: 3, fill: '#38BDF8' },
     { x: 11, y: 20, w: 2, h: 1, fill: '#FEF08A' },
   ],
+
+  // 20. Santa Researcher (Christmas 2027 Free Pack: restrained static pixel Santa)
+  christmas_santa_avatar: [
+    // Deep pine-night lab backdrop
+    { x: 0, y: 0, w: 24, h: 24, fill: '#071512' },
+    // Subtle pixel snowfall flecks
+    { x: 2, y: 3, w: 1, h: 1, fill: '#E2E8F0', opacity: 0.55 },
+    { x: 20, y: 5, w: 1, h: 1, fill: '#E2E8F0', opacity: 0.45 },
+    { x: 3, y: 14, w: 1, h: 1, fill: '#BAE6FD', opacity: 0.4 },
+    { x: 21, y: 13, w: 1, h: 1, fill: '#E2E8F0', opacity: 0.4 },
+    // Santa hat (crimson body + tilted tip + white pom-pom)
+    { x: 8, y: 1, w: 7, h: 2, fill: '#DC2626' },
+    { x: 15, y: 2, w: 3, h: 2, fill: '#B91C1C' },
+    { x: 17, y: 4, w: 2, h: 2, fill: '#F8FAFC' },
+    { x: 7, y: 3, w: 9, h: 2, fill: '#EF4444' },
+    { x: 6, y: 5, w: 12, h: 2, fill: '#F8FAFC' },
+    { x: 6, y: 6, w: 12, h: 1, fill: '#E2E8F0' },
+    // Face & warm cheeks
+    { x: 8, y: 7, w: 8, h: 6, fill: '#F5C9A8' },
+    { x: 8, y: 10, w: 2, h: 1, fill: '#F4A6A6', opacity: 0.65 },
+    { x: 14, y: 10, w: 2, h: 1, fill: '#F4A6A6', opacity: 0.65 },
+    // Crisp dark eyes with tiny highlight
+    { x: 9, y: 8, w: 2, h: 2, fill: '#0F172A' },
+    { x: 13, y: 8, w: 2, h: 2, fill: '#0F172A' },
+    { x: 9, y: 8, w: 1, h: 1, fill: '#FFFFFF' },
+    { x: 13, y: 8, w: 1, h: 1, fill: '#FFFFFF' },
+    // Cozy round glasses rim (subtle gold lab accent)
+    { x: 11, y: 9, w: 2, h: 1, fill: '#B45309' },
+    // White mustache & fluffy pixel beard
+    { x: 7, y: 11, w: 10, h: 2, fill: '#FFFFFF' },
+    { x: 7, y: 13, w: 10, h: 3, fill: '#F1F5F9' },
+    { x: 9, y: 16, w: 6, h: 1, fill: '#CBD5E1' },
+    // Rosy smile peeking subtly under mustache
+    { x: 11, y: 11, w: 2, h: 1, fill: '#E11D48', opacity: 0.65 },
+    // Crimson Santa coat shoulders
+    { x: 4, y: 17, w: 16, h: 7, fill: '#DC2626' },
+    { x: 4, y: 17, w: 2, h: 7, fill: '#B91C1C' },
+    { x: 18, y: 17, w: 2, h: 7, fill: '#B91C1C' },
+    // White fur coat trim
+    { x: 11, y: 17, w: 2, h: 7, fill: '#F8FAFC' },
+    // Belt & modest gold buckle
+    { x: 4, y: 21, w: 16, h: 2, fill: '#1E293B' },
+    { x: 10, y: 21, w: 4, h: 2, fill: '#D97706' },
+    { x: 11, y: 21, w: 2, h: 2, fill: '#FDE68A' },
+    // Tiny emerald lab pin
+    { x: 7, y: 18, w: 2, h: 2, fill: '#10B981' },
+  ],
 };
 
 export function getPixelAvatarSvgMarkup(avatarId: PixelAvatarId, pixelSize = 144): string {

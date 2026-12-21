@@ -130,7 +130,8 @@
             "horizon_warden_16",
             "pure_singularity_17",
             "cosmic_architect_18",
-            "quantum_sovereign_19"
+            "quantum_sovereign_19",
+            "christmas_santa_avatar"
           ],
           "description": "Selected pixel art avatar ID."
         },
@@ -163,7 +164,8 @@
             "breaker_edge",
             "atomic_matrix",
             "singularity_crown",
-            "quantum_aureole"
+            "quantum_aureole",
+            "christmas_candy_frame"
           ],
           "description": "Selected pixel art frame ID."
         },
@@ -187,7 +189,8 @@
             "atomic_encyclopedia",
             "unbroken_singularity",
             "chaos_void",
-            "gratitude_gold"
+            "gratitude_gold",
+            "christmas_2027_title"
           ],
           "description": "Equipped dynamic clearance job title."
         },
@@ -283,7 +286,7 @@
         },
         "ownedShopItems": {
           "type": "array",
-          "description": "Exclusive & Limited Quanta Coin shop items owned by the player (max 3: quantum_sovereign_19, quantum_aureole, chaos_void)."
+          "description": "Owned shop & seasonal free items (max 10: quantum_sovereign_19, quantum_aureole, chaos_void, christmas_santa_avatar, christmas_candy_frame, christmas_2027_title)."
         },
         "mysteryRewardClaimed": {
           "type": "boolean",
@@ -297,7 +300,8 @@
             "planck-lattice",
             "cryo-chamber",
             "plasma-core",
-            "singularity-gold"
+            "singularity-gold",
+            "christmas-lab"
           ],
           "description": "Selected UI and canvas theme skin preference."
         },
@@ -370,7 +374,8 @@
             "horizon_warden_16",
             "pure_singularity_17",
             "cosmic_architect_18",
-            "quantum_sovereign_19"
+            "quantum_sovereign_19",
+            "christmas_santa_avatar"
           ],
           "description": "Equipped pixel art avatar ID."
         },
@@ -403,7 +408,8 @@
             "breaker_edge",
             "atomic_matrix",
             "singularity_crown",
-            "quantum_aureole"
+            "quantum_aureole",
+            "christmas_candy_frame"
           ],
           "description": "Equipped pixel art frame ID."
         },
@@ -431,7 +437,8 @@
             "atomic_encyclopedia",
             "unbroken_singularity",
             "chaos_void",
-            "gratitude_gold"
+            "gratitude_gold",
+            "christmas_2027_title"
           ],
           "description": "Equipped clearance job title ID."
         },

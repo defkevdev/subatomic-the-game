@@ -155,6 +155,35 @@
     --theme-selection-text: #fef9c3;
   }
 
+  :root[data-theme='christmas-lab'] {
+    --theme-bg-root: #030b1c;
+    --theme-bg-deep: #020814;
+    --theme-bg-card: #051126;
+    --theme-bg-panel: #071732;
+    --theme-bg-header: #091d3b;
+    --theme-bg-surface: #0b2242;
+    --theme-bg-elevated: #0f2a50;
+    --theme-bg-hover: #153663;
+    --theme-bg-pill: #040d1e;
+    --theme-accent: #10B981;
+    --theme-accent-light: #67E8F9;
+    --theme-accent-text: #CFFAFE;
+    --theme-accent-secondary: #E11D48;
+    --theme-accent-secondary-light: #FB7185;
+    --theme-xmas-gold: #FBBF24;
+    --theme-xmas-gold-light: #FDE68A;
+    --theme-xmas-red: #E11D48;
+    --theme-xmas-emerald: #10B981;
+    --theme-xmas-ice: #7DD3FC;
+    --theme-glow-rgb: 16, 185, 129;
+    --theme-secondary-rgb: 56, 189, 248;
+    --theme-grid-rgb: 56, 189, 248;
+    --theme-title-shadow-a: #0e7490;
+    --theme-title-shadow-b: #10b981;
+    --theme-selection-bg: rgba(56, 189, 248, 0.3);
+    --theme-selection-text: #e0f2fe;
+  }
+
   html,
   body,
   #root {
@@ -2145,6 +2174,370 @@
   will-change: transform;
 }
 
+/* === Christmas Lab Theme Highlights, Frost, Snowfall & Animations === */
+:root[data-theme='christmas-lab'] .pixel-title-shadow {
+  text-shadow:
+    3px 3px 0 #be123c,
+    -2px -2px 0 #0891b2,
+    0 0 22px rgba(125, 211, 252, 0.36);
+}
+
+:root[data-theme='christmas-lab'] .lobby-hud-panel {
+  border-color: rgba(125, 211, 252, 0.56);
+  box-shadow:
+    inset 0 1px 0 rgba(224, 242, 254, 0.45),
+    inset 0 14px 24px -18px rgba(125, 211, 252, 0.32),
+    inset 0 -1px 0 rgba(225, 29, 72, 0.24),
+    0 0 24px rgba(56, 189, 248, 0.16),
+    0 12px 36px rgba(2, 6, 23, 0.54),
+    4px 4px 0 rgba(2, 6, 23, 0.82);
+}
+
+:root[data-theme='christmas-lab'] .hud-corner-brackets::before {
+  border-top-color: #e0f2fe;
+  border-left-color: #7dd3fc;
+}
+
+:root[data-theme='christmas-lab'] .hud-corner-brackets::after {
+  border-bottom-color: #fb7185;
+  border-right-color: #67e8f9;
+}
+
+:root[data-theme='christmas-lab'] .lobby-cta-primary {
+  border-color: #e0f2fe;
+  background: linear-gradient(135deg, #34d399 0%, #10b981 52%, #0284c7 100%);
+  color: #021018;
+  box-shadow:
+    inset 0 2px 0 rgba(240, 249, 255, 0.65),
+    inset 0 -3px 0 rgba(12, 74, 110, 0.48),
+    0 0 24px rgba(56, 189, 248, 0.38),
+    0 0 14px rgba(16, 185, 129, 0.28),
+    4px 4px 0 rgba(2, 6, 23, 0.92);
+}
+
+:root[data-theme='christmas-lab'] .lobby-cta-primary:hover:not(:disabled) {
+  box-shadow:
+    inset 0 2px 0 rgba(240, 249, 255, 0.78),
+    inset 0 -3px 0 rgba(12, 74, 110, 0.42),
+    0 0 30px rgba(103, 232, 249, 0.52),
+    0 0 20px rgba(16, 185, 129, 0.38),
+    4px 4px 0 rgba(2, 6, 23, 0.96);
+}
+
+:root[data-theme='christmas-lab'] .pixel-panel {
+  border-color: rgba(125, 211, 252, 0.5);
+  box-shadow:
+    inset 0 1px 0 rgba(224, 242, 254, 0.28),
+    4px 4px 0 rgba(2, 6, 23, 0.88);
+}
+
+:root[data-theme='christmas-lab'] .pixel-cta-glow {
+  border-color: rgba(186, 230, 253, 0.82);
+  box-shadow:
+    0 0 20px rgba(56, 189, 248, 0.28),
+    0 0 10px rgba(16, 185, 129, 0.22),
+    4px 4px 0 rgba(2, 6, 23, 0.92);
+}
+
+/* 2-Layer Parallax Snowfall */
+@keyframes xmas-snow-fall-back {
+  0% {
+    transform: translate3d(0, -24px, 0);
+  }
+  100% {
+    transform: translate3d(-34vw, 112vh, 0);
+  }
+}
+
+@keyframes xmas-snow-fall-front {
+  0% {
+    transform: translate3d(0, -28px, 0);
+  }
+  25% {
+    transform: translate3d(-11vw, 27vh, 0);
+  }
+  50% {
+    transform: translate3d(-26vw, 55vh, 0);
+  }
+  75% {
+    transform: translate3d(-38vw, 83vh, 0);
+  }
+  100% {
+    transform: translate3d(-52vw, 114vh, 0);
+  }
+}
+
+.xmas-snowflake {
+  position: absolute;
+  top: -14px;
+  pointer-events: none;
+  background-color: #f0f9ff;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: transform;
+}
+
+.xmas-snowflake-back {
+  box-shadow: 0 0 3px rgba(186, 230, 253, 0.42);
+  animation-name: xmas-snow-fall-back;
+}
+
+.xmas-snowflake-front {
+  background-color: #e0f2fe;
+  box-shadow: 0 0 6px rgba(125, 211, 252, 0.55);
+  filter: blur(1.1px);
+  animation-name: xmas-snow-fall-front;
+}
+
+/* Subtle Icy Glint sweeping across Icicles & Snow Caps */
+@keyframes xmas-ice-glint-sweep {
+  0%, 100% {
+    transform: translate3d(-120%, 0, 0) skewX(-28deg);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.72;
+  }
+  32% {
+    transform: translate3d(420%, 0, 0) skewX(-28deg);
+    opacity: 0;
+  }
+}
+
+.xmas-ice-glint {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 24%;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(240, 249, 255, 0.62) 48%,
+    rgba(125, 211, 252, 0.42) 64%,
+    transparent 100%
+  );
+  mix-blend-mode: screen;
+  animation-name: xmas-ice-glint-sweep;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  will-change: transform, opacity;
+}
+
+/* Neon String Lights Wind Sway + Cool Icy Twinkle */
+@keyframes xmas-wire-sway {
+  0%, 100% {
+    transform: translate3d(-2px, 0, 0) rotate(-0.18deg);
+  }
+  50% {
+    transform: translate3d(2px, 0.8px, 0) rotate(0.18deg);
+  }
+}
+
+.xmas-wire-sway {
+  animation: xmas-wire-sway 6.8s ease-in-out infinite;
+  will-change: transform;
+}
+
+@keyframes xmas-bulb-swing {
+  0%, 100% {
+    transform: translate(-50%, 0) rotate(-3deg);
+  }
+  50% {
+    transform: translate(-50%, 0) rotate(3deg);
+  }
+}
+
+.xmas-bulb-hang {
+  transform: translate(-50%, 0);
+  transform-origin: top center;
+  animation: xmas-bulb-swing 4.6s ease-in-out infinite;
+  will-change: transform;
+}
+
+@keyframes xmas-bulb-twinkle {
+  0%, 100% {
+    opacity: 0.56;
+    transform: scale(0.92);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+}
+
+.xmas-bulb-glow {
+  animation-name: xmas-bulb-twinkle;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  will-change: opacity, transform;
+}
+
+/* Christmas Tree Multi-Color Soft Twinkling Lights */
+@keyframes xmas-tree-cycle-a {
+  0%, 100% { color: #fb7185; opacity: 0.96; }
+  25% { color: #fde047; opacity: 0.52; }
+  50% { color: #67e8f9; opacity: 1; }
+  75% { color: #34d399; opacity: 0.58; }
+}
+
+@keyframes xmas-tree-cycle-b {
+  0%, 100% { color: #fde047; opacity: 0.94; }
+  25% { color: #67e8f9; opacity: 0.56; }
+  50% { color: #fb7185; opacity: 1; }
+  75% { color: #34d399; opacity: 0.5; }
+}
+
+@keyframes xmas-tree-cycle-c {
+  0%, 100% { color: #38bdf8; opacity: 1; }
+  25% { color: #fb7185; opacity: 0.54; }
+  50% { color: #fde047; opacity: 0.95; }
+  75% { color: #34d399; opacity: 0.62; }
+}
+
+@keyframes xmas-tree-cycle-d {
+  0%, 100% { color: #34d399; opacity: 0.92; }
+  25% { color: #fb7185; opacity: 0.58; }
+  50% { color: #7dd3fc; opacity: 1; }
+  75% { color: #fde047; opacity: 0.52; }
+}
+
+.xmas-tree-light-a { animation: xmas-tree-cycle-a 4.8s ease-in-out infinite; will-change: opacity; }
+.xmas-tree-light-b { animation: xmas-tree-cycle-b 5.4s ease-in-out infinite; will-change: opacity; }
+.xmas-tree-light-c { animation: xmas-tree-cycle-c 5.1s ease-in-out infinite; will-change: opacity; }
+.xmas-tree-light-d { animation: xmas-tree-cycle-d 5.8s ease-in-out infinite; will-change: opacity; }
+
+/* Tree Star Topper Twinkle */
+@keyframes xmas-star-aura-pulse {
+  0%, 100% {
+    opacity: 0.45;
+    transform: scale(0.92);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.18);
+  }
+}
+
+@keyframes xmas-star-rays-twinkle {
+  0%, 100% {
+    opacity: 0.3;
+    transform: scale(0.84);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.16);
+  }
+}
+
+.xmas-star-aura {
+  animation: xmas-star-aura-pulse 2.6s ease-in-out infinite;
+  will-change: opacity, transform;
+}
+
+.xmas-star-rays {
+  animation: xmas-star-rays-twinkle 2.1s ease-in-out infinite;
+  will-change: opacity, transform;
+}
+
+.xmas-star-core {
+  animation: xmas-ornament-pulse 1.9s ease-in-out infinite;
+  will-change: opacity;
+}
+
+/* Reindeer Gentle Nod, Breathing, Crimson Nose Glow & Frosty Breath */
+@keyframes xmas-reindeer-nod {
+  0%, 100% {
+    transform: rotate(0deg) translate3d(0, 0, 0);
+  }
+  42% {
+    transform: rotate(-3.2deg) translate3d(-0.2px, 0.35px, 0);
+  }
+  58% {
+    transform: rotate(-2.2deg) translate3d(-0.15px, 0.25px, 0);
+  }
+}
+
+.xmas-reindeer-head {
+  transform-origin: 12px 13px;
+  animation: xmas-reindeer-nod 6.2s ease-in-out infinite;
+  will-change: transform;
+}
+
+@keyframes xmas-reindeer-breathe {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -0.35px, 0);
+  }
+}
+
+.xmas-reindeer-body {
+  animation: xmas-reindeer-breathe 4.4s ease-in-out infinite;
+  will-change: transform;
+}
+
+@keyframes xmas-nose-pulse {
+  0%, 100% {
+    opacity: 0.42;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.xmas-nose-glow {
+  animation: xmas-nose-pulse 1.85s ease-in-out infinite;
+  will-change: opacity;
+}
+
+@keyframes xmas-breath-drift {
+  0%, 18% {
+    opacity: 0;
+    transform: translate3d(0.6px, 0.4px, 0) scale(0.7);
+  }
+  34% {
+    opacity: 0.72;
+    transform: translate3d(-1.4px, -0.6px, 0) scale(1);
+  }
+  68% {
+    opacity: 0;
+    transform: translate3d(-4.2px, -2.5px, 0) scale(1.45);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-4.2px, -2.5px, 0) scale(1.45);
+  }
+}
+
+.xmas-breath-puff {
+  transform-origin: 2px 8.5px;
+  animation-name: xmas-breath-drift;
+  animation-timing-function: ease-out;
+  animation-iteration-count: infinite;
+  will-change: transform, opacity;
+}
+
+.xmas-breath-puff-a { animation-duration: 5.2s; animation-delay: 0s; }
+.xmas-breath-puff-b { animation-duration: 5.2s; animation-delay: -0.45s; }
+.xmas-breath-puff-c { animation-duration: 5.2s; animation-delay: -0.85s; }
+
+@keyframes xmas-ornament-pulse {
+  0%, 100% {
+    opacity: 0.48;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.xmas-ornament-glow {
+  animation: xmas-ornament-pulse 3.2s ease-in-out infinite;
+  will-change: opacity;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-input-shake,
   .animate-pixel-float,
@@ -2233,7 +2626,24 @@
   .animate-result-burst,
   .result-xp-shimmer-bar::after,
   .animate-result-xp-pop,
-  .animate-result-hero-enter {
+  .animate-result-hero-enter,
+  .xmas-snowflake,
+  .xmas-ice-glint,
+  .xmas-wire-sway,
+  .xmas-bulb-hang,
+  .xmas-bulb-glow,
+  .xmas-tree-light-a,
+  .xmas-tree-light-b,
+  .xmas-tree-light-c,
+  .xmas-tree-light-d,
+  .xmas-star-aura,
+  .xmas-star-rays,
+  .xmas-star-core,
+  .xmas-reindeer-head,
+  .xmas-reindeer-body,
+  .xmas-nose-glow,
+  .xmas-breath-puff,
+  .xmas-ornament-glow {
     animation: none !important;
   }
 
@@ -2252,7 +2662,22 @@
   .milestone-shimmer-line,
   .milestone-aurora-line,
   .result-xp-shimmer-bar::after,
-  .animate-result-burst {
+  .animate-result-burst,
+  .xmas-ice-glint,
+  .xmas-breath-puff {
     opacity: 0 !important;
   }
+
+  .xmas-snowflake {
+    display: none !important;
+  }
+
+  .xmas-bulb-glow {
+    opacity: 0.85 !important;
+  }
+
+  .xmas-tree-light-a { color: #fb7185 !important; }
+  .xmas-tree-light-b { color: #fde047 !important; }
+  .xmas-tree-light-c { color: #67e8f9 !important; }
+  .xmas-tree-light-d { color: #34d399 !important; }
 }

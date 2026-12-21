@@ -59,6 +59,7 @@ export const ThemeSkinSelector: React.FC<ThemeSkinSelectorProps> = ({
         >
           {THEME_SKINS.map((skin) => {
             const active = value === skin.id;
+            const isChristmas = skin.id === 'christmas-lab';
             const label = th ? skin.labelTh : zh ? skin.labelZh : skin.labelEn;
             const desc = th ? skin.descTh : zh ? skin.descZh : skin.descEn;
             return (
@@ -70,6 +71,8 @@ export const ThemeSkinSelector: React.FC<ThemeSkinSelectorProps> = ({
                 title={desc}
                 onClick={() => onChange(skin.id)}
                 className={`min-w-0 min-h-[40px] flex items-center justify-between gap-1.5 px-2 py-1.5 border text-left transition-colors cursor-pointer ${
+                  isChristmas ? 'col-span-2 sm:col-span-3' : ''
+                } ${
                   active
                     ? 'bg-[rgba(var(--theme-glow-rgb),0.16)] border-[var(--theme-accent)] text-white shadow-[0_0_12px_rgba(var(--theme-glow-rgb),0.28)]'
                     : 'bg-[var(--theme-bg-deep)]/60 border-slate-700/80 text-slate-300 hover:border-[var(--theme-accent)]/55 hover:text-white'
@@ -125,6 +128,7 @@ export const ThemeSkinSelector: React.FC<ThemeSkinSelectorProps> = ({
       >
         {THEME_SKINS.map((skin) => {
           const active = value === skin.id;
+          const isChristmas = skin.id === 'christmas-lab';
           const label = th ? skin.labelTh : zh ? skin.labelZh : skin.labelEn;
           const desc = th ? skin.descTh : zh ? skin.descZh : skin.descEn;
           return (
@@ -135,6 +139,8 @@ export const ThemeSkinSelector: React.FC<ThemeSkinSelectorProps> = ({
               aria-checked={active}
               onClick={() => onChange(skin.id)}
               className={`min-w-0 min-h-[52px] flex items-center justify-between gap-2.5 px-3 py-2 border-2 text-left transition-colors cursor-pointer ${
+                isChristmas ? 'col-span-1 sm:col-span-2 md:col-span-3' : ''
+              } ${
                 active
                   ? 'bg-[var(--theme-bg-panel)] border-[var(--theme-accent)] text-white shadow-[0_0_14px_rgba(var(--theme-glow-rgb),0.3)]'
                   : 'bg-[var(--theme-bg-card)] border-slate-700 text-slate-300 hover:border-slate-500 hover:text-white'

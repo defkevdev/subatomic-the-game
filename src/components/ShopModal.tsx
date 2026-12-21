@@ -12,13 +12,23 @@ import {
   Terminal,
   X,
 } from 'lucide-react';
-import { SHOP_ITEMS, ShopItemId } from '../data/shopItems';
+import {
+  CHRISTMAS_AVATAR_ID,
+  CHRISTMAS_FRAME_ID,
+  CHRISTMAS_PACK_ITEM_IDS,
+  CHRISTMAS_TITLE_ID,
+  ChristmasPackItemId,
+  SHOP_ITEMS,
+  ShopItemId,
+} from '../data/shopItems';
+import { ClaimChristmasPackResult } from '../services/researcherService';
 import { Language, ResearcherProfile } from '../types/game';
 import {
   DAILY_QUANTA_COIN_AMOUNT,
   extractShopApiError,
   formatDailyCoinHMS,
   formatShopErrorTag,
+  getChristmasClaimErrorMessage,
   getDailyClaimErrorMessage,
   getDailyCoinRemainingMs,
   getMysteryClaimErrorMessage,
@@ -30,6 +40,7 @@ import { GoldShimmerTitle } from './GoldShimmerTitle';
 import { PixelAvatar } from './PixelAvatar';
 import { PixelFrame } from './PixelFrame';
 import { QuantaCoinIcon } from './QuantaCoinBadge';
+import { ResearcherTitleBadge } from './ResearcherTitleBadge';
 
 interface ShopModalProps {
   language: Language;
@@ -60,6 +71,10 @@ interface ShopModalProps {
     mysteryRewardClaimed: boolean;
   } | null>;
   onToggleGoldTitle: () => Promise<void>;
+  christmasPackClaimBusy: boolean;
+  christmasPackError?: ShopApiErrorInfo | null;
+  onClaimChristmasPack: () => Promise<ClaimChristmasPackResult | null>;
+  onEquipChristmasItem: (itemId: ChristmasPackItemId) => Promise<void>;
   onClose: () => void;
 }
 
@@ -79,6 +94,10 @@ export const ShopModal: React.FC<ShopModalProps> = ({
   mysteryRewardError = null,
   onClaimMysteryReward,
   onToggleGoldTitle,
+  christmasPackClaimBusy,
+  christmasPackError = null,
+  onClaimChristmasPack,
+  onEquipChristmasItem,
   onClose,
 }) => {
   const th = language === 'th';
@@ -88,6 +107,7 @@ export const ShopModal: React.FC<ShopModalProps> = ({
   const [busyItemId, setBusyItemId] = useState<ShopItemId | null>(null);
   const [equippingId, setEquippingId] = useState<ShopItemId | null>(null);
   const [goldEquipping, setGoldEquipping] = useState(false);
+  const [christmasEquippingId, setChristmasEquippingId] = useState<ChristmasPackItemId | null>(null);
   const [surpriseOpen, setSurpriseOpen] = useState(false);
   const [feedback, setFeedback] = useState<{
     type: 'success' | 'warning' | 'error';
@@ -95,12 +115,21 @@ export const ShopModal: React.FC<ShopModalProps> = ({
   } | null>(null);
   const [localDailyError, setLocalDailyError] = useState<ShopApiErrorInfo | null>(null);
   const [localMysteryError, setLocalMysteryError] = useState<ShopApiErrorInfo | null>(null);
+  const [localChristmasError, setLocalChristmasError] = useState<ShopApiErrorInfo | null>(null);
 
   const isLoggedIn = Boolean(profile);
   const balance = profile ? Math.max(0, Math.floor(profile.quantaCoins ?? 0)) : 0;
   const ownedSet = new Set(profile?.ownedShopItems ?? []);
   const isGoldOwned = isLoggedIn && (mysteryRewardClaimed || Boolean(profile?.mysteryRewardClaimed));
   const isGoldEquipped = isLoggedIn && profile?.equippedTitle === MYSTERY_GOLD_TITLE_ID;
+  const isChristmasClaimed =
+    isLoggedIn && CHRISTMAS_PACK_ITEM_IDS.every((id) => ownedSet.has(id));
+  const isChristmasAvatarEquipped =
+    isLoggedIn && profile?.selectedAvatar === CHRISTMAS_AVATAR_ID;
+  const isChristmasFrameEquipped =
+    isLoggedIn && profile?.selectedFrame === CHRISTMAS_FRAME_ID;
+  const isChristmasTitleEquipped =
+    isLoggedIn && profile?.equippedTitle === CHRISTMAS_TITLE_ID;
 
   const limitedItem =
     SHOP_ITEMS.find((it) => it.id === 'chaos_void' || it.tier === 'limited') ?? SHOP_ITEMS[0];
@@ -123,6 +152,7 @@ export const ShopModal: React.FC<ShopModalProps> = ({
   const dailyReady = isLoggedIn && dailyRemainingMs <= 0;
   const effectiveDailyError = dailyCoinError ?? localDailyError;
   const effectiveMysteryError = mysteryRewardError ?? localMysteryError;
+  const effectiveChristmasError = christmasPackError ?? localChristmasError;
   const showDailyReady = dailyReady && !effectiveDailyError;
 
   const handleDailyClaim = async () => {
@@ -355,6 +385,85 @@ export const ShopModal: React.FC<ShopModalProps> = ({
       });
     } finally {
       setGoldEquipping(false);
+    }
+  };
+
+  const handleClaimChristmas = async () => {
+    if (!isLoggedIn || isChristmasClaimed || christmasPackClaimBusy) return;
+    setFeedback(null);
+    setLocalChristmasError(null);
+    try {
+      const res = await onClaimChristmasPack();
+      if (!res) return;
+      setLocalChristmasError(null);
+      if (res.claimed) {
+        setFeedback({
+          type: 'success',
+          message: th
+            ? 'รับชุดคริสต์มาส 2027 ฟรีสำเร็จแล้ว (3 ชิ้น) กดสวมใส่ได้ทันทีด้านล่าง'
+            : zh
+            ? '已成功免费领取圣诞 2027 套装（共 3 件），可在下方立即装备。'
+            : 'Christmas 2027 Pack claimed (3 items). Equip them below anytime.',
+        });
+      } else if (res.alreadyClaimed) {
+        setFeedback({
+          type: 'warning',
+          message: th
+            ? 'คุณได้รับชุดคริสต์มาส 2027 ไปแล้ว'
+            : zh
+            ? '您已经领取过圣诞 2027 套装。'
+            : 'You have already claimed the Christmas 2027 Pack.',
+        });
+      }
+    } catch (err) {
+      const apiErr = extractShopApiError(err);
+      const errTag = formatShopErrorTag(apiErr);
+      console.error('[ShopModal ChristmasPack Error]', {
+        uid: profile?.uid ?? null,
+        endpoint: '/api/shop/claim-christmas',
+        status: apiErr.status ?? null,
+        errorCode: apiErr.code,
+        errorMessage: apiErr.message,
+      });
+      setLocalChristmasError(apiErr);
+      setFeedback({
+        type: 'error',
+        message: `${getChristmasClaimErrorMessage(apiErr.code, language)} [${errTag}]: ${apiErr.message}`,
+      });
+    }
+  };
+
+  const handleEquipChristmas = async (itemId: ChristmasPackItemId, wasEquipped: boolean) => {
+    if (!profile || !ownedSet.has(itemId) || christmasEquippingId !== null) return;
+    setChristmasEquippingId(itemId);
+    setFeedback(null);
+    try {
+      await onEquipChristmasItem(itemId);
+      setFeedback({
+        type: 'success',
+        message: wasEquipped
+          ? th
+            ? 'ถอดไอเทมคริสต์มาสกลับเป็นค่าเริ่มต้นเรียบร้อยแล้ว'
+            : zh
+            ? '已卸下圣诞物品并恢复默认外观。'
+            : 'Christmas item unequipped and reverted to default.'
+          : th
+          ? 'สวมใส่ไอเทมคริสต์มาสบนโปรไฟล์เรียบร้อยแล้ว'
+          : zh
+          ? '已成功装备圣诞物品至个人档案。'
+          : 'Christmas item equipped on your Researcher profile.',
+      });
+    } catch {
+      setFeedback({
+        type: 'error',
+        message: th
+          ? 'ไม่สามารถเปลี่ยนการสวมใส่ได้ กรุณาลองใหม่'
+          : zh
+          ? '操作失败，请重试。'
+          : 'Failed to update equipment. Please retry.',
+      });
+    } finally {
+      setChristmasEquippingId(null);
     }
   };
 
@@ -828,6 +937,299 @@ export const ShopModal: React.FC<ShopModalProps> = ({
                 </button>
               </div>
             )}
+          </div>
+
+          {/* Christmas 2027 Free Seasonal Pack (Signed-in Only, 0 QC, One-time) */}
+          <div
+            className={`px-3.5 py-3 border-2 ${
+              !isLoggedIn
+                ? 'bg-[var(--theme-bg-deep)]/90 border-slate-700/90'
+                : isChristmasClaimed
+                ? 'bg-[#071A14]/90 border-emerald-500/60'
+                : effectiveChristmasError
+                ? 'bg-rose-950/35 border-rose-400/80'
+                : 'bg-gradient-to-r from-[#071A14]/95 via-[#0B1218]/95 to-[#1F0B10]/95 border-emerald-400/65'
+            }`}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                <div
+                  className={`w-10 h-10 flex items-center justify-center border shrink-0 ${
+                    !isLoggedIn
+                      ? 'bg-slate-900/90 border-slate-700 text-slate-400'
+                      : isChristmasClaimed
+                      ? 'bg-emerald-950/90 border-emerald-400/60 text-emerald-300'
+                      : effectiveChristmasError
+                      ? 'bg-rose-500/15 border-rose-400/80 text-rose-300'
+                      : 'bg-emerald-950/80 border-red-400/60 text-emerald-200'
+                  }`}
+                >
+                  {!isLoggedIn ? (
+                    <Lock className="w-4 h-4 text-slate-400" />
+                  ) : isChristmasClaimed ? (
+                    <Check className="w-5 h-5 text-emerald-300" />
+                  ) : effectiveChristmasError ? (
+                    <AlertTriangle className="w-5 h-5 text-rose-300" />
+                  ) : (
+                    <Gift className="w-5 h-5 text-red-300" />
+                  )}
+                </div>
+
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="font-pixel text-[11px] font-bold tracking-wide text-emerald-100">
+                      {th
+                        ? 'รับชุดคริสต์มาสฟรี (สำหรับผู้ล็อกอิน)'
+                        : zh
+                        ? '免费圣诞套装（登录专享）'
+                        : 'FREE CHRISTMAS PACK (SIGNED-IN)'}
+                    </span>
+                    <span className="inline-flex items-center px-1.5 py-0.5 bg-emerald-950 border border-emerald-400/50 font-mono-num text-[9px] font-bold text-emerald-200">
+                      0 QC
+                    </span>
+                    <span className="inline-flex items-center px-1.5 py-0.5 bg-red-950/80 border border-red-400/45 font-mono-num text-[9px] font-bold text-red-200">
+                      2027
+                    </span>
+                  </div>
+                  <p
+                    className={`font-mono-num text-[11px] leading-snug mt-0.5 ${
+                      !isChristmasClaimed && effectiveChristmasError
+                        ? 'text-rose-200 break-words'
+                        : 'text-slate-300/85'
+                    }`}
+                  >
+                    {!isLoggedIn
+                      ? th
+                        ? 'รับฟรี 1 ครั้งต่อบัญชี: อวตาร์ซานต้า + กรอบแคนดี้ + ฉายา 2027 (เฉพาะผู้ที่เข้าสู่ระบบ)'
+                        : zh
+                        ? '每账号限领一次：圣诞老人头像 + 糖果边框 + 2027 称号（仅限登录用户）'
+                        : 'One-time free pack: Santa Avatar + Candy Frame + 2027 Title (signed-in only).'
+                      : isChristmasClaimed
+                      ? th
+                        ? 'รับครบทั้ง 3 ชิ้นแล้ว กดสวมใส่หรือถอดได้ทันทีด้านล่าง'
+                        : zh
+                        ? '已领取全部 3 件圣诞物品，可在下方快速装备或卸下。'
+                        : 'All 3 items claimed. Use the shortcuts below to equip anytime.'
+                      : effectiveChristmasError
+                      ? th
+                        ? `คำขอถูกปฏิเสธ [${formatShopErrorTag(effectiveChristmasError)}] — ${effectiveChristmasError.message}`
+                        : zh
+                        ? `请求未通过 [${formatShopErrorTag(effectiveChristmasError)}] — ${effectiveChristmasError.message}`
+                        : `Request rejected [${formatShopErrorTag(effectiveChristmasError)}] — ${effectiveChristmasError.message}`
+                      : th
+                      ? 'ชุดธีมคริสต์มาส 2027 ฟรี 3 ชิ้น (รับได้ 1 ครั้งต่อบัญชี ไม่มีหักเหรียญ)'
+                      : zh
+                      ? '圣诞 2027 限定免费 3 件套（每账号限领一次，不扣除量子币）'
+                      : 'Seasonal 2027 bundle: 3 items free, once per account (0 QC deducted).'}
+                  </p>
+                </div>
+              </div>
+
+              {!isLoggedIn ? (
+                <button
+                  type="button"
+                  disabled={authBusy}
+                  onClick={onRequestSignIn}
+                  className="inline-flex items-center justify-center gap-1.5 min-h-[38px] px-3 py-1.5 bg-[var(--theme-bg-surface)] hover:bg-[var(--theme-bg-hover)] disabled:opacity-60 border border-[var(--theme-accent)]/70 font-pixel text-[10px] text-[var(--theme-accent-text)] cursor-pointer shrink-0 ml-auto whitespace-nowrap"
+                >
+                  <LogIn className="w-3.5 h-3.5 shrink-0" />
+                  <span>
+                    {th
+                      ? 'เข้าสู่ระบบเพื่อรับฟรี'
+                      : zh
+                      ? '登录免费领取'
+                      : 'SIGN IN TO CLAIM'}
+                  </span>
+                </button>
+              ) : isChristmasClaimed ? (
+                <button
+                  type="button"
+                  disabled
+                  aria-disabled="true"
+                  className="inline-flex items-center justify-center gap-1.5 min-h-[38px] px-3.5 py-1.5 bg-slate-950/90 border border-emerald-500/45 font-pixel text-[10px] font-bold text-emerald-200/85 shrink-0 ml-auto cursor-not-allowed select-none whitespace-nowrap"
+                >
+                  <Check className="w-3.5 h-3.5 text-emerald-300 shrink-0" />
+                  <span>{th ? 'รับแล้ว' : zh ? '已领取' : 'CLAIMED'}</span>
+                </button>
+              ) : effectiveChristmasError ? (
+                <button
+                  type="button"
+                  disabled={christmasPackClaimBusy}
+                  onClick={() => void handleClaimChristmas()}
+                  className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3.5 py-2 bg-rose-950/90 hover:bg-rose-900/90 disabled:opacity-60 border-2 border-rose-400/90 font-pixel text-[10px] font-bold text-rose-100 cursor-pointer shrink-0 ml-auto whitespace-nowrap"
+                >
+                  <AlertTriangle className="w-3.5 h-3.5 text-rose-300 shrink-0" />
+                  <span>
+                    {christmasPackClaimBusy
+                      ? th
+                        ? 'กำลังลอง...'
+                        : zh
+                        ? '重试中...'
+                        : 'RETRYING...'
+                      : th
+                      ? 'ลองใหม่'
+                      : zh
+                      ? '重试'
+                      : 'RETRY'}
+                  </span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  disabled={christmasPackClaimBusy}
+                  onClick={() => void handleClaimChristmas()}
+                  className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3.5 py-2 bg-emerald-900 hover:bg-emerald-800 disabled:opacity-60 border border-emerald-300/80 font-pixel text-[10px] font-bold text-emerald-50 cursor-pointer shrink-0 ml-auto whitespace-nowrap transition-colors"
+                >
+                  <Gift className="w-3.5 h-3.5 text-red-200 shrink-0" />
+                  <span>
+                    {christmasPackClaimBusy
+                      ? th
+                        ? 'กำลังรับ...'
+                        : zh
+                        ? '领取中...'
+                        : 'CLAIMING...'
+                      : th
+                      ? 'รับชุดคริสต์มาสฟรี'
+                      : zh
+                      ? '免费领取套装'
+                      : 'CLAIM FREE PACK'}
+                  </span>
+                </button>
+              )}
+            </div>
+
+            {/* Compact 3-item preview strip */}
+            <div className="mt-3 pt-2.5 border-t border-emerald-500/20 grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <div className="flex items-center justify-between gap-2 px-2.5 py-2 bg-slate-950/75 border border-slate-800">
+                <div className="flex items-center gap-2 min-w-0">
+                  <div className="w-9 h-9 flex items-center justify-center bg-slate-900 border border-slate-700 shrink-0">
+                    <PixelAvatar avatarId={CHRISTMAS_AVATAR_ID} className="w-8 h-8" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="font-mono-num text-[9px] text-slate-400 uppercase">
+                      {th ? 'อวตาร์' : zh ? '头像' : 'AVATAR'}
+                    </div>
+                    <div className="text-[11px] font-medium text-slate-100 truncate">
+                      {th ? 'ซานต้า' : zh ? '圣诞老人' : 'Santa'}
+                    </div>
+                  </div>
+                </div>
+                {isChristmasClaimed && (
+                  <button
+                    type="button"
+                    disabled={christmasEquippingId !== null}
+                    onClick={() =>
+                      void handleEquipChristmas(CHRISTMAS_AVATAR_ID, isChristmasAvatarEquipped)
+                    }
+                    className={`min-h-[30px] px-2 py-1 border font-pixel text-[9px] cursor-pointer shrink-0 disabled:opacity-60 transition-colors ${
+                      isChristmasAvatarEquipped
+                        ? 'bg-emerald-950 border-emerald-400/70 text-emerald-200 hover:bg-rose-950/60 hover:border-rose-400/70 hover:text-rose-200'
+                        : 'bg-slate-900 border-emerald-400/50 text-emerald-100 hover:bg-emerald-900/70'
+                    }`}
+                  >
+                    {christmasEquippingId === CHRISTMAS_AVATAR_ID
+                      ? '...'
+                      : isChristmasAvatarEquipped
+                      ? th
+                        ? 'ถอด'
+                        : zh
+                        ? '卸下'
+                        : 'UNEQUIP'
+                      : th
+                      ? 'สวมใส่'
+                      : zh
+                      ? '装备'
+                      : 'EQUIP'}
+                  </button>
+                )}
+              </div>
+
+              <div className="flex items-center justify-between gap-2 px-2.5 py-2 bg-slate-950/75 border border-slate-800">
+                <div className="flex items-center gap-2 min-w-0">
+                  <div className="w-9 h-9 flex items-center justify-center shrink-0">
+                    <PixelFrame frameId={CHRISTMAS_FRAME_ID} sizeClass="w-9 h-9" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="font-mono-num text-[9px] text-slate-400 uppercase">
+                      {th ? 'กรอบรูป' : zh ? '边框' : 'FRAME'}
+                    </div>
+                    <div className="text-[11px] font-medium text-slate-100 truncate">
+                      {th ? 'แคนดี้' : zh ? '糖果条纹' : 'Candy'}
+                    </div>
+                  </div>
+                </div>
+                {isChristmasClaimed && (
+                  <button
+                    type="button"
+                    disabled={christmasEquippingId !== null}
+                    onClick={() =>
+                      void handleEquipChristmas(CHRISTMAS_FRAME_ID, isChristmasFrameEquipped)
+                    }
+                    className={`min-h-[30px] px-2 py-1 border font-pixel text-[9px] cursor-pointer shrink-0 disabled:opacity-60 transition-colors ${
+                      isChristmasFrameEquipped
+                        ? 'bg-emerald-950 border-emerald-400/70 text-emerald-200 hover:bg-rose-950/60 hover:border-rose-400/70 hover:text-rose-200'
+                        : 'bg-slate-900 border-emerald-400/50 text-emerald-100 hover:bg-emerald-900/70'
+                    }`}
+                  >
+                    {christmasEquippingId === CHRISTMAS_FRAME_ID
+                      ? '...'
+                      : isChristmasFrameEquipped
+                      ? th
+                        ? 'ถอด'
+                        : zh
+                        ? '卸下'
+                        : 'UNEQUIP'
+                      : th
+                      ? 'สวมใส่'
+                      : zh
+                      ? '装备'
+                      : 'EQUIP'}
+                  </button>
+                )}
+              </div>
+
+              <div className="flex items-center justify-between gap-2 px-2.5 py-2 bg-slate-950/75 border border-slate-800">
+                <div className="flex flex-col gap-0.5 min-w-0">
+                  <div className="font-mono-num text-[9px] text-slate-400 uppercase">
+                    {th ? 'ฉายา' : zh ? '称号' : 'TITLE'}
+                  </div>
+                  <ResearcherTitleBadge
+                    titleId={CHRISTMAS_TITLE_ID}
+                    language={language}
+                    variant="inline"
+                    className="max-w-full"
+                  />
+                </div>
+                {isChristmasClaimed && (
+                  <button
+                    type="button"
+                    disabled={christmasEquippingId !== null}
+                    onClick={() =>
+                      void handleEquipChristmas(CHRISTMAS_TITLE_ID, isChristmasTitleEquipped)
+                    }
+                    className={`min-h-[30px] px-2 py-1 border font-pixel text-[9px] cursor-pointer shrink-0 disabled:opacity-60 transition-colors ${
+                      isChristmasTitleEquipped
+                        ? 'bg-emerald-950 border-emerald-400/70 text-emerald-200 hover:bg-rose-950/60 hover:border-rose-400/70 hover:text-rose-200'
+                        : 'bg-slate-900 border-emerald-400/50 text-emerald-100 hover:bg-emerald-900/70'
+                    }`}
+                  >
+                    {christmasEquippingId === CHRISTMAS_TITLE_ID
+                      ? '...'
+                      : isChristmasTitleEquipped
+                      ? th
+                        ? 'ถอด'
+                        : zh
+                        ? '卸下'
+                        : 'UNEQUIP'
+                      : th
+                      ? 'สวมใส่'
+                      : zh
+                      ? '装备'
+                      : 'EQUIP'}
+                  </button>
+                )}
+              </div>
+            </div>
           </div>
 
           {/* Limited Edition Featured Card (Full-width, 3 distinct vertical flexbox layers) */}

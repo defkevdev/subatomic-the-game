@@ -298,6 +298,25 @@ export async function renderResearcherIdCardPng(
     ctx.shadowBlur = 12;
     drawTruncatedText(ctx, titleText, infoX + 14, 290, boxW - 28);
     ctx.restore();
+  } else if (titleMeta.id === 'christmas_2027_title') {
+    const titleText = th
+      ? `${titleMeta.titleTh} · ${titleMeta.titleEn}`
+      : zh
+      ? `${titleMeta.titleZh} · ${titleMeta.titleEn}`
+      : titleMeta.titleEn;
+    const boxW = Math.min(infoMaxW, 540);
+    ctx.save();
+    ctx.fillStyle = '#071A14';
+    ctx.fillRect(infoX, 268, boxW, 42);
+    ctx.strokeStyle = 'rgba(52, 211, 153, 0.55)';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(infoX, 268, boxW, 42);
+    ctx.fillStyle = '#EF4444';
+    ctx.fillRect(infoX, 268, 4, 42);
+    ctx.font = '600 18px "Noto Sans Thai", "Noto Sans SC", "JetBrains Mono", monospace';
+    ctx.fillStyle = '#D1FAE5';
+    drawTruncatedText(ctx, titleText, infoX + 14, 289, boxW - 28);
+    ctx.restore();
   } else if (titleMeta.isMilestone) {
     const titleText = th
       ? `${titleMeta.titleTh} · ${titleMeta.titleEn}`

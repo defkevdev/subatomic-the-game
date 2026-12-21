@@ -6,6 +6,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { onAuthStateChanged, User } from 'firebase/auth';
 import { QuantumCanvas } from './components/QuantumCanvas';
+import { ChristmasSnowfall } from './components/ChristmasSnowfall';
+import { ChristmasBackdrop } from './components/ChristmasBackdrop';
 import { ScaleLandmarks } from './components/ScaleLandmarks';
 import { VerticalScaleBar } from './components/VerticalScaleBar';
 import { FoamGlitchPulseOverlay, ScaleDiveOverlay } from './components/ScaleDiveOverlay';
@@ -39,6 +41,11 @@ import {
 } from './components/AchievementBadge';
 import { LATEST_PATCH_VERSION } from './data/patchNotes';
 import {
+  CHRISTMAS_AVATAR_ID,
+  CHRISTMAS_FRAME_ID,
+  CHRISTMAS_PACK_ITEM_IDS,
+  CHRISTMAS_TITLE_ID,
+  ChristmasPackItemId,
   SHOP_AVATAR_ID,
   SHOP_FRAME_ID,
   SHOP_TITLE_ID,
@@ -62,6 +69,7 @@ import {
 import { submitLeaderboardScore, syncLeaderboardProfile } from './lib/leaderboard';
 import { generateEventHorizonQuestions } from './services/eventHorizonService';
 import {
+  claimChristmasPack,
   claimDailyQuantaCoins,
   claimMysteryReward,
   claimWelcomeQuantaCoins,
@@ -222,6 +230,8 @@ export default function App() {
   const [mysteryRewardClaimBusy, setMysteryRewardClaimBusy] = useState(false);
   const [mysteryRewardCachedClaimed, setMysteryRewardCachedClaimed] = useState(false);
   const [mysteryRewardError, setMysteryRewardError] = useState<ShopApiErrorInfo | null>(null);
+  const [christmasPackClaimBusy, setChristmasPackClaimBusy] = useState(false);
+  const [christmasPackError, setChristmasPackError] = useState<ShopApiErrorInfo | null>(null);
   const [dailyNotiDismissed, setDailyNotiDismissed] = useState(false);
   const [dailyCoinNotice, setDailyCoinNotice] = useState<{
     type: 'success' | 'warning' | 'error';
@@ -924,6 +934,96 @@ export default function App() {
     });
   }, [currentUser, researcherProfile, mysteryRewardCachedClaimed]);
 
+  const handleClaimChristmasPack = useCallback(async () => {
+    if (!currentUser || !researcherProfile || christmasPackClaimBusy) {
+      return null;
+    }
+    setChristmasPackClaimBusy(true);
+    setChristmasPackError(null);
+    try {
+      const res = await claimChristmasPack(currentUser.uid);
+      setChristmasPackError(null);
+      setResearcherProfile((prev) =>
+        prev
+          ? {
+              ...prev,
+              ownedShopItems: res.ownedShopItems,
+              quantaCoins: res.quantaCoins,
+            }
+          : null
+      );
+      if (res.claimed) {
+        soundEngine.playTierSound('rare');
+      }
+      return res;
+    } catch (err) {
+      const apiErr = extractShopApiError(err);
+      console.error('[App ChristmasPack Error]', {
+        authUid: auth.currentUser?.uid ?? null,
+        targetUid: currentUser.uid,
+        endpoint: '/api/shop/claim-christmas',
+        status: apiErr.status ?? null,
+        errorCode: apiErr.code,
+        errorMessage: apiErr.message,
+      });
+      setChristmasPackError(apiErr);
+      throw err;
+    } finally {
+      setChristmasPackClaimBusy(false);
+    }
+  }, [currentUser, researcherProfile, christmasPackClaimBusy]);
+
+  const handleEquipChristmasItem = useCallback(
+    async (itemId: ChristmasPackItemId) => {
+      if (!currentUser || !researcherProfile) return;
+      if (!researcherProfile.ownedShopItems?.includes(itemId)) return;
+      const isEquipped =
+        itemId === CHRISTMAS_AVATAR_ID
+          ? researcherProfile.selectedAvatar === CHRISTMAS_AVATAR_ID
+          : itemId === CHRISTMAS_FRAME_ID
+          ? researcherProfile.selectedFrame === CHRISTMAS_FRAME_ID
+          : researcherProfile.equippedTitle === CHRISTMAS_TITLE_ID;
+      const nextAvatar =
+        itemId === CHRISTMAS_AVATAR_ID
+          ? isEquipped
+            ? 'scientist_01'
+            : CHRISTMAS_AVATAR_ID
+          : researcherProfile.selectedAvatar;
+      const nextFrame =
+        itemId === CHRISTMAS_FRAME_ID
+          ? isEquipped
+            ? 'standard_steel'
+            : CHRISTMAS_FRAME_ID
+          : researcherProfile.selectedFrame;
+      const nextTitle =
+        itemId === CHRISTMAS_TITLE_ID
+          ? isEquipped
+            ? getHighestUnlockedTitle(researcherProfile)
+            : CHRISTMAS_TITLE_ID
+          : researcherProfile.equippedTitle;
+
+      await saveResearcherCustomization(researcherProfile.uid, {
+        displayName: researcherProfile.displayName,
+        selectedAvatar: nextAvatar,
+        selectedFrame: nextFrame,
+        equippedTitle: nextTitle,
+      });
+
+      const updated: ResearcherProfile = {
+        ...researcherProfile,
+        selectedAvatar: nextAvatar,
+        selectedFrame: nextFrame,
+        equippedTitle: nextTitle,
+      };
+      setResearcherProfile(updated);
+      soundEngine.playTierSound('rare');
+      void syncLeaderboardProfile(currentUser, updated).catch((err) => {
+        console.error('Leaderboard profile sync error:', err);
+      });
+    },
+    [currentUser, researcherProfile]
+  );
+
   const handlePlayerSignOut = useCallback(async () => {
     const prevUid = currentUser?.uid ?? lastSyncedUidRef.current;
     setAuthBusy(true);
@@ -942,6 +1042,7 @@ export default function App() {
       setDailyCoinCachedMs(0);
       setDailyCoinError(null);
       setMysteryRewardError(null);
+      setChristmasPackError(null);
       setDailyCoinNotice(null);
       setDailyNotiDismissed(false);
       setAuthNotice(null);
@@ -2456,6 +2557,12 @@ export default function App() {
         diveDirection={diveDirection}
         themeSkin={themeSkin}
       />
+      {themeSkin === 'christmas-lab' && (
+        <>
+          <ChristmasBackdrop subtle={gameState !== 'TITLE_MENU'} />
+          <ChristmasSnowfall />
+        </>
+      )}
 
       {gameState === 'ENTERING' && (
         <div
@@ -2581,6 +2688,13 @@ export default function App() {
                 ehRp={effectiveEhRp}
                 ehLastPlayedAtMs={effectiveEhLastPlayedAtMs}
                 hasUnreadPatchNotes={hasUnreadPatchNotes}
+                themeSkin={themeSkin}
+                christmasPackClaimed={Boolean(
+                  researcherProfile &&
+                    CHRISTMAS_PACK_ITEM_IDS.every((id) =>
+                      researcherProfile.ownedShopItems?.includes(id)
+                    )
+                )}
                 isStarting={gameState === 'ENTERING'}
                 onChangeMode={(nextMode) => {
                   if (nextMode !== 'event_horizon') {
@@ -2945,6 +3059,10 @@ export default function App() {
           mysteryRewardError={mysteryRewardError}
           onClaimMysteryReward={handleClaimMysteryReward}
           onToggleGoldTitle={handleToggleGoldTitle}
+          christmasPackClaimBusy={christmasPackClaimBusy}
+          christmasPackError={christmasPackError}
+          onClaimChristmasPack={handleClaimChristmasPack}
+          onEquipChristmasItem={handleEquipChristmasItem}
           onClose={() => setShopOpen(false)}
         />
       )}

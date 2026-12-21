@@ -18,7 +18,7 @@ import {
   ResearcherTitleId,
   ThemeSkinId,
 } from '../types/game';
-import { isValidThemeSkin } from '../utils/themeSkins';
+import { DEFAULT_THEME_SKIN, isValidThemeSkin } from '../utils/themeSkins';
 import {
   mergeProgressionStats,
   sanitizeProgressionStats,
@@ -32,6 +32,7 @@ import {
 import type { LeaderboardEntry } from '../lib/leaderboard';
 import {
   ShopItemId,
+  VALID_OWNED_ITEM_IDS,
   VALID_SHOP_ITEM_IDS,
 } from '../data/shopItems';
 import {
@@ -40,6 +41,7 @@ import {
   clearUserLocalCache,
   loadLocalProgression,
   loadLocalShowcase,
+  loadLocalThemeSkin,
   saveLocalDailyCoinClaimMs,
   saveLocalMysteryRewardClaimed,
   saveLocalOwnedShopItems,
@@ -74,6 +76,7 @@ const VALID_AVATARS = new Set<PixelAvatarId>([
   'pure_singularity_17',
   'cosmic_architect_18',
   'quantum_sovereign_19',
+  'christmas_santa_avatar',
 ]);
 
 const VALID_FRAMES = new Set<PixelFrameId>([
@@ -104,6 +107,7 @@ const VALID_FRAMES = new Set<PixelFrameId>([
   'atomic_matrix',
   'singularity_crown',
   'quantum_aureole',
+  'christmas_candy_frame',
 ]);
 
 const VALID_TITLES = new Set<ResearcherTitleId>([
@@ -125,6 +129,7 @@ const VALID_TITLES = new Set<ResearcherTitleId>([
   'unbroken_singularity',
   'chaos_void',
   'gratitude_gold',
+  'christmas_2027_title',
 ]);
 
 const VALID_TIERS = new Set<RarityTier>([
@@ -183,9 +188,9 @@ function sanitizeOwnedShopItems(raw: unknown): string[] {
     new Set(
       raw
         .map(String)
-        .filter((id) => VALID_SHOP_ITEM_IDS.has(id))
+        .filter((id) => VALID_OWNED_ITEM_IDS.has(id))
     )
-  ).slice(0, 3);
+  ).slice(0, 10);
 }
 
 async function ensureEconomyDefaults(
@@ -280,7 +285,7 @@ function hydrateProfileFromDoc(
     lastDailyCoinClaimAtMs: parseTimestampMs(data.lastDailyCoinClaimAt),
     ownedShopItems: sanitizeOwnedShopItems(data.ownedShopItems),
     mysteryRewardClaimed: data.mysteryRewardClaimed === true,
-    ...(isValidThemeSkin(data.themeSkin) ? { themeSkin: data.themeSkin } : {}),
+    themeSkin: isValidThemeSkin(data.themeSkin) ? data.themeSkin : DEFAULT_THEME_SKIN,
   };
 }
 
@@ -323,6 +328,7 @@ function buildCreatePayload(profile: ResearcherProfile) {
     quantaWelcomeClaimed: false,
     ownedShopItems: [],
     mysteryRewardClaimed: false,
+    themeSkin: isValidThemeSkin(profile.themeSkin) ? profile.themeSkin : DEFAULT_THEME_SKIN,
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   };
@@ -384,6 +390,7 @@ export async function loadOrCreateResearcherProfile(
       unlockedAchievements: mergedAchievements,
       progressionStats: mergedProg,
       pinnedShowcase: mergedShowcase.slice(0, 3),
+      themeSkin: isValidThemeSkin(rawData.themeSkin) ? rawData.themeSkin : loadLocalThemeSkin(),
     };
 
     saveLocalProgression(user.uid, {
@@ -765,7 +772,11 @@ function logRewardFirestoreError(
 }
 
 async function callShopApi<T extends Record<string, unknown>>(
-  endpoint: '/api/shop/claim-daily' | '/api/shop/claim-mystery' | '/api/shop/purchase',
+  endpoint:
+    | '/api/shop/claim-daily'
+    | '/api/shop/claim-mystery'
+    | '/api/shop/claim-christmas'
+    | '/api/shop/purchase',
   uid: string,
   body?: Record<string, unknown>
 ): Promise<T> {
@@ -979,6 +990,52 @@ export async function claimMysteryReward(
     return result;
   } catch (error) {
     logRewardFirestoreError('MysteryReward', uid, path, error, ['api:/api/shop/claim-mystery']);
+    if (error instanceof DailyClaimError) throw error;
+    throw new DailyClaimError(
+      parseDailyClaimErrorCode(error),
+      error instanceof Error ? error.message : String(error)
+    );
+  }
+}
+
+export interface ClaimChristmasPackResult {
+  claimed: boolean;
+  alreadyClaimed: boolean;
+  christmasPackClaimed: boolean;
+  ownedShopItems: string[];
+  quantaCoins: number;
+}
+
+/**
+ * Claims the free (0 QC) Christmas 2027 3-item pack idempotently via server-side Admin SDK endpoint.
+ */
+export async function claimChristmasPack(
+  uid: string
+): Promise<ClaimChristmasPackResult> {
+  const path = `${USERS_COLLECTION}/${uid}`;
+  try {
+    const data = await callShopApi<{
+      ok: true;
+      claimed: boolean;
+      alreadyClaimed: boolean;
+      christmasPackClaimed: boolean;
+      ownedShopItems: string[];
+      quantaCoins: number;
+    }>('/api/shop/claim-christmas', uid);
+
+    const result: ClaimChristmasPackResult = {
+      claimed: Boolean(data.claimed),
+      alreadyClaimed: Boolean(data.alreadyClaimed),
+      christmasPackClaimed: Boolean(data.christmasPackClaimed),
+      ownedShopItems: sanitizeOwnedShopItems(data.ownedShopItems),
+      quantaCoins: toSafeIntCoins(data.quantaCoins),
+    };
+    if (result.christmasPackClaimed) {
+      saveLocalOwnedShopItems(uid, result.ownedShopItems);
+    }
+    return result;
+  } catch (error) {
+    logRewardFirestoreError('ChristmasPack', uid, path, error, ['api:/api/shop/claim-christmas']);
     if (error instanceof DailyClaimError) throw error;
     throw new DailyClaimError(
       parseDailyClaimErrorCode(error),

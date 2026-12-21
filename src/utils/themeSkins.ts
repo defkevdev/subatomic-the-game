@@ -1,6 +1,6 @@
 import { ThemeSkinId } from '../types/game';
 
-export const DEFAULT_THEME_SKIN: ThemeSkinId = 'quantum-void';
+export const DEFAULT_THEME_SKIN: ThemeSkinId = 'christmas-lab';
 
 export interface ThemeSkinMeta {
   id: ThemeSkinId;
@@ -197,6 +197,34 @@ export const THEME_SKINS: ThemeSkinMeta[] = [
       ],
     },
   },
+  {
+    id: 'christmas-lab',
+    labelTh: 'คริสต์มาสแล็บ',
+    labelEn: 'Christmas Lab',
+    labelZh: '圣诞实验室',
+    descTh: 'กรมท่าเข้ม · แดง/มรกต/ทอง',
+    descEn: 'Night Navy · Red/Emerald/Gold',
+    descZh: '深海夜蓝 · 红绿金霓虹',
+    swatches: ['#060E21', '#E11D48', '#10B981'],
+    canvas: {
+      titleGradient: ['#030B1C', '#071B36', '#020814'],
+      gridRgb: [56, 189, 248],
+      primaryHex: '#10B981',
+      primaryRgb: [16, 185, 129],
+      secondaryHex: '#67E8F9',
+      secondaryRgb: [103, 232, 249],
+      particleTint: 'rgba(224, 242, 254, 0.58)',
+      hues: [188, 160, 348],
+      scalePalettes: [
+        { exp: 0, inner: [8, 28, 56], outer: [3, 11, 26] },
+        { exp: 3, inner: [10, 35, 62], outer: [3, 12, 28] },
+        { exp: 6, inner: [12, 38, 56], outer: [4, 13, 26] },
+        { exp: 9, inner: [22, 18, 42], outer: [6, 8, 22] },
+        { exp: 12, inner: [16, 12, 34], outer: [3, 5, 16] },
+        { exp: 14, inner: [6, 8, 20], outer: [2, 3, 9] },
+      ],
+    },
+  },
 ];
 
 export const THEME_SKIN_MAP: Record<ThemeSkinId, ThemeSkinMeta> = {
@@ -206,6 +234,7 @@ export const THEME_SKIN_MAP: Record<ThemeSkinId, ThemeSkinMeta> = {
   'cryo-chamber': THEME_SKINS[3],
   'plasma-core': THEME_SKINS[4],
   'singularity-gold': THEME_SKINS[5],
+  'christmas-lab': THEME_SKINS[6],
 };
 
 export function isValidThemeSkin(val: unknown): val is ThemeSkinId {
@@ -215,7 +244,8 @@ export function isValidThemeSkin(val: unknown): val is ThemeSkinId {
     val === 'planck-lattice' ||
     val === 'cryo-chamber' ||
     val === 'plasma-core' ||
-    val === 'singularity-gold'
+    val === 'singularity-gold' ||
+    val === 'christmas-lab'
   );
 }
 

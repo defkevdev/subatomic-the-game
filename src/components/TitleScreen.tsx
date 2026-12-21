@@ -24,6 +24,7 @@ import {
   QUANTUM_FOAM_TIME_LIMIT_SEC,
   QuantumStats,
   ResearcherProfile,
+  ThemeSkinId,
   TimerSetting,
 } from '../types/game';
 import {
@@ -38,6 +39,8 @@ import {
 import { getLevelStateFromTotalXp, MAX_RESEARCHER_LEVEL } from '../utils/researcherProfile';
 import { formatQuantumScale } from '../utils/quantumScale';
 import { EventHorizonBadge } from './EventHorizonBadge';
+import { ChristmasNeonLights } from './ChristmasNeonLights';
+import { ChristmasFrostCap } from './ChristmasFrostCap';
 import { PixelFrame } from './PixelFrame';
 import { QuantaCoinHeaderControl, QuantaCoinIcon } from './QuantaCoinBadge';
 
@@ -77,6 +80,8 @@ interface TitleScreenProps {
   onOpenTerms: () => void;
   onOpenPrivacy: () => void;
   onOpenReportIssue: () => void;
+  themeSkin?: ThemeSkinId;
+  christmasPackClaimed?: boolean;
   isStarting?: boolean;
 }
 
@@ -116,6 +121,8 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   onOpenTerms,
   onOpenPrivacy,
   onOpenReportIssue,
+  themeSkin,
+  christmasPackClaimed = false,
   isStarting = false,
 }) => {
   const [nowMs, setNowMs] = useState(() => Date.now());
@@ -396,6 +403,63 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
         </div>
       </header>
 
+      {themeSkin === 'christmas-lab' && <ChristmasNeonLights />}
+
+      {themeSkin === 'christmas-lab' && (
+        <div className="relative z-30 w-full px-3 pt-2.5 md:px-6 flex justify-center">
+          <div className="relative w-full max-w-[600px]">
+            <ChristmasFrostCap variant="banner" />
+            <button
+              type="button"
+              onClick={onOpenShop}
+              className="w-full flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 bg-[#061822]/92 hover:bg-[#092431]/95 backdrop-blur-sm border border-cyan-300/55 hover:border-emerald-300/75 transition-colors cursor-pointer"
+            >
+              <div className="flex items-center gap-2 min-w-0">
+                <Gift className="w-3.5 h-3.5 text-red-300 shrink-0" />
+                <span className="font-mono-num text-[11px] text-emerald-100 truncate">
+                  {!isLoggedIn
+                    ? th
+                      ? 'ชุดคริสต์มาส 2027 ฟรี (เฉพาะผู้ล็อกอิน)'
+                      : zh
+                      ? '圣诞 2027 免费套装（登录专享）'
+                      : 'Free Christmas 2027 Pack (signed-in only)'
+                    : christmasPackClaimed
+                    ? th
+                      ? 'ชุดคริสต์มาส 2027: รับแล้ว · เปิดร้านค้าเพื่อสวมใส่'
+                      : zh
+                      ? '圣诞 2027 套装：已领取 · 打开商店装备'
+                      : 'Christmas 2027 Pack: Claimed · Open Shop to equip'
+                    : th
+                    ? 'รับชุดคริสต์มาส 2027 ฟรี (0 QC · 3 ชิ้น)'
+                    : zh
+                    ? '免费领取圣诞 2027 套装（0 QC · 3 件）'
+                    : 'Claim Free Christmas 2027 Pack (0 QC · 3 Items)'}
+                </span>
+              </div>
+              <span className="font-pixel text-[9px] text-emerald-100 border border-cyan-300/45 px-2 py-0.5 bg-cyan-950/80 shrink-0 whitespace-nowrap">
+                {!isLoggedIn
+                  ? th
+                    ? 'เข้าสู่ระบบเพื่อรับฟรี'
+                    : zh
+                    ? '登录免费领取'
+                    : 'SIGN IN'
+                  : christmasPackClaimed
+                  ? th
+                    ? 'รับแล้ว'
+                    : zh
+                    ? '已领取'
+                    : 'CLAIMED'
+                  : th
+                  ? 'เปิดร้านค้า'
+                  : zh
+                  ? '前往商店'
+                  : 'OPEN SHOP'}
+              </span>
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Subtle Lobby Daily Free Coin Notification Banner / Claim Toast */}
       {isLoggedIn && dailyCoinReady && !dailyCoinError && showDailyNotiBanner && !dailyCoinNotice && (
         <div
@@ -513,42 +577,45 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
         {/* Center Game HUD Stack (Floating Translucent Deck) */}
         <div className="w-full max-w-[600px] space-y-2.5 sm:space-y-3">
           {/* Primary Game Launch CTA — Most Prominent Focal Anchor */}
-          <button
-            type="button"
-            disabled={isStarting}
-            onClick={onStartRun}
-            className={`w-full py-3.5 sm:py-4 px-5 flex flex-col items-center justify-center gap-1 transition-transform duration-150 cursor-pointer disabled:cursor-wait active:translate-y-0.5 hover:-translate-y-0.5 lobby-cta-sheen ${
-              isFoamMode ? 'lobby-cta-foam' : 'lobby-cta-primary'
-            }`}
-          >
-            <span className="relative z-10 inline-flex items-center gap-2.5 font-pixel text-lg sm:text-[22px] font-bold tracking-[0.1em] whitespace-nowrap leading-snug">
-              <Play className="w-4 h-4 sm:w-5 sm:h-5 fill-current shrink-0" />
-              <span>
-                {th
-                  ? 'เริ่มย่อส่วนทะลุมิติ'
-                  : zh
-                  ? '开始量子坍缩'
-                  : 'START SHRINKING'}
-              </span>
-            </span>
-            <span className="relative z-10 inline-flex items-center justify-center gap-1.5 font-mono-num text-[11px] sm:text-xs font-semibold tracking-[0.04em] leading-snug tabular-nums max-w-full min-w-0">
-              <span className="opacity-85 shrink-0">{modeShortLabel}</span>
-              <span aria-hidden="true" className="opacity-65 shrink-0">·</span>
-              <span className="inline-flex items-center gap-1 min-w-0">
-                <span
-                  aria-hidden="true"
-                  className="font-sans text-[11px] sm:text-xs leading-none shrink-0 select-none"
-                >
-                  {selectedCategoryMeta.emoji}
-                </span>
-                <span className="opacity-85 truncate">
-                  {getCategoryLabel(selectedCategoryMeta)}
+          <div className={`relative ${themeSkin === 'christmas-lab' ? 'pt-0.5' : ''}`}>
+            {themeSkin === 'christmas-lab' && <ChristmasFrostCap variant="cta" />}
+            <button
+              type="button"
+              disabled={isStarting}
+              onClick={onStartRun}
+              className={`w-full py-3.5 sm:py-4 px-5 flex flex-col items-center justify-center gap-1 transition-transform duration-150 cursor-pointer disabled:cursor-wait active:translate-y-0.5 hover:-translate-y-0.5 lobby-cta-sheen ${
+                isFoamMode ? 'lobby-cta-foam' : 'lobby-cta-primary'
+              }`}
+            >
+              <span className="relative z-10 inline-flex items-center gap-2.5 font-pixel text-lg sm:text-[22px] font-bold tracking-[0.1em] whitespace-nowrap leading-snug">
+                <Play className="w-4 h-4 sm:w-5 sm:h-5 fill-current shrink-0" />
+                <span>
+                  {th
+                    ? 'เริ่มย่อส่วนทะลุมิติ'
+                    : zh
+                    ? '开始量子坍缩'
+                    : 'START SHRINKING'}
                 </span>
               </span>
-              <span aria-hidden="true" className="opacity-65 shrink-0">·</span>
-              <span className="opacity-85 shrink-0">{timerLabel}</span>
-            </span>
-          </button>
+              <span className="relative z-10 inline-flex items-center justify-center gap-1.5 font-mono-num text-[11px] sm:text-xs font-semibold tracking-[0.04em] leading-snug tabular-nums max-w-full min-w-0">
+                <span className="opacity-85 shrink-0">{modeShortLabel}</span>
+                <span aria-hidden="true" className="opacity-65 shrink-0">·</span>
+                <span className="inline-flex items-center gap-1 min-w-0">
+                  <span
+                    aria-hidden="true"
+                    className="font-sans text-[11px] sm:text-xs leading-none shrink-0 select-none"
+                  >
+                    {selectedCategoryMeta.emoji}
+                  </span>
+                  <span className="opacity-85 truncate">
+                    {getCategoryLabel(selectedCategoryMeta)}
+                  </span>
+                </span>
+                <span aria-hidden="true" className="opacity-65 shrink-0">·</span>
+                <span className="opacity-85 shrink-0">{timerLabel}</span>
+              </span>
+            </button>
+          </div>
 
           {/* Compact Translucent Floating Setup Panel */}
           <div
@@ -556,6 +623,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
               categoryMenuOpen ? 'z-40' : 'z-10'
             }`}
           >
+            {themeSkin === 'christmas-lab' && <ChristmasFrostCap variant="panel" />}
             {/* Mode Toggle: Classic (theme accent) vs Quantum Foam (strict magenta/pink) */}
             <div className="grid grid-cols-2 gap-2">
               <button
@@ -881,16 +949,18 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
           </div>
 
           {/* Special Ranked Card: EVENT HORIZON */}
-          <button
-            type="button"
-            disabled={isEhOnCooldown || isStarting}
-            onClick={onStartEventHorizon}
-            className={`lobby-eh-card z-0 w-full text-left p-3 sm:p-4 transition-transform duration-150 ${
-              isEhOnCooldown
-                ? 'cursor-not-allowed'
-                : 'hover:-translate-y-0.5 active:translate-y-0 cursor-pointer'
-            } ${isStarting ? 'opacity-80 cursor-wait' : ''}`}
-          >
+          <div className="relative z-0">
+            {themeSkin === 'christmas-lab' && <ChristmasFrostCap variant="eh" />}
+            <button
+              type="button"
+              disabled={isEhOnCooldown || isStarting}
+              onClick={onStartEventHorizon}
+              className={`lobby-eh-card z-0 w-full text-left p-3 sm:p-4 transition-transform duration-150 ${
+                isEhOnCooldown
+                  ? 'cursor-not-allowed'
+                  : 'hover:-translate-y-0.5 active:translate-y-0 cursor-pointer'
+              } ${isStarting ? 'opacity-80 cursor-wait' : ''}`}
+            >
             <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="min-w-0 flex-1 space-y-2">
                 <div className="flex items-center gap-1.5 text-[10.5px] sm:text-[11px] font-mono-num font-semibold tracking-[0.08em] text-[#FACC15] tabular-nums">
@@ -954,8 +1024,9 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                   </div>
                 )}
               </div>
-            </div>
-          </button>
+              </div>
+            </button>
+          </div>
 
           {/* Compact Floating Stats Strip */}
           <div className="flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-[11px] sm:text-xs leading-relaxed tracking-[0.03em] text-slate-200/90 font-mono-num tabular-nums">

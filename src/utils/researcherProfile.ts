@@ -12,6 +12,7 @@ import {
   sanitizeProgressionStats,
 } from './progression';
 import { QuantumRankId } from './quantumRank';
+import { DEFAULT_THEME_SKIN } from './themeSkins';
 
 export const MAX_RESEARCHER_LEVEL = 333;
 
@@ -147,9 +148,10 @@ export interface ResearcherTitleMeta {
   accentColor: string;
   isShopExclusive?: boolean;
   isMysteryReward?: boolean;
+  isSeasonalFree?: boolean;
   isMilestone?: boolean;
   rarityRank?: number;
-  tier?: 'standard' | 'limited' | 'gold_special';
+  tier?: 'standard' | 'limited' | 'gold_special' | 'seasonal_free';
 }
 
 export const RESEARCHER_TITLES: ResearcherTitleMeta[] = [
@@ -357,6 +359,18 @@ export const RESEARCHER_TITLES: ResearcherTitleMeta[] = [
     isMysteryReward: true,
     tier: 'gold_special',
   },
+  {
+    id: 'christmas_2027_title',
+    titleEn: 'CHRISTMAS 2027',
+    titleTh: 'ฉายาพิเศษวันคริสต์มาส 2027',
+    titleZh: '2027 圣诞限定',
+    unlockHintTh: 'รับฟรี 0 QC ในร้านค้าควอนตัม (เฉพาะผู้ล็อกอิน)',
+    unlockHintEn: 'Free 0 QC claim in Quantum Shop (Signed-in only)',
+    unlockHintZh: '量子典藏商店免费领取 (0 QC，登录专享)',
+    accentColor: '#34D399',
+    isSeasonalFree: true,
+    tier: 'seasonal_free',
+  },
 ];
 
 export const MYSTERY_GOLD_TITLE_ID: ResearcherTitleId = 'gratitude_gold';
@@ -436,6 +450,8 @@ export function isTitleUnlocked(
       return Boolean(profile.ownedShopItems?.includes('chaos_void'));
     case 'gratitude_gold':
       return Boolean(profile.mysteryRewardClaimed);
+    case 'christmas_2027_title':
+      return Boolean(profile.ownedShopItems?.includes('christmas_2027_title'));
   }
 }
 
@@ -444,7 +460,12 @@ export function getHighestUnlockedTitle(
 ): ResearcherTitleId {
   for (let i = RESEARCHER_TITLES.length - 1; i >= 0; i--) {
     const candidate = RESEARCHER_TITLES[i];
-    if (candidate.isShopExclusive || candidate.isMysteryReward || candidate.isMilestone) continue;
+    if (
+      candidate.isShopExclusive ||
+      candidate.isMysteryReward ||
+      candidate.isSeasonalFree ||
+      candidate.isMilestone
+    ) continue;
     if (isTitleUnlocked(candidate.id, profile)) {
       return candidate.id;
     }
@@ -691,6 +712,19 @@ export const PIXEL_AVATARS: PixelAvatarMeta[] = [
     unlockHintEn: 'Purchase in Shop (30 Quanta Coin)',
     unlockHintZh: '商店购买解锁 (30 量子币)',
   },
+  {
+    id: 'christmas_santa_avatar',
+    code: 'XMAS',
+    nameEn: 'Santa Researcher',
+    nameTh: 'อวตาร์ซานต้า',
+    nameZh: '圣诞老人研究员',
+    descTh: 'นักวิจัยสวมหมวกซานต้าและเคราขาวรับเทศกาลคริสต์มาส 2027',
+    descEn: 'Festive researcher in a crimson Santa hat for Christmas 2027',
+    descZh: '头戴红白圣诞帽与白须的 2027 圣诞限定研究员头像',
+    unlockHintTh: 'รับฟรี 0 QC ในร้านค้าควอนตัม (เฉพาะผู้ล็อกอิน)',
+    unlockHintEn: 'Free 0 QC claim in Quantum Shop (Signed-in only)',
+    unlockHintZh: '量子典藏商店免费领取 (0 QC，登录专享)',
+  },
 ];
 
 export function isAvatarUnlocked(
@@ -731,6 +765,8 @@ export function isAvatarUnlocked(
       return (profile.unlockedRanks?.length ?? 0) >= 12;
     case 'quantum_sovereign_19':
       return Boolean(profile.ownedShopItems?.includes('quantum_sovereign_19'));
+    case 'christmas_santa_avatar':
+      return Boolean(profile.ownedShopItems?.includes('christmas_santa_avatar'));
     default:
       return true;
   }
@@ -1018,6 +1054,16 @@ export const PIXEL_FRAMES: PixelFrameMeta[] = [
     unlockHintEn: 'Purchase in Shop (20 Quanta Coin)',
     unlockHintZh: '商店购买解锁 (20 量子币)',
   },
+  {
+    id: 'christmas_candy_frame',
+    nameEn: 'Candy Cane Frame',
+    nameTh: 'กรอบรูปแคนดี้คริสต์มาส',
+    nameZh: '圣诞糖果手杖框',
+    accentColor: '#F43F5E',
+    unlockHintTh: 'รับฟรี 0 QC ในร้านค้าควอนตัม (เฉพาะผู้ล็อกอิน)',
+    unlockHintEn: 'Free 0 QC claim in Quantum Shop (Signed-in only)',
+    unlockHintZh: '量子典藏商店免费领取 (0 QC，登录专享)',
+  },
 ];
 
 export function isFrameUnlocked(
@@ -1132,6 +1178,8 @@ export function isFrameUnlocked(
       );
     case 'quantum_aureole':
       return Boolean(profile.ownedShopItems?.includes('quantum_aureole'));
+    case 'christmas_candy_frame':
+      return Boolean(profile.ownedShopItems?.includes('christmas_candy_frame'));
   }
 }
 
@@ -1194,6 +1242,7 @@ export function createDefaultResearcherProfile(
     lastDailyCoinClaimAtMs: 0,
     ownedShopItems: [],
     mysteryRewardClaimed: false,
+    themeSkin: DEFAULT_THEME_SKIN,
   };
 }
 

@@ -355,6 +355,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             >
               {THEME_SKINS.map((skin) => {
                 const active = themeSkin === skin.id;
+                const isChristmas = skin.id === 'christmas-lab';
                 const label = th ? skin.labelTh : zh ? skin.labelZh : skin.labelEn;
                 const desc = th ? skin.descTh : zh ? skin.descZh : skin.descEn;
                 return (
@@ -365,29 +366,52 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     aria-checked={active}
                     title={desc}
                     onClick={() => onChangeThemeSkin(skin.id)}
-                    className={`min-w-0 min-h-[58px] flex flex-col justify-between gap-1.5 px-2.5 py-2 border text-left transition-colors cursor-pointer rounded-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#38BDF8] ${
+                    className={`min-w-0 flex flex-col justify-between gap-1.5 px-2.5 py-2 border text-left transition-colors cursor-pointer rounded-none focus-visible:outline-none focus-visible:ring-1 ${
+                      isChristmas
+                        ? 'col-span-2 sm:col-span-3 min-h-[54px] focus-visible:ring-[#FBBF24]'
+                        : 'min-h-[58px] focus-visible:ring-[#38BDF8]'
+                    } ${
                       active
-                        ? 'bg-[#38BDF8]/16 border-[#38BDF8] text-white shadow-[0_0_14px_rgba(56,189,248,0.28)]'
+                        ? isChristmas
+                          ? 'bg-gradient-to-r from-[#E11D48]/18 via-[#08132B]/95 to-[#10B981]/20 border-[#FBBF24] text-white shadow-[0_0_16px_rgba(16,185,129,0.26),0_0_10px_rgba(225,29,72,0.2)]'
+                          : 'bg-[#38BDF8]/16 border-[#38BDF8] text-white shadow-[0_0_14px_rgba(56,189,248,0.28)]'
+                        : isChristmas
+                        ? 'bg-gradient-to-r from-[#1A0B18]/80 via-[#08132B]/85 to-[#071A19]/80 border-[#10B981]/50 text-slate-200 hover:border-[#FBBF24]/85 hover:text-white'
                         : 'bg-[#081226]/80 border-slate-700/80 text-slate-300 hover:border-[#38BDF8]/55 hover:text-white hover:bg-[#0D1C38]/85'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-1.5 w-full">
-                      <span
-                        aria-hidden="true"
-                        className="inline-flex items-center gap-0.5 p-0.5 bg-slate-950/90 border border-slate-600/80 shrink-0"
-                      >
-                        {skin.swatches.map((hex, i) => (
-                          <span
-                            key={i}
-                            className="w-2.5 h-2.5 block"
-                            style={{ backgroundColor: hex }}
-                          />
-                        ))}
-                      </span>
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span
+                          aria-hidden="true"
+                          className="inline-flex items-center gap-0.5 p-0.5 bg-slate-950/90 border border-slate-600/80 shrink-0"
+                        >
+                          {skin.swatches.map((hex, i) => (
+                            <span
+                              key={i}
+                              className="w-2.5 h-2.5 block"
+                              style={{ backgroundColor: hex }}
+                            />
+                          ))}
+                          {isChristmas && (
+                            <span
+                              className="w-2.5 h-2.5 block"
+                              style={{ backgroundColor: '#FBBF24' }}
+                            />
+                          )}
+                        </span>
+                        {isChristmas && (
+                          <span className="font-mono-num text-[9.5px] font-bold tracking-[0.12em] text-[#FDE047] border border-[#FBBF24]/45 bg-[#FBBF24]/10 px-1.5 py-0.5 leading-none shrink-0">
+                            {th ? 'พิเศษเทศกาล' : zh ? '节日限定' : 'HOLIDAY'}
+                          </span>
+                        )}
+                      </div>
                       {active && (
                         <Check
                           aria-hidden="true"
-                          className="w-3.5 h-3.5 text-[#7DD3FC] shrink-0 stroke-[2.75]"
+                          className={`w-3.5 h-3.5 shrink-0 stroke-[2.75] ${
+                            isChristmas ? 'text-[#FDE047]' : 'text-[#7DD3FC]'
+                          }`}
                         />
                       )}
                     </div>

@@ -44,7 +44,8 @@ export type ThemeSkinId =
   | 'planck-lattice'
   | 'cryo-chamber'
   | 'plasma-core'
-  | 'singularity-gold';
+  | 'singularity-gold'
+  | 'christmas-lab';
 export type DiveDirection = 'idle' | 'down' | 'recoil_up';
 
 export type GameState =
@@ -168,7 +169,8 @@ export type PixelAvatarId =
   | 'horizon_warden_16'
   | 'pure_singularity_17'
   | 'cosmic_architect_18'
-  | 'quantum_sovereign_19';
+  | 'quantum_sovereign_19'
+  | 'christmas_santa_avatar';
 
 export type PixelFrameId =
   | 'standard_steel'
@@ -197,7 +199,8 @@ export type PixelFrameId =
   | 'breaker_edge'
   | 'atomic_matrix'
   | 'singularity_crown'
-  | 'quantum_aureole';
+  | 'quantum_aureole'
+  | 'christmas_candy_frame';
 
 export type ApexTrophyId =
   | 'event_horizon_sovereign'
@@ -286,7 +289,8 @@ export type ResearcherTitleId =
   | 'atomic_encyclopedia'
   | 'unbroken_singularity'
   | 'chaos_void'
-  | 'gratitude_gold';
+  | 'gratitude_gold'
+  | 'christmas_2027_title';
 
 export interface CategoryMastery {
   runs: number;

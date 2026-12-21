@@ -192,3 +192,38 @@ export function getMysteryClaimErrorMessage(
   return `Unable to claim mystery reward (${code})`;
 }
 
+export function getChristmasClaimErrorMessage(
+  code: string,
+  language: Language
+): string {
+  if (code === 'unauthenticated') {
+    if (language === 'th') return 'กรุณาเข้าสู่ระบบก่อนรับชุดคริสต์มาสฟรี (unauthenticated)';
+    if (language === 'zh') return '请先登录账号后再领取圣诞套装 (unauthenticated)';
+    return 'Please sign in first to claim the Christmas pack (unauthenticated)';
+  }
+  if (code === 'permission-denied') {
+    if (language === 'th') return 'ไม่สามารถรับชุดคริสต์มาสได้: สิทธิ์ถูกปฏิเสธ (permission-denied)';
+    if (language === 'zh') return '领取圣诞套装失败：权限被拒绝 (permission-denied)';
+    return 'Unable to claim Christmas pack: Permission denied (permission-denied)';
+  }
+  if (code === 'profile-not-found') {
+    if (language === 'th') return 'ไม่สามารถรับชุดคริสต์มาสได้: ไม่พบโปรไฟล์ผู้เล่น (profile-not-found)';
+    if (language === 'zh') return '领取圣诞套装失败：未找到玩家档案 (profile-not-found)';
+    return 'Unable to claim Christmas pack: Profile not found (profile-not-found)';
+  }
+  if (code === 'unavailable') {
+    if (language === 'th') return 'ไม่สามารถรับชุดคริสต์มาสได้: บริการขัดข้องหรือออฟไลน์ (unavailable)';
+    if (language === 'zh') return '领取圣诞套装失败：服务暂不可用 (unavailable)';
+    return 'Unable to claim Christmas pack: Service unavailable (unavailable)';
+  }
+  if (code === 'resource-exhausted') {
+    if (language === 'th') return 'ไม่สามารถรับชุดคริสต์มาสได้: โควตาคลาวด์เต็มชั่วคราว (resource-exhausted)';
+    if (language === 'zh') return '领取圣诞套装失败：云端配额暂时耗尽 (resource-exhausted)';
+    return 'Unable to claim Christmas pack: Quota limit reached (resource-exhausted)';
+  }
+
+  if (language === 'th') return `ไม่สามารถรับชุดคริสต์มาสฟรีได้ (${code})`;
+  if (language === 'zh') return `领取免费圣诞套装失败 (${code})`;
+  return `Unable to claim free Christmas pack (${code})`;
+}
+

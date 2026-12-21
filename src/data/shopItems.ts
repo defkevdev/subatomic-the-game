@@ -27,6 +27,21 @@ export const SHOP_AVATAR_ID: PixelAvatarId = 'quantum_sovereign_19';
 export const SHOP_FRAME_ID: PixelFrameId = 'quantum_aureole';
 export const SHOP_TITLE_ID: ResearcherTitleId = 'chaos_void';
 
+export const CHRISTMAS_AVATAR_ID = 'christmas_santa_avatar' as const;
+export const CHRISTMAS_FRAME_ID = 'christmas_candy_frame' as const;
+export const CHRISTMAS_TITLE_ID = 'christmas_2027_title' as const;
+
+export type ChristmasPackItemId =
+  | 'christmas_santa_avatar'
+  | 'christmas_candy_frame'
+  | 'christmas_2027_title';
+
+export const CHRISTMAS_PACK_ITEM_IDS: readonly ChristmasPackItemId[] = [
+  'christmas_santa_avatar',
+  'christmas_candy_frame',
+  'christmas_2027_title',
+] as const;
+
 export const SHOP_ITEM_PRICE_BY_ID: Record<ShopItemId, number> = {
   quantum_sovereign_19: 30,
   quantum_aureole: 20,
@@ -37,6 +52,11 @@ export const VALID_SHOP_ITEM_IDS = new Set<string>([
   'quantum_sovereign_19',
   'quantum_aureole',
   'chaos_void',
+]);
+
+export const VALID_OWNED_ITEM_IDS = new Set<string>([
+  ...VALID_SHOP_ITEM_IDS,
+  ...CHRISTMAS_PACK_ITEM_IDS,
 ]);
 
 export const SHOP_ITEMS: ShopItemDefinition[] = [

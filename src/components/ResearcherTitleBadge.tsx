@@ -107,6 +107,16 @@ export const MILESTONE_TITLE_STYLES: Partial<Record<ResearcherTitleId, Milestone
       'shadow-[0_0_10px_rgba(167,139,250,0.2),inset_0_0_8px_rgba(94,234,212,0.08)]',
     tierLabel: 'T10',
   },
+  christmas_2027_title: {
+    shellClass:
+      'bg-[#071A14]/85 border border-emerald-400/50 shadow-[0_0_5px_rgba(239,68,68,0.12)]',
+    textClass: 'text-[#D1FAE5]',
+    effect: 'none',
+    cardBorderClass: 'border-emerald-400/50',
+    cardBgClass: 'bg-[#071A14]/85',
+    cardGlowClass: 'shadow-[0_0_5px_rgba(239,68,68,0.12)]',
+    tierLabel: '2027',
+  },
 };
 
 export function isMilestoneTitleId(id: ResearcherTitleId): boolean {

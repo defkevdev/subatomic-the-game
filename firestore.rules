@@ -56,7 +56,8 @@ service cloud.firestore {
         'horizon_warden_16',
         'pure_singularity_17',
         'cosmic_architect_18',
-        'quantum_sovereign_19'
+        'quantum_sovereign_19',
+        'christmas_santa_avatar'
       ];
     }
 
@@ -88,7 +89,8 @@ service cloud.firestore {
         'breaker_edge',
         'atomic_matrix',
         'singularity_crown',
-        'quantum_aureole'
+        'quantum_aureole',
+        'christmas_candy_frame'
       ];
     }
 
@@ -111,7 +113,8 @@ service cloud.firestore {
         'atomic_encyclopedia',
         'unbroken_singularity',
         'chaos_void',
-        'gratitude_gold'
+        'gratitude_gold',
+        'christmas_2027_title'
       ];
     }
 
@@ -164,7 +167,8 @@ service cloud.firestore {
         'planck-lattice',
         'cryo-chamber',
         'plasma-core',
-        'singularity-gold'
+        'singularity-gold',
+        'christmas-lab'
       ];
     }
 
@@ -389,6 +393,9 @@ service cloud.firestore {
         && (data.selectedAvatar != 'quantum_sovereign_19' || ('ownedShopItems' in data && data.ownedShopItems is list && 'quantum_sovereign_19' in data.ownedShopItems))
         && (data.selectedFrame != 'quantum_aureole' || ('ownedShopItems' in data && data.ownedShopItems is list && 'quantum_aureole' in data.ownedShopItems))
         && (data.equippedTitle != 'chaos_void' || ('ownedShopItems' in data && data.ownedShopItems is list && 'chaos_void' in data.ownedShopItems))
+        && (data.selectedAvatar != 'christmas_santa_avatar' || ('ownedShopItems' in data && data.ownedShopItems is list && 'christmas_santa_avatar' in data.ownedShopItems))
+        && (data.selectedFrame != 'christmas_candy_frame' || ('ownedShopItems' in data && data.ownedShopItems is list && 'christmas_candy_frame' in data.ownedShopItems))
+        && (data.equippedTitle != 'christmas_2027_title' || ('ownedShopItems' in data && data.ownedShopItems is list && 'christmas_2027_title' in data.ownedShopItems))
         && (data.equippedTitle != 'gratitude_gold' || ('mysteryRewardClaimed' in data && data.mysteryRewardClaimed == true))
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;

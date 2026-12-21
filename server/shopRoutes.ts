@@ -17,9 +17,19 @@ const SHOP_ITEM_PRICES = Object.freeze({
   quantum_aureole: 20,
 } as const);
 
+const CHRISTMAS_PACK_ITEM_IDS = [
+  'christmas_santa_avatar',
+  'christmas_candy_frame',
+  'christmas_2027_title',
+] as const;
+
 type ShopItemId = keyof typeof SHOP_ITEM_PRICES;
 
 const VALID_SHOP_ITEM_IDS = new Set<string>(Object.keys(SHOP_ITEM_PRICES));
+const VALID_OWNED_ITEM_IDS = new Set<string>([
+  ...VALID_SHOP_ITEM_IDS,
+  ...CHRISTMAS_PACK_ITEM_IDS,
+]);
 
 interface FirebaseAppletConfig {
   projectId?: string;
@@ -108,7 +118,7 @@ function sanitizeOwnedShopItems(raw: unknown): string[] {
   const out: string[] = [];
   for (const entry of raw) {
     if (typeof entry !== 'string') continue;
-    if (!VALID_SHOP_ITEM_IDS.has(entry) || seen.has(entry)) continue;
+    if (!VALID_OWNED_ITEM_IDS.has(entry) || seen.has(entry)) continue;
     seen.add(entry);
     out.push(entry);
   }
@@ -354,6 +364,63 @@ export function createShopRouter(baseDir: string): Router {
       res.status(200).json({ ok: true, ...txResult });
     } catch (err: unknown) {
       sendErrorResponse('claim-mystery', res, err);
+    }
+  });
+
+  router.post('/claim-christmas', async (req: Request, res: Response) => {
+    try {
+      const { auth, db } = getAdminServices(baseDir);
+      const uid = await verifyCallerUid(req, auth);
+      const docRef = db.collection(USERS_COLLECTION).doc(uid);
+
+      const txResult = await db.runTransaction(async (tx) => {
+        const snap = await tx.get(docRef);
+        if (!snap.exists) {
+          throw new ShopHttpError(
+            404,
+            'profile-not-found',
+            'Researcher profile does not exist in Firestore.'
+          );
+        }
+
+        const data = (snap.data() ?? {}) as Record<string, unknown>;
+        const currentCoins = toSafeIntCoins(data.quantaCoins);
+        const currentOwned = sanitizeOwnedShopItems(data.ownedShopItems);
+        const alreadyHasAll = CHRISTMAS_PACK_ITEM_IDS.every((id) =>
+          currentOwned.includes(id)
+        );
+
+        if (alreadyHasAll) {
+          return {
+            claimed: false,
+            alreadyClaimed: true,
+            christmasPackClaimed: true,
+            ownedShopItems: currentOwned,
+            quantaCoins: currentCoins,
+          };
+        }
+
+        const nextOwned = Array.from(
+          new Set([...currentOwned, ...CHRISTMAS_PACK_ITEM_IDS])
+        ).slice(0, 10);
+
+        tx.update(docRef, {
+          ownedShopItems: nextOwned,
+          updatedAt: FieldValue.serverTimestamp(),
+        });
+
+        return {
+          claimed: true,
+          alreadyClaimed: false,
+          christmasPackClaimed: true,
+          ownedShopItems: nextOwned,
+          quantaCoins: currentCoins,
+        };
+      });
+
+      res.status(200).json({ ok: true, ...txResult });
+    } catch (err: unknown) {
+      sendErrorResponse('claim-christmas', res, err);
     }
   });
 
