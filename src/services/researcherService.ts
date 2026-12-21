@@ -93,6 +93,16 @@ const VALID_FRAMES = new Set<PixelFrameId>([
   'trilingual_prism',
   'event_horizon_flare',
   'eternal_starlight',
+  'collector_slate',
+  'tachyon_rim',
+  'polyglot_arc',
+  'foam_ring',
+  'horizon_bezel',
+  'abyssal_frame',
+  'relativistic_halo',
+  'breaker_edge',
+  'atomic_matrix',
+  'singularity_crown',
   'quantum_aureole',
 ]);
 
@@ -103,6 +113,16 @@ const VALID_TITLES = new Set<ResearcherTitleId>([
   'quark_architect_role',
   'singularity_director',
   'grand_overseer',
+  'quantum_collector',
+  'tachyon_sprinter',
+  'polyglot_explorer',
+  'foam_survivor',
+  'horizon_tactician',
+  'abyssal_seeker',
+  'relativistic_master',
+  'event_horizon_breaker',
+  'atomic_encyclopedia',
+  'unbroken_singularity',
   'chaos_void',
   'gratitude_gold',
 ]);
@@ -219,7 +239,7 @@ function hydrateProfileFromDoc(
     equippedTitle: VALID_TITLES.has(rawTitle) ? rawTitle : 'lab_intern',
     highestTier: VALID_TIERS.has(rawTier) ? rawTier : 'miss',
     unlockedRanks: Array.isArray(data.unlockedRanks)
-      ? data.unlockedRanks.map(String).slice(0, 14)
+      ? data.unlockedRanks.map(String).slice(0, 24)
       : [],
     unlockedAchievements: Array.isArray(data.unlockedAchievements)
       ? data.unlockedAchievements.map(String).slice(0, 20)
@@ -274,7 +294,7 @@ function buildCreatePayload(profile: ResearcherProfile) {
     selectedFrame: profile.selectedFrame,
     equippedTitle: profile.equippedTitle,
     highestTier: profile.highestTier,
-    unlockedRanks: profile.unlockedRanks.slice(0, 14),
+    unlockedRanks: profile.unlockedRanks.slice(0, 24),
     unlockedAchievements: (profile.unlockedAchievements ?? []).slice(0, 20),
     pinnedShowcase: (profile.pinnedShowcase ?? []).slice(0, 3),
     progressionStats: sanitizeProgressionStats(profile.progressionStats),
@@ -342,7 +362,7 @@ export async function loadOrCreateResearcherProfile(
         ...existing.unlockedRanks,
         ...(localUserProg?.unlockedRanks ?? []),
       ])
-    ).slice(0, 14);
+    ).slice(0, 24);
     const mergedAchievements = Array.from(
       new Set([
         ...(existing.unlockedAchievements ?? []),
@@ -479,7 +499,7 @@ export async function syncResearcherProgression(
   const path = `${USERS_COLLECTION}/${profile.uid}`;
   const cleanProg = sanitizeProgressionStats(profile.progressionStats);
   saveLocalProgression(profile.uid, {
-    unlockedRanks: profile.unlockedRanks.slice(0, 14),
+    unlockedRanks: profile.unlockedRanks.slice(0, 24),
     unlockedAchievements: (profile.unlockedAchievements ?? []).slice(0, 20),
     progressionStats: cleanProg,
   });
@@ -488,7 +508,7 @@ export async function syncResearcherProgression(
       xp: Math.max(0, Math.floor(profile.xp)),
       level: getLevelStateFromTotalXp(profile.xp).level,
       equippedTitle: profile.equippedTitle,
-      unlockedRanks: profile.unlockedRanks.slice(0, 14),
+      unlockedRanks: profile.unlockedRanks.slice(0, 24),
       unlockedAchievements: (profile.unlockedAchievements ?? []).slice(0, 20),
       progressionStats: cleanProg,
       updatedAt: serverTimestamp(),
@@ -504,7 +524,7 @@ export async function syncResearcherRunProgress(
   const path = `${USERS_COLLECTION}/${profile.uid}`;
   const cleanProg = sanitizeProgressionStats(profile.progressionStats);
   saveLocalProgression(profile.uid, {
-    unlockedRanks: profile.unlockedRanks.slice(0, 14),
+    unlockedRanks: profile.unlockedRanks.slice(0, 24),
     unlockedAchievements: (profile.unlockedAchievements ?? []).slice(0, 20),
     progressionStats: cleanProg,
   });
@@ -514,7 +534,7 @@ export async function syncResearcherRunProgress(
       level: getLevelStateFromTotalXp(profile.xp).level,
       equippedTitle: profile.equippedTitle,
       highestTier: profile.highestTier,
-      unlockedRanks: profile.unlockedRanks.slice(0, 14),
+      unlockedRanks: profile.unlockedRanks.slice(0, 24),
       unlockedAchievements: (profile.unlockedAchievements ?? []).slice(0, 20),
       pinnedShowcase: (profile.pinnedShowcase ?? []).slice(0, 3),
       progressionStats: cleanProg,

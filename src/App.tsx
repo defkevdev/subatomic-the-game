@@ -118,6 +118,8 @@ import {
 import {
   APEX_TROPHIES,
   evaluateProgressionUnlocks,
+  isApexTrophyId,
+  MILESTONE_TROPHIES,
   sanitizeProgressionStats,
   updateProgressionStatsForRound,
 } from './utils/progression';
@@ -190,6 +192,9 @@ export default function App() {
   const [category, setCategory] = useState<PromptCategory>(initialPrefs.current.category);
   const [timerSetting, setTimerSetting] = useState<TimerSetting>(initialPrefs.current.timerSetting);
   const [themeSkin, setThemeSkin] = useState<ThemeSkinId>(initialPrefs.current.themeSkin);
+  const [hideSeenPrompts, setHideSeenPrompts] = useState<boolean>(
+    initialPrefs.current.hideSeenPrompts
+  );
 
   const [gameState, setGameState] = useState<GameState>('TITLE_MENU');
   const [guideOpen, setGuideOpen] = useState(false);
@@ -273,7 +278,11 @@ export default function App() {
   const [diveDirection, setDiveDirection] = useState<DiveDirection>('idle');
   const [diveKey, setDiveKey] = useState(0);
   const [foamGlitchPulse, setFoamGlitchPulse] = useState(0);
-  const [poolResetNotice, setPoolResetNotice] = useState<{ message: string; key: number } | null>(null);
+  const [poolResetNotice, setPoolResetNotice] = useState<{
+    title?: string;
+    message: string;
+    key: number;
+  } | null>(null);
 
   useEffect(() => {
     if (!poolResetNotice) return;
@@ -999,8 +1008,9 @@ export default function App() {
       category,
       timerSetting,
       themeSkin,
+      hideSeenPrompts,
     });
-  }, [language, muted, showTranslation, mode, category, timerSetting, themeSkin]);
+  }, [language, muted, showTranslation, mode, category, timerSetting, themeSkin, hideSeenPrompts]);
 
   const handleChangeThemeSkin = useCallback(
     (nextSkin: ThemeSkinId) => {
@@ -1058,17 +1068,31 @@ export default function App() {
 
       // 2. Strict non-repeating sampling with realistic scale progression (km -> m -> cm -> mm -> µm -> nm -> subatomic)
       const count = CLASSIC_COUNT;
-      const selection = selectQuantumPromptsStrict(activeCat, count, effectiveSeen);
+      const selection = selectQuantumPromptsStrict(activeCat, count, effectiveSeen, {
+        hideSeenPrompts,
+      });
 
-      // 3. If pool reached 100% completion in this category, notify & reset this category's seen IDs
+      // 3. If pool reached 100% completion or Hide Seen fallback triggered, notify player
       if (selection.poolResetTriggered) {
-        const msg =
-          language === 'th'
-            ? 'ปลดล็อกคลังคำถามครบ 100% ของหมวดนี้แล้ว — รีเซ็ตรอบใหม่'
+        const title = selection.fallbackTriggered
+          ? language === 'th'
+            ? 'สุ่มโจทย์เดิมเสริมอัตโนมัติ'
             : language === 'zh'
-            ? '本领域题库已 100% 解锁 — 已为您重置开启新一轮循环！'
-            : '100% of this category unlocked — resetting for a fresh cycle!';
-        setPoolResetNotice({ message: msg, key: Date.now() });
+            ? '自动补充已见题目'
+            : 'AUTO-FILLING SEEN PROMPTS'
+          : undefined;
+        const msg = selection.fallbackTriggered
+          ? language === 'th'
+            ? 'โจทย์ใหม่ในหมวดนี้หมดแล้ว กำลังสุ่มโจทย์เดิมมาเสริม'
+            : language === 'zh'
+            ? '该分类新题已用完，正在随机补充已做过的题目'
+            : 'No new prompts left in this category — filling with seen prompts'
+          : language === 'th'
+          ? 'ปลดล็อกคลังคำถามครบ 100% ของหมวดนี้แล้ว — รีเซ็ตรอบใหม่'
+          : language === 'zh'
+          ? '本领域题库已 100% 解锁 — 已为您重置开启新一轮循环！'
+          : '100% of this category unlocked — resetting for a fresh cycle!';
+        setPoolResetNotice({ title, message: msg, key: Date.now() });
         soundEngine.playStreakActivate(2);
       }
 
@@ -1164,6 +1188,7 @@ export default function App() {
       promptQueue,
       promptIndex,
       language,
+      hideSeenPrompts,
     ]
   );
 
@@ -1577,11 +1602,14 @@ export default function App() {
       }
 
       const unlockedBadgeLabels: Array<{ th: string; en: string; zh: string }> = [
-        ...roundEval.newlyUnlockedTrophies.map((tId) => ({
-          th: APEX_TROPHIES[tId].titleTh,
-          en: APEX_TROPHIES[tId].titleEn,
-          zh: APEX_TROPHIES[tId].titleZh,
-        })),
+        ...roundEval.newlyUnlockedTrophies.map((tId) => {
+          const meta = isApexTrophyId(tId) ? APEX_TROPHIES[tId] : MILESTONE_TROPHIES[tId];
+          return {
+            th: meta.titleTh,
+            en: meta.titleEn,
+            zh: meta.titleZh,
+          };
+        }),
         ...roundEval.newlyUnlockedAchievements.map((ach) => ({
           th: ach.titleTh,
           en: ach.titleEn,
@@ -2330,15 +2358,29 @@ export default function App() {
     if (mode === 'endless' && nextIdx >= promptQueue.length - 2) {
       const usedIds = promptQueue.map((p) => p.id);
       const effectiveSeen = appendSeenIdsOrdered(latestSeenIds, usedIds);
-      const replenishment = selectQuantumPromptsStrict(category, CLASSIC_COUNT, effectiveSeen);
+      const replenishment = selectQuantumPromptsStrict(category, CLASSIC_COUNT, effectiveSeen, {
+        hideSeenPrompts,
+      });
       if (replenishment.poolResetTriggered) {
-        const msg =
-          language === 'th'
-            ? 'ปลดล็อกคลังคำถามครบ 100% ของหมวดนี้แล้ว — รีเซ็ตรอบใหม่'
+        const title = replenishment.fallbackTriggered
+          ? language === 'th'
+            ? 'สุ่มโจทย์เดิมเสริมอัตโนมัติ'
             : language === 'zh'
-            ? '本领域题库已 100% 解锁 — 已为您重置开启新一轮循环！'
-            : '100% of this category unlocked — resetting for a fresh cycle!';
-        setPoolResetNotice({ message: msg, key: Date.now() });
+            ? '自动补充已见题目'
+            : 'AUTO-FILLING SEEN PROMPTS'
+          : undefined;
+        const msg = replenishment.fallbackTriggered
+          ? language === 'th'
+            ? 'โจทย์ใหม่ในหมวดนี้หมดแล้ว กำลังสุ่มโจทย์เดิมมาเสริม'
+            : language === 'zh'
+            ? '该分类新题已用完，正在随机补充已做过的题目'
+            : 'No new prompts left in this category — filling with seen prompts'
+          : language === 'th'
+          ? 'ปลดล็อกคลังคำถามครบ 100% ของหมวดนี้แล้ว — รีเซ็ตรอบใหม่'
+          : language === 'zh'
+          ? '本领域题库已 100% 解锁 — 已为您重置开启新一轮循环！'
+          : '100% of this category unlocked — resetting for a fresh cycle!';
+        setPoolResetNotice({ title, message: msg, key: Date.now() });
         soundEngine.playStreakActivate(2);
       }
       const upcomingIds = new Set(promptQueue.slice(nextIdx).map((p) => p.id));
@@ -2398,6 +2440,7 @@ export default function App() {
     category,
     timerSetting,
     language,
+    hideSeenPrompts,
     finalizeRun,
   ]);
 
@@ -2849,6 +2892,7 @@ export default function App() {
           language={language}
           muted={muted}
           themeSkin={themeSkin}
+          hideSeenPrompts={hideSeenPrompts}
           hasUnreadPatchNotes={hasUnreadPatchNotes}
           isAdmin={isVerifiedAdminUser(currentUser)}
           syncNoteLoggedIn={Boolean(researcherProfile)}
@@ -2856,6 +2900,7 @@ export default function App() {
           onChangeLanguage={setLanguage}
           onChangeMuted={setMuted}
           onChangeThemeSkin={handleChangeThemeSkin}
+          onChangeHideSeenPrompts={setHideSeenPrompts}
           onOpenGuide={() => setGuideOpen(true)}
           onOpenPatchNotes={() => {
             setPatchNotesOpen(true);
@@ -2984,11 +3029,12 @@ export default function App() {
             </div>
             <div className="min-w-0 flex-1">
               <div className="font-pixel text-[10px] text-amber-300 tracking-wider">
-                {language === 'th'
-                  ? '★ คลังคำถามปลดล็อกครบ 100%'
-                  : language === 'zh'
-                  ? '★ 本领域题库已 100% 解锁'
-                  : '★ 100% CATEGORY POOL UNLOCKED'}
+                {poolResetNotice.title ??
+                  (language === 'th'
+                    ? '★ คลังคำถามปลดล็อกครบ 100%'
+                    : language === 'zh'
+                    ? '★ 本领域题库已 100% 解锁'
+                    : '★ 100% CATEGORY POOL UNLOCKED')}
               </div>
               <div className="font-pixel text-xs text-white leading-snug font-bold mt-0.5">
                 {poolResetNotice.message}

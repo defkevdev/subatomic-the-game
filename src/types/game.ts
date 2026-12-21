@@ -187,6 +187,16 @@ export type PixelFrameId =
   | 'trilingual_prism'
   | 'event_horizon_flare'
   | 'eternal_starlight'
+  | 'collector_slate'
+  | 'tachyon_rim'
+  | 'polyglot_arc'
+  | 'foam_ring'
+  | 'horizon_bezel'
+  | 'abyssal_frame'
+  | 'relativistic_halo'
+  | 'breaker_edge'
+  | 'atomic_matrix'
+  | 'singularity_crown'
   | 'quantum_aureole';
 
 export type ApexTrophyId =
@@ -198,6 +208,18 @@ export type ApexTrophyId =
   | 'grand_polyglot'
   | 'unbroken_anomaly';
 
+export type MilestoneTrophyId =
+  | 'trophy_data_scribe'
+  | 'trophy_tachyon_pulse'
+  | 'trophy_polyglot_prism'
+  | 'trophy_foam_survivor'
+  | 'trophy_horizon_scout'
+  | 'trophy_abyssal_core'
+  | 'trophy_relativistic_arc'
+  | 'trophy_horizon_breaker'
+  | 'trophy_atomic_codex'
+  | 'trophy_unbroken_crown';
+
 export type TrophyId =
   | 'singularity'
   | 'quark_architect'
@@ -206,7 +228,8 @@ export type TrophyId =
   | 'observer_trapper'
   | 'macroscopic_citizen'
   | 'decoherence'
-  | ApexTrophyId;
+  | ApexTrophyId
+  | MilestoneTrophyId;
 
 export type AchievementBranch = 'speed' | 'depth' | 'collector' | 'secret';
 
@@ -252,6 +275,16 @@ export type ResearcherTitleId =
   | 'quark_architect_role'
   | 'singularity_director'
   | 'grand_overseer'
+  | 'quantum_collector'
+  | 'tachyon_sprinter'
+  | 'polyglot_explorer'
+  | 'foam_survivor'
+  | 'horizon_tactician'
+  | 'abyssal_seeker'
+  | 'relativistic_master'
+  | 'event_horizon_breaker'
+  | 'atomic_encyclopedia'
+  | 'unbroken_singularity'
   | 'chaos_void'
   | 'gratitude_gold';
 

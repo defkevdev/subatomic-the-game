@@ -11,6 +11,7 @@ import {
   ALL_TROPHY_ORDER,
   APEX_TROPHIES,
   isApexTrophyId,
+  MAX_TROPHY_COUNT,
 } from '../utils/progression';
 import { QUANTUM_RANKS, QuantumRankId } from '../utils/quantumRank';
 import {
@@ -332,7 +333,13 @@ export const ShowcasePickerModal: React.FC<ShowcasePickerModalProps> = ({
               }`}
             >
               <Trophy className="w-3.5 h-3.5 inline mr-1 text-amber-400" />
-              <span>{th ? 'ถ้วยรางวัล (14)' : zh ? '荣誉奖杯 (14)' : 'Trophies (14)'}</span>
+              <span>
+                {th
+                  ? `ถ้วยรางวัล (${MAX_TROPHY_COUNT})`
+                  : zh
+                  ? `荣誉奖杯 (${MAX_TROPHY_COUNT})`
+                  : `Trophies (${MAX_TROPHY_COUNT})`}
+              </span>
             </button>
             <button
               type="button"

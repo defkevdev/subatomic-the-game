@@ -16,6 +16,10 @@ import {
   APEX_TROPHIES,
   isApexTrophyId,
   isApexTrophyUnlocked,
+  isMilestoneTrophyId,
+  isMilestoneTrophyUnlocked,
+  MAX_TROPHY_COUNT,
+  MILESTONE_TROPHIES,
 } from '../utils/progression';
 import { QUANTUM_RANKS, QuantumRankId } from '../utils/quantumRank';
 import { formatQuantumScale } from '../utils/quantumScale';
@@ -28,6 +32,7 @@ import {
 import { AchievementBadge } from './AchievementBadge';
 import { ChaosVoidTitle } from './ChaosVoidTitle';
 import { GoldShimmerTitle } from './GoldShimmerTitle';
+import { ResearcherTitleBadge } from './ResearcherTitleBadge';
 import { EventHorizonBadge } from './EventHorizonBadge';
 import { PixelFrame } from './PixelFrame';
 import { QuantumTrophy } from './QuantumTrophy';
@@ -142,6 +147,8 @@ export const PublicResearcherModal: React.FC<PublicResearcherModalProps> = ({
     if (!activeProfile) return false;
     return isApexTrophyId(trophyId)
       ? isApexTrophyUnlocked(trophyId, activeProfile)
+      : isMilestoneTrophyId(trophyId)
+      ? isMilestoneTrophyUnlocked(trophyId, activeProfile)
       : activeProfile.unlockedRanks.includes(trophyId);
   };
 
@@ -306,15 +313,8 @@ export const PublicResearcherModal: React.FC<PublicResearcherModalProps> = ({
                     <GoldShimmerTitle language={language} variant="card" showSpecialTag />
                   </div>
                 ) : (
-                  <div
-                    className="text-xs sm:text-sm font-semibold"
-                    style={{ color: titleMeta.accentColor }}
-                  >
-                    {th
-                      ? `${titleMeta.titleTh} · ${titleMeta.titleEn}`
-                      : zh
-                      ? `${titleMeta.titleZh} · ${titleMeta.titleEn}`
-                      : titleMeta.titleEn}
+                  <div className="flex justify-center md:justify-start">
+                    <ResearcherTitleBadge titleId={titleMeta.id} language={language} variant="card" />
                   </div>
                 )}
 
@@ -382,10 +382,10 @@ export const PublicResearcherModal: React.FC<PublicResearcherModalProps> = ({
                   }`}
                 >
                   {th
-                    ? `ถ้วยรางวัล (${unlockedTrophyCount}/14) & เหรียญตรา`
+                    ? `ถ้วยรางวัล (${unlockedTrophyCount}/${MAX_TROPHY_COUNT}) & เหรียญตรา`
                     : zh
-                    ? `奖杯 (${unlockedTrophyCount}/14) 与成就徽章`
-                    : `Vault (${unlockedTrophyCount}/14)`}
+                    ? `奖杯 (${unlockedTrophyCount}/${MAX_TROPHY_COUNT}) 与成就徽章`
+                    : `Vault (${unlockedTrophyCount}/${MAX_TROPHY_COUNT})`}
                 </button>
               </div>
             </div>
@@ -587,14 +587,14 @@ export const PublicResearcherModal: React.FC<PublicResearcherModalProps> = ({
                         <Trophy className="w-4 h-4 text-[#FACC15] shrink-0" />
                         <span className="truncate">
                           {th
-                            ? `ตู้โชว์ถ้วยรางวัล (Trophy Vault · ${unlockedTrophyCount}/14)`
+                            ? `ตู้โชว์ถ้วยรางวัล (Trophy Vault · ${unlockedTrophyCount}/${MAX_TROPHY_COUNT})`
                             : zh
-                            ? `量子奖杯陈列柜（${unlockedTrophyCount}/14）`
-                            : `Trophy Vault (${unlockedTrophyCount}/14)`}
+                            ? `量子奖杯陈列柜（${unlockedTrophyCount}/${MAX_TROPHY_COUNT}）`
+                            : `Trophy Vault (${unlockedTrophyCount}/${MAX_TROPHY_COUNT})`}
                         </span>
                       </div>
                       <span className="font-mono-num text-[11px] text-[#38BDF8] shrink-0">
-                        {Math.round((unlockedTrophyCount / 14) * 100)}%
+                        {Math.round((unlockedTrophyCount / MAX_TROPHY_COUNT) * 100)}%
                       </span>
                     </div>
                     {unlockedTrophyIds.length === 0 ? (
@@ -609,16 +609,34 @@ export const PublicResearcherModal: React.FC<PublicResearcherModalProps> = ({
                       <div className="grid grid-cols-2 md:grid-cols-4 gap-2 md:gap-2.5 w-full max-w-full">
                         {unlockedTrophyIds.map((rId) => {
                           const apex = isApexTrophyId(rId);
+                          const milestone = isMilestoneTrophyId(rId);
                           const apexMeta = apex ? APEX_TROPHIES[rId] : null;
-                          const rankInfo = !apex ? QUANTUM_RANKS[rId as QuantumRankId] : null;
-                          const accent = apexMeta ? apexMeta.color : rankInfo!.color;
-                          const titleEn = apexMeta ? apexMeta.titleEn : rankInfo!.titleEn;
+                          const milestoneMeta = milestone ? MILESTONE_TROPHIES[rId] : null;
+                          const rankInfo =
+                            !apex && !milestone ? QUANTUM_RANKS[rId as QuantumRankId] : null;
+                          const isApexBadge = apex || milestoneMeta?.badge === 'APEX';
+                          const accent = apexMeta
+                            ? apexMeta.color
+                            : milestoneMeta
+                            ? milestoneMeta.color
+                            : rankInfo!.color;
+                          const titleEn = apexMeta
+                            ? apexMeta.titleEn
+                            : milestoneMeta
+                            ? milestoneMeta.titleEn
+                            : rankInfo!.titleEn;
                           const subLabel = apexMeta
                             ? th
                               ? apexMeta.titleTh
                               : zh
                               ? apexMeta.titleZh
                               : apexMeta.titleEn
+                            : milestoneMeta
+                            ? th
+                              ? milestoneMeta.titleTh
+                              : zh
+                              ? milestoneMeta.titleZh
+                              : milestoneMeta.titleEn
                             : th
                             ? rankInfo!.titleTh
                             : zh
@@ -633,14 +651,26 @@ export const PublicResearcherModal: React.FC<PublicResearcherModalProps> = ({
                               className={`relative min-w-0 max-w-full w-full overflow-hidden flex flex-col items-center text-center p-2 md:p-2.5 border transition-colors ${
                                 isPinned
                                   ? 'bg-[#0D162E] border-amber-400 shadow-[0_0_12px_rgba(250,204,21,0.25)]'
+                                  : milestone
+                                  ? milestoneMeta?.effect === 'none'
+                                    ? 'bg-[#0B111E] border-slate-600/60'
+                                    : milestoneMeta?.effect === 'pulse'
+                                    ? 'bg-[#090F22]/85 border-sky-400/45 milestone-pulse-subtle'
+                                    : 'bg-[#0B172B] border-slate-600/75'
                                   : apex
                                   ? 'bg-[#0D162E] border-amber-400/55 shadow-[0_0_12px_rgba(250,204,21,0.12)]'
                                   : 'bg-[#0B172B] border-slate-700'
                               }`}
                             >
-                              <div className="w-full flex items-center justify-between text-[9px] font-pixel mb-1 min-w-0">
-                                <span className={apex ? 'text-amber-300/80' : 'text-cyan-400/75'}>
-                                  {apex ? 'APEX' : 'RANK'}
+                              {milestoneMeta?.effect === 'shimmer' && (
+                                <span aria-hidden="true" className="milestone-shimmer-line" />
+                              )}
+                              {milestoneMeta?.effect === 'aurora' && (
+                                <span aria-hidden="true" className="milestone-aurora-line" />
+                              )}
+                              <div className="relative z-10 w-full flex items-center justify-between text-[9px] font-pixel mb-1 min-w-0">
+                                <span className={isApexBadge ? 'text-amber-300/80' : 'text-cyan-400/75'}>
+                                  {isApexBadge ? 'APEX' : 'RANK'}
                                 </span>
                                 <div className="flex items-center gap-1 shrink-0">
                                   {isPinned && (
@@ -650,14 +680,16 @@ export const PublicResearcherModal: React.FC<PublicResearcherModalProps> = ({
                                   )}
                                 </div>
                               </div>
-                              <QuantumTrophy rankId={rId} className="w-10 h-10 md:w-12 md:h-12" />
+                              <div className="relative z-10">
+                                <QuantumTrophy rankId={rId} className="w-10 h-10 md:w-12 md:h-12" />
+                              </div>
                               <div
-                                className="font-pixel text-[9px] md:text-[10px] font-bold mt-1.5 leading-tight line-clamp-2 w-full break-words"
+                                className="relative z-10 font-pixel text-[9px] md:text-[10px] font-bold mt-1.5 leading-tight line-clamp-2 w-full break-words"
                                 style={{ color: accent }}
                               >
                                 {titleEn}
                               </div>
-                              <div className="text-[9px] md:text-[10px] text-slate-400 leading-tight line-clamp-2 mt-1 w-full break-words">
+                              <div className="relative z-10 text-[9px] md:text-[10px] text-slate-400 leading-tight line-clamp-2 mt-1 w-full break-words">
                                 {subLabel}
                               </div>
                             </div>

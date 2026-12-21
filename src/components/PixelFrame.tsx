@@ -359,7 +359,208 @@ const FRAME_RECTS: Record<PixelFrameId, PixelRect[]> = {
     { x: 15, y: 29, w: 2, h: 3, fill: '#FFFFFF' },
   ],
 
-  // 17. Quantum Aureole (Shop Exclusive: Gilded filigree frame with cyan quantum crests)
+  // 17. Collector Slate (Thin slate-gray & white border, zero glow)
+  collector_slate: [
+    { x: 1, y: 1, w: 30, h: 1, fill: '#64748B' },
+    { x: 1, y: 30, w: 30, h: 1, fill: '#475569' },
+    { x: 1, y: 1, w: 1, h: 30, fill: '#64748B' },
+    { x: 30, y: 1, w: 1, h: 30, fill: '#475569' },
+    { x: 2, y: 2, w: 28, h: 1, fill: '#CBD5E1', opacity: 0.7 },
+    { x: 2, y: 29, w: 28, h: 1, fill: '#94A3B8', opacity: 0.65 },
+    { x: 2, y: 2, w: 1, h: 28, fill: '#CBD5E1', opacity: 0.7 },
+    { x: 29, y: 2, w: 1, h: 28, fill: '#94A3B8', opacity: 0.65 },
+    { x: 3, y: 3, w: 26, h: 1, fill: '#1E293B' },
+    { x: 3, y: 28, w: 26, h: 1, fill: '#1E293B' },
+    { x: 3, y: 3, w: 1, h: 26, fill: '#1E293B' },
+    { x: 28, y: 3, w: 1, h: 26, fill: '#1E293B' },
+    { x: 1, y: 1, w: 2, h: 2, fill: '#E2E8F0' },
+    { x: 29, y: 1, w: 2, h: 2, fill: '#E2E8F0' },
+    { x: 1, y: 29, w: 2, h: 2, fill: '#CBD5E1' },
+    { x: 29, y: 29, w: 2, h: 2, fill: '#CBD5E1' },
+  ],
+
+  // 18. Tachyon Rim (Thin translucent sky-blue rim with crisp speed ticks)
+  tachyon_rim: [
+    { x: 1, y: 1, w: 30, h: 2, fill: '#0C4A6E', opacity: 0.85 },
+    { x: 1, y: 29, w: 30, h: 2, fill: '#0C4A6E', opacity: 0.85 },
+    { x: 1, y: 3, w: 2, h: 26, fill: '#0C4A6E', opacity: 0.85 },
+    { x: 29, y: 3, w: 2, h: 26, fill: '#0C4A6E', opacity: 0.85 },
+    { x: 2, y: 2, w: 28, h: 1, fill: '#38BDF8', opacity: 0.9 },
+    { x: 2, y: 29, w: 28, h: 1, fill: '#38BDF8', opacity: 0.9 },
+    { x: 2, y: 2, w: 1, h: 28, fill: '#7DD3FC', opacity: 0.85 },
+    { x: 29, y: 2, w: 1, h: 28, fill: '#7DD3FC', opacity: 0.85 },
+    { x: 7, y: 1, w: 3, h: 1, fill: '#BAE6FD', opacity: 0.8 },
+    { x: 22, y: 30, w: 3, h: 1, fill: '#BAE6FD', opacity: 0.8 },
+    { x: 1, y: 14, w: 1, h: 4, fill: '#7DD3FC', opacity: 0.75 },
+    { x: 30, y: 14, w: 1, h: 4, fill: '#7DD3FC', opacity: 0.75 },
+    { x: 3, y: 3, w: 26, h: 1, fill: '#082F49' },
+    { x: 3, y: 28, w: 26, h: 1, fill: '#082F49' },
+  ],
+
+  // 19. Polyglot Arc (Thin emerald-to-sky stepped gradient)
+  polyglot_arc: [
+    { x: 1, y: 1, w: 10, h: 2, fill: '#10B981', opacity: 0.85 },
+    { x: 11, y: 1, w: 10, h: 2, fill: '#2DD4BF', opacity: 0.85 },
+    { x: 21, y: 1, w: 10, h: 2, fill: '#67E8F9', opacity: 0.85 },
+    { x: 1, y: 29, w: 10, h: 2, fill: '#67E8F9', opacity: 0.85 },
+    { x: 11, y: 29, w: 10, h: 2, fill: '#2DD4BF', opacity: 0.85 },
+    { x: 21, y: 29, w: 10, h: 2, fill: '#10B981', opacity: 0.85 },
+    { x: 1, y: 3, w: 2, h: 13, fill: '#34D399', opacity: 0.8 },
+    { x: 1, y: 16, w: 2, h: 13, fill: '#7DD3FC', opacity: 0.8 },
+    { x: 29, y: 3, w: 2, h: 13, fill: '#7DD3FC', opacity: 0.8 },
+    { x: 29, y: 16, w: 2, h: 13, fill: '#34D399', opacity: 0.8 },
+    { x: 3, y: 3, w: 26, h: 1, fill: '#064E3B' },
+    { x: 3, y: 28, w: 26, h: 1, fill: '#083344' },
+    { x: 3, y: 3, w: 1, h: 26, fill: '#064E3B' },
+    { x: 28, y: 3, w: 1, h: 26, fill: '#083344' },
+    { x: 1, y: 1, w: 2, h: 2, fill: '#A7F3D0' },
+    { x: 29, y: 1, w: 2, h: 2, fill: '#BAE6FD' },
+    { x: 1, y: 29, w: 2, h: 2, fill: '#BAE6FD' },
+    { x: 29, y: 29, w: 2, h: 2, fill: '#A7F3D0' },
+  ],
+
+  // 20. Foam Ring (Soft violet-magenta Quantum Foam edge)
+  foam_ring: [
+    { x: 1, y: 1, w: 30, h: 2, fill: '#4A044E', opacity: 0.9 },
+    { x: 1, y: 29, w: 30, h: 2, fill: '#4A044E', opacity: 0.9 },
+    { x: 1, y: 3, w: 2, h: 26, fill: '#4A044E', opacity: 0.9 },
+    { x: 29, y: 3, w: 2, h: 26, fill: '#4A044E', opacity: 0.9 },
+    { x: 2, y: 2, w: 28, h: 1, fill: '#D946EF', opacity: 0.78 },
+    { x: 2, y: 29, w: 28, h: 1, fill: '#E879F9', opacity: 0.78 },
+    { x: 2, y: 2, w: 1, h: 28, fill: '#C084FC', opacity: 0.72 },
+    { x: 29, y: 2, w: 1, h: 28, fill: '#F472B6', opacity: 0.72 },
+    { x: 6, y: 1, w: 2, h: 1, fill: '#F0ABFC', opacity: 0.85 },
+    { x: 15, y: 1, w: 2, h: 1, fill: '#FBCFE8', opacity: 0.85 },
+    { x: 24, y: 1, w: 2, h: 1, fill: '#F0ABFC', opacity: 0.85 },
+    { x: 6, y: 30, w: 2, h: 1, fill: '#F472B6', opacity: 0.85 },
+    { x: 15, y: 30, w: 2, h: 1, fill: '#F0ABFC', opacity: 0.85 },
+    { x: 24, y: 30, w: 2, h: 1, fill: '#F472B6', opacity: 0.85 },
+    { x: 3, y: 3, w: 26, h: 1, fill: '#2E1065' },
+    { x: 3, y: 28, w: 26, h: 1, fill: '#2E1065' },
+  ],
+
+  // 21. Horizon Bezel (Thin amber Event Horizon tactical frame)
+  horizon_bezel: [
+    { x: 1, y: 1, w: 30, h: 2, fill: '#451A03', opacity: 0.92 },
+    { x: 1, y: 29, w: 30, h: 2, fill: '#451A03', opacity: 0.92 },
+    { x: 1, y: 3, w: 2, h: 26, fill: '#451A03', opacity: 0.92 },
+    { x: 29, y: 3, w: 2, h: 26, fill: '#451A03', opacity: 0.92 },
+    { x: 2, y: 2, w: 28, h: 1, fill: '#D97706', opacity: 0.88 },
+    { x: 2, y: 29, w: 28, h: 1, fill: '#F59E0B', opacity: 0.82 },
+    { x: 2, y: 2, w: 1, h: 28, fill: '#D97706', opacity: 0.85 },
+    { x: 29, y: 2, w: 1, h: 28, fill: '#B45309', opacity: 0.85 },
+    { x: 1, y: 1, w: 3, h: 1, fill: '#FDE68A', opacity: 0.85 },
+    { x: 1, y: 1, w: 1, h: 3, fill: '#FDE68A', opacity: 0.85 },
+    { x: 28, y: 1, w: 3, h: 1, fill: '#FDE68A', opacity: 0.85 },
+    { x: 30, y: 1, w: 1, h: 3, fill: '#FDE68A', opacity: 0.85 },
+    { x: 1, y: 30, w: 3, h: 1, fill: '#FCD34D', opacity: 0.8 },
+    { x: 1, y: 28, w: 1, h: 3, fill: '#FCD34D', opacity: 0.8 },
+    { x: 28, y: 30, w: 3, h: 1, fill: '#FCD34D', opacity: 0.8 },
+    { x: 30, y: 28, w: 1, h: 3, fill: '#FCD34D', opacity: 0.8 },
+  ],
+
+  // 22. Abyssal Frame (Deep indigo with soft ambient glow)
+  abyssal_frame: [
+    { x: 1, y: 1, w: 30, h: 3, fill: '#0F172A' },
+    { x: 1, y: 28, w: 30, h: 3, fill: '#0F172A' },
+    { x: 1, y: 4, w: 3, h: 24, fill: '#0F172A' },
+    { x: 28, y: 4, w: 3, h: 24, fill: '#0F172A' },
+    { x: 2, y: 2, w: 28, h: 1, fill: '#6366F1', opacity: 0.82 },
+    { x: 2, y: 29, w: 28, h: 1, fill: '#4F46E5', opacity: 0.82 },
+    { x: 2, y: 2, w: 1, h: 28, fill: '#6366F1', opacity: 0.82 },
+    { x: 29, y: 2, w: 1, h: 28, fill: '#4F46E5', opacity: 0.82 },
+    { x: 3, y: 3, w: 26, h: 1, fill: '#1E1B4B' },
+    { x: 3, y: 28, w: 26, h: 1, fill: '#1E1B4B' },
+    { x: 1, y: 1, w: 2, h: 2, fill: '#A5B4FC', opacity: 0.85 },
+    { x: 29, y: 1, w: 2, h: 2, fill: '#A5B4FC', opacity: 0.85 },
+    { x: 1, y: 29, w: 2, h: 2, fill: '#818CF8', opacity: 0.85 },
+    { x: 29, y: 29, w: 2, h: 2, fill: '#818CF8', opacity: 0.85 },
+  ],
+
+  // 23. Relativistic Halo (Thin sky-violet stepped frame with slow subtle pulse)
+  relativistic_halo: [
+    { x: 1, y: 1, w: 30, h: 2, fill: '#1E1B4B', opacity: 0.92 },
+    { x: 1, y: 29, w: 30, h: 2, fill: '#1E1B4B', opacity: 0.92 },
+    { x: 1, y: 3, w: 2, h: 26, fill: '#1E1B4B', opacity: 0.92 },
+    { x: 29, y: 3, w: 2, h: 26, fill: '#1E1B4B', opacity: 0.92 },
+    { x: 2, y: 2, w: 14, h: 1, fill: '#38BDF8', opacity: 0.82 },
+    { x: 16, y: 2, w: 14, h: 1, fill: '#818CF8', opacity: 0.82 },
+    { x: 2, y: 29, w: 14, h: 1, fill: '#818CF8', opacity: 0.82 },
+    { x: 16, y: 29, w: 14, h: 1, fill: '#A78BFA', opacity: 0.82 },
+    { x: 2, y: 2, w: 1, h: 14, fill: '#38BDF8', opacity: 0.8 },
+    { x: 2, y: 16, w: 1, h: 14, fill: '#818CF8', opacity: 0.8 },
+    { x: 29, y: 2, w: 1, h: 14, fill: '#818CF8', opacity: 0.8 },
+    { x: 29, y: 16, w: 1, h: 14, fill: '#A78BFA', opacity: 0.8 },
+    { x: 14, y: 1, w: 4, h: 1, fill: '#BAE6FD', opacity: 0.72 },
+    { x: 14, y: 30, w: 4, h: 1, fill: '#C4B5FD', opacity: 0.72 },
+    { x: 1, y: 1, w: 2, h: 2, fill: '#7DD3FC', opacity: 0.85 },
+    { x: 29, y: 29, w: 2, h: 2, fill: '#C4B5FD', opacity: 0.85 },
+  ],
+
+  // 24. Breaker Edge (Cosmic orange-red thin edge with light shimmer sweep)
+  breaker_edge: [
+    { x: 1, y: 1, w: 30, h: 3, fill: '#431407', opacity: 0.94 },
+    { x: 1, y: 28, w: 30, h: 3, fill: '#431407', opacity: 0.94 },
+    { x: 1, y: 4, w: 3, h: 24, fill: '#431407', opacity: 0.94 },
+    { x: 28, y: 4, w: 3, h: 24, fill: '#431407', opacity: 0.94 },
+    { x: 2, y: 2, w: 28, h: 1, fill: '#F97316', opacity: 0.86 },
+    { x: 2, y: 29, w: 28, h: 1, fill: '#EF4444', opacity: 0.86 },
+    { x: 2, y: 2, w: 1, h: 28, fill: '#EA580C', opacity: 0.84 },
+    { x: 29, y: 2, w: 1, h: 28, fill: '#DC2626', opacity: 0.84 },
+    { x: 1, y: 1, w: 3, h: 2, fill: '#FDBA74', opacity: 0.85 },
+    { x: 28, y: 1, w: 3, h: 2, fill: '#FCA5A5', opacity: 0.85 },
+    { x: 1, y: 29, w: 3, h: 2, fill: '#FCA5A5', opacity: 0.85 },
+    { x: 28, y: 29, w: 3, h: 2, fill: '#FDBA74', opacity: 0.85 },
+    { x: 14, y: 1, w: 4, h: 1, fill: '#FED7AA', opacity: 0.72 },
+    { x: 14, y: 30, w: 4, h: 1, fill: '#FECACA', opacity: 0.72 },
+  ],
+
+  // 25. Atomic Matrix (Indigo-emerald-silver crisp matrix with soft glow)
+  atomic_matrix: [
+    { x: 1, y: 1, w: 30, h: 3, fill: '#0F172A' },
+    { x: 1, y: 28, w: 30, h: 3, fill: '#0F172A' },
+    { x: 1, y: 4, w: 3, h: 24, fill: '#0F172A' },
+    { x: 28, y: 4, w: 3, h: 24, fill: '#0F172A' },
+    { x: 2, y: 2, w: 10, h: 1, fill: '#818CF8', opacity: 0.85 },
+    { x: 12, y: 2, w: 8, h: 1, fill: '#34D399', opacity: 0.85 },
+    { x: 20, y: 2, w: 10, h: 1, fill: '#CBD5E1', opacity: 0.82 },
+    { x: 2, y: 29, w: 10, h: 1, fill: '#CBD5E1', opacity: 0.82 },
+    { x: 12, y: 29, w: 8, h: 1, fill: '#34D399', opacity: 0.85 },
+    { x: 20, y: 29, w: 10, h: 1, fill: '#818CF8', opacity: 0.85 },
+    { x: 2, y: 2, w: 1, h: 28, fill: '#34D399', opacity: 0.76 },
+    { x: 29, y: 2, w: 1, h: 28, fill: '#818CF8', opacity: 0.76 },
+    { x: 15, y: 1, w: 2, h: 2, fill: '#E2E8F0', opacity: 0.85 },
+    { x: 15, y: 29, w: 2, h: 2, fill: '#E2E8F0', opacity: 0.85 },
+    { x: 1, y: 1, w: 2, h: 2, fill: '#E2E8F0' },
+    { x: 29, y: 1, w: 2, h: 2, fill: '#6EE7B7' },
+    { x: 1, y: 29, w: 2, h: 2, fill: '#A5B4FC' },
+    { x: 29, y: 29, w: 2, h: 2, fill: '#E2E8F0' },
+  ],
+
+  // 26. Singularity Crown (Deep violet-silver-aurora border, gentle running sweep)
+  singularity_crown: [
+    { x: 1, y: 1, w: 30, h: 3, fill: '#1E1B4B' },
+    { x: 1, y: 28, w: 30, h: 3, fill: '#1E1B4B' },
+    { x: 1, y: 4, w: 3, h: 24, fill: '#1E1B4B' },
+    { x: 28, y: 4, w: 3, h: 24, fill: '#1E1B4B' },
+    { x: 2, y: 2, w: 28, h: 1, fill: '#C4B5FD', opacity: 0.82 },
+    { x: 2, y: 29, w: 28, h: 1, fill: '#5EEAD4', opacity: 0.78 },
+    { x: 2, y: 2, w: 1, h: 28, fill: '#A78BFA', opacity: 0.8 },
+    { x: 29, y: 2, w: 1, h: 28, fill: '#A78BFA', opacity: 0.8 },
+    { x: 3, y: 3, w: 26, h: 1, fill: '#2E1065' },
+    { x: 3, y: 28, w: 26, h: 1, fill: '#2E1065' },
+    // Subtle silver crown accents at center top/bottom
+    { x: 13, y: 1, w: 2, h: 1, fill: '#E2E8F0', opacity: 0.82 },
+    { x: 15, y: 0, w: 2, h: 2, fill: '#F1F5F9', opacity: 0.85 },
+    { x: 17, y: 1, w: 2, h: 1, fill: '#E2E8F0', opacity: 0.82 },
+    { x: 14, y: 30, w: 4, h: 1, fill: '#99F6E4', opacity: 0.72 },
+    { x: 1, y: 1, w: 2, h: 2, fill: '#E2E8F0', opacity: 0.88 },
+    { x: 29, y: 1, w: 2, h: 2, fill: '#99F6E4', opacity: 0.85 },
+    { x: 1, y: 29, w: 2, h: 2, fill: '#C4B5FD', opacity: 0.85 },
+    { x: 29, y: 29, w: 2, h: 2, fill: '#E2E8F0', opacity: 0.88 },
+  ],
+
+  // 27. Quantum Aureole (Shop Exclusive: Gilded filigree frame with cyan quantum crests)
   quantum_aureole: [
     // Deep gilded obsidian base border
     { x: 0, y: 0, w: 32, h: 4, fill: '#451A03' },
@@ -416,6 +617,9 @@ interface PixelFrameProps {
 const AUREOLE_BORDER_CLIP =
   'polygon(evenodd, 0% 0%, 100% 0%, 100% 100%, 0% 100%, 0% 0%, 12.5% 12.5%, 87.5% 12.5%, 87.5% 87.5%, 12.5% 87.5%, 12.5% 12.5%)';
 
+const MILESTONE_BORDER_CLIP =
+  'polygon(evenodd, 3.125% 3.125%, 96.875% 3.125%, 96.875% 96.875%, 3.125% 96.875%, 3.125% 3.125%, 12.5% 12.5%, 87.5% 12.5%, 87.5% 87.5%, 12.5% 87.5%, 12.5% 12.5%)';
+
 export const PixelFrame: React.FC<PixelFrameProps> = ({
   frameId,
   avatarId,
@@ -423,6 +627,11 @@ export const PixelFrame: React.FC<PixelFrameProps> = ({
 }) => {
   const rects = FRAME_RECTS[frameId];
   const isExclusive = frameId === 'quantum_aureole';
+  const isAbyssal = frameId === 'abyssal_frame';
+  const isRelativistic = frameId === 'relativistic_halo';
+  const isBreaker = frameId === 'breaker_edge';
+  const isAtomicMatrix = frameId === 'atomic_matrix';
+  const isSingularityCrown = frameId === 'singularity_crown';
   const isSovereign = avatarId === 'quantum_sovereign_19';
 
   return (
@@ -432,6 +641,32 @@ export const PixelFrame: React.FC<PixelFrameProps> = ({
         <span
           aria-hidden="true"
           className="pointer-events-none absolute inset-[12.5%] z-0 bg-[#060816]"
+        />
+      )}
+
+      {/* Subtle ambient glows strictly lower than Quantum Aureole */}
+      {isAbyssal && (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-[3%] z-[1] shadow-[0_0_7px_rgba(99,102,241,0.24)]"
+        />
+      )}
+      {isRelativistic && (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-[2%] z-[1] border border-[#818CF8]/35 animate-frame-relativistic-pulse"
+        />
+      )}
+      {isAtomicMatrix && (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-[3%] z-[1] shadow-[0_0_7px_rgba(52,211,153,0.22),0_0_10px_rgba(129,140,248,0.16)]"
+        />
+      )}
+      {isSingularityCrown && (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-[3%] z-[1] shadow-[0_0_8px_rgba(167,139,250,0.24),0_0_12px_rgba(94,234,212,0.14)]"
         />
       )}
 
@@ -482,6 +717,40 @@ export const PixelFrame: React.FC<PixelFrameProps> = ({
           />
         ))}
       </svg>
+
+      {/* Breaker Edge: light shimmer sweep strictly on frame border */}
+      {isBreaker && (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-[25] overflow-hidden"
+          style={{ clipPath: MILESTONE_BORDER_CLIP }}
+        >
+          <span
+            className="absolute w-[170%] h-[170%] -left-[35%] -top-[35%] animate-frame-breaker-shimmer"
+            style={{
+              background:
+                'conic-gradient(from 0deg, transparent 0deg, rgba(251,146,60,0.16) 20deg, rgba(253,186,116,0.32) 34deg, rgba(239,68,68,0.2) 48deg, transparent 70deg, transparent 360deg)',
+            }}
+          />
+        </span>
+      )}
+
+      {/* Singularity Crown: soft violet-silver-aurora running sweep strictly on frame border */}
+      {isSingularityCrown && (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-[25] overflow-hidden"
+          style={{ clipPath: MILESTONE_BORDER_CLIP }}
+        >
+          <span
+            className="absolute w-[170%] h-[170%] -left-[35%] -top-[35%] animate-frame-singularity-aurora"
+            style={{
+              background:
+                'conic-gradient(from 0deg, transparent 0deg, rgba(196,181,253,0.18) 22deg, rgba(226,232,240,0.34) 40deg, rgba(94,234,212,0.26) 58deg, transparent 84deg, transparent 180deg, rgba(196,181,253,0.14) 204deg, rgba(94,234,212,0.24) 228deg, transparent 256deg, transparent 360deg)',
+            }}
+          />
+        </span>
+      )}
 
       {/* Quantum Aureole: continuous rotating shimmer sweep masked strictly to the gold frame border */}
       {isExclusive && (

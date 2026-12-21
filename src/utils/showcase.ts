@@ -12,6 +12,9 @@ import {
   APEX_TROPHIES,
   isApexTrophyId,
   isApexTrophyUnlocked,
+  isMilestoneTrophyId,
+  isMilestoneTrophyUnlocked,
+  MILESTONE_TROPHIES,
 } from './progression';
 import { QUANTUM_RANKS, QuantumRankId } from './quantumRank';
 
@@ -39,6 +42,9 @@ export interface ShowcaseItemMeta {
 export function isTrophyUnlocked(trophyId: TrophyId, profile: ResearcherProfile): boolean {
   if (isApexTrophyId(trophyId)) {
     return isApexTrophyUnlocked(trophyId, profile);
+  }
+  if (isMilestoneTrophyId(trophyId)) {
+    return isMilestoneTrophyUnlocked(trophyId, profile);
   }
   return profile.unlockedRanks.includes(trophyId);
 }
@@ -82,6 +88,27 @@ export function getShowcaseItemMeta(id: string): ShowcaseItemMeta | null {
         rarityTagEn: 'APEX',
         rarityTagTh: 'เกียรติยศสูงสุด',
         rarityTagZh: '巅峰荣誉',
+        trophyId,
+      };
+    } else if (isMilestoneTrophyId(trophyId)) {
+      const meta = MILESTONE_TROPHIES[trophyId];
+      const isApex = meta.badge === 'APEX';
+      return {
+        id,
+        kind: 'trophy',
+        titleEn: meta.titleEn,
+        titleTh: meta.titleTh,
+        titleZh: meta.titleZh,
+        shortTitleEn: meta.titleEn,
+        shortTitleTh: meta.titleTh,
+        shortTitleZh: meta.titleZh,
+        descEn: meta.descEn,
+        descTh: meta.descTh,
+        descZh: meta.descZh,
+        accentColor: meta.color,
+        rarityTagEn: isApex ? 'APEX' : 'RANK',
+        rarityTagTh: isApex ? 'เกียรติยศสูงสุด' : 'แรงก์ควอนตัม',
+        rarityTagZh: isApex ? '巅峰荣誉' : '量子段位',
         trophyId,
       };
     } else {

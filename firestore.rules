@@ -78,6 +78,16 @@ service cloud.firestore {
         'trilingual_prism',
         'event_horizon_flare',
         'eternal_starlight',
+        'collector_slate',
+        'tachyon_rim',
+        'polyglot_arc',
+        'foam_ring',
+        'horizon_bezel',
+        'abyssal_frame',
+        'relativistic_halo',
+        'breaker_edge',
+        'atomic_matrix',
+        'singularity_crown',
         'quantum_aureole'
       ];
     }
@@ -90,6 +100,16 @@ service cloud.firestore {
         'quark_architect_role',
         'singularity_director',
         'grand_overseer',
+        'quantum_collector',
+        'tachyon_sprinter',
+        'polyglot_explorer',
+        'foam_survivor',
+        'horizon_tactician',
+        'abyssal_seeker',
+        'relativistic_master',
+        'event_horizon_breaker',
+        'atomic_encyclopedia',
+        'unbroken_singularity',
         'chaos_void',
         'gratitude_gold'
       ];
@@ -334,7 +354,7 @@ service cloud.firestore {
           'deep_cut',
           'krillion'
         ]
-        && data.unlockedRanks is list && data.unlockedRanks.size() <= 14
+        && data.unlockedRanks is list && data.unlockedRanks.size() <= 24
         && (data.unlockedRanks.size() == 0 || data.unlockedRanks[0] is string)
         && (!('unlockedAchievements' in data) || (data.unlockedAchievements is list && data.unlockedAchievements.size() <= 20 && (data.unlockedAchievements.size() == 0 || data.unlockedAchievements[0] is string)))
         && (!('pinnedShowcase' in data) || (data.pinnedShowcase is list && data.pinnedShowcase.size() <= 3 && (data.pinnedShowcase.size() == 0 || data.pinnedShowcase[0] is string)))

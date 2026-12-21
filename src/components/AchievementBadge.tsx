@@ -1,6 +1,6 @@
 import React from 'react';
-import { AchievementBranch, ApexTrophyId, Language } from '../types/game';
-import { AchievementMeta, APEX_TROPHIES } from '../utils/progression';
+import { AchievementBranch, ApexTrophyId, Language, MilestoneTrophyId } from '../types/game';
+import { AchievementMeta, APEX_TROPHIES, isApexTrophyId, MILESTONE_TROPHIES } from '../utils/progression';
 import { QuantumTrophy } from './QuantumTrophy';
 
 interface PixelRect {
@@ -133,7 +133,7 @@ export interface ProgressionToastItem {
   accentColor: string;
   expReward?: number;
   branch?: AchievementBranch;
-  trophyId?: ApexTrophyId;
+  trophyId?: ApexTrophyId | MilestoneTrophyId;
 }
 
 export function buildAchievementToast(ach: AchievementMeta): ProgressionToastItem {
@@ -152,8 +152,12 @@ export function buildAchievementToast(ach: AchievementMeta): ProgressionToastIte
   };
 }
 
-export function buildTrophyToast(trophyId: ApexTrophyId): ProgressionToastItem {
-  const meta = APEX_TROPHIES[trophyId];
+export function buildTrophyToast(
+  trophyId: ApexTrophyId | MilestoneTrophyId
+): ProgressionToastItem {
+  const meta = isApexTrophyId(trophyId)
+    ? APEX_TROPHIES[trophyId]
+    : MILESTONE_TROPHIES[trophyId];
   return {
     key: `trophy-${trophyId}-${Date.now()}`,
     kind: 'trophy',

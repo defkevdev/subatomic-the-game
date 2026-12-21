@@ -1987,6 +1987,164 @@
   will-change: transform, opacity;
 }
 
+/* === Milestone Titles (Strictly Subtler Than Luxury Gold & Limited Edition) === */
+@keyframes milestone-pulse-subtle {
+  0%, 100% {
+    opacity: 0.9;
+    box-shadow: 0 0 6px rgba(125, 211, 252, 0.12);
+  }
+  50% {
+    opacity: 1;
+    box-shadow: 0 0 11px rgba(167, 139, 250, 0.22);
+  }
+}
+
+@keyframes milestone-shimmer-subtle {
+  0% {
+    transform: translate3d(-140%, 0, 0) skewX(-20deg);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.22;
+  }
+  42% {
+    opacity: 0.22;
+  }
+  60%, 100% {
+    transform: translate3d(340%, 0, 0) skewX(-20deg);
+    opacity: 0;
+  }
+}
+
+@keyframes milestone-aurora-sweep {
+  0% {
+    transform: translate3d(-150%, 0, 0) skewX(-22deg);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.28;
+  }
+  46% {
+    opacity: 0.28;
+  }
+  68%, 100% {
+    transform: translate3d(350%, 0, 0) skewX(-22deg);
+    opacity: 0;
+  }
+}
+
+.milestone-text-polyglot {
+  background-image: linear-gradient(90deg, #6ee7b7 0%, #67e8f9 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.milestone-text-relativistic {
+  background-image: linear-gradient(90deg, #7dd3fc 0%, #a78bfa 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.milestone-text-horizon-breaker {
+  background-image: linear-gradient(90deg, #fdba74 0%, #fca5a5 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.milestone-text-encyclopedia {
+  background-image: linear-gradient(90deg, #a5b4fc 0%, #6ee7b7 52%, #e2e8f0 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.milestone-text-singularity {
+  background-image: linear-gradient(90deg, #c4b5fd 0%, #e2e8f0 42%, #5eead4 74%, #c4b5fd 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.milestone-pulse-subtle {
+  animation: milestone-pulse-subtle 5s ease-in-out infinite;
+  will-change: opacity, box-shadow;
+}
+
+.milestone-shimmer-line {
+  position: absolute;
+  top: -15%;
+  bottom: -15%;
+  left: 0;
+  width: 24%;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(251, 146, 60, 0.22) 50%,
+    transparent 100%
+  );
+  animation: milestone-shimmer-subtle 5.8s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.milestone-aurora-line {
+  position: absolute;
+  top: -15%;
+  bottom: -15%;
+  left: 0;
+  width: 26%;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(196, 181, 253, 0.2) 32%,
+    rgba(94, 234, 212, 0.24) 55%,
+    rgba(226, 232, 240, 0.16) 76%,
+    transparent 100%
+  );
+  animation: milestone-aurora-sweep 6.4s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+/* === Milestone Frames (Strictly Dimmer, Thinner & Calmer Than Quantum Aureole) === */
+@keyframes frame-relativistic-pulse {
+  0%, 100% {
+    opacity: 0.72;
+    box-shadow: 0 0 4px rgba(56, 189, 248, 0.14);
+  }
+  50% {
+    opacity: 1;
+    box-shadow: 0 0 8px rgba(129, 140, 248, 0.24);
+  }
+}
+
+@keyframes frame-border-sweep-soft {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-frame-relativistic-pulse {
+  animation: frame-relativistic-pulse 5.4s ease-in-out infinite;
+  will-change: opacity, box-shadow;
+}
+
+.animate-frame-breaker-shimmer {
+  animation: frame-border-sweep-soft 5.8s linear infinite;
+  will-change: transform;
+}
+
+.animate-frame-singularity-aurora {
+  animation: frame-border-sweep-soft 6.6s linear infinite;
+  will-change: transform;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-input-shake,
   .animate-pixel-float,
@@ -2064,6 +2222,12 @@
   .mystery-reward-card,
   .mystery-reward-icon,
   .mystery-reward-sweep,
+  .milestone-pulse-subtle,
+  .milestone-shimmer-line,
+  .milestone-aurora-line,
+  .animate-frame-relativistic-pulse,
+  .animate-frame-breaker-shimmer,
+  .animate-frame-singularity-aurora,
   .animate-result-trophy-float,
   .animate-result-aura-breathe,
   .animate-result-burst,
@@ -2085,6 +2249,8 @@
   .chaos-void-sweep-bar,
   .luxury-gold-sweep-bar,
   .mystery-reward-sweep,
+  .milestone-shimmer-line,
+  .milestone-aurora-line,
   .result-xp-shimmer-bar::after,
   .animate-result-burst {
     opacity: 0 !important;

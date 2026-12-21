@@ -10,7 +10,6 @@ import {
   LogOut,
   Palette,
   Pin,
-  ShoppingBag,
   Sparkles,
   Terminal,
   Trophy,
@@ -19,7 +18,6 @@ import {
   X,
 } from 'lucide-react';
 import { ALL_PROMPTS, CATEGORIES } from '../data/prompts';
-import { SHOP_ITEMS } from '../data/shopItems';
 import {
   saveResearcherCustomization,
   saveResearcherShowcase,
@@ -41,6 +39,10 @@ import {
   APEX_TROPHIES,
   isApexTrophyId,
   isApexTrophyUnlocked,
+  isMilestoneTrophyId,
+  isMilestoneTrophyUnlocked,
+  MAX_TROPHY_COUNT,
+  MILESTONE_TROPHIES,
 } from '../utils/progression';
 import { QUANTUM_RANKS, QuantumRankId } from '../utils/quantumRank';
 import { formatQuantumScale } from '../utils/quantumScale';
@@ -62,6 +64,7 @@ import { soundEngine } from '../utils/sound';
 import { AchievementBadge } from './AchievementBadge';
 import { ChaosVoidTitle } from './ChaosVoidTitle';
 import { GoldShimmerTitle } from './GoldShimmerTitle';
+import { MILESTONE_TITLE_STYLES, ResearcherTitleBadge } from './ResearcherTitleBadge';
 import { PixelAvatar } from './PixelAvatar';
 import { PixelFrame } from './PixelFrame';
 import { QuantumTrophy } from './QuantumTrophy';
@@ -79,7 +82,7 @@ interface ResearcherIdModalProps {
   onClose: () => void;
 }
 
-type ProfileMainTab = 'overview' | 'event_horizon' | 'vault';
+type ProfileMainTab = 'overview' | 'event_horizon' | 'trophies' | 'achievements' | 'rarest';
 type CustomizerTab = 'avatars' | 'frames' | 'titles';
 
 export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
@@ -88,7 +91,6 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
   onProfileUpdated,
   onOpenLeaderboard,
   onOpenLogbook,
-  onOpenShop,
   onSignOut,
   onClose,
 }) => {
@@ -303,6 +305,8 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
   const isTrophyUnlocked = (trophyId: TrophyId): boolean =>
     isApexTrophyId(trophyId)
       ? isApexTrophyUnlocked(trophyId, profile)
+      : isMilestoneTrophyId(trophyId)
+      ? isMilestoneTrophyUnlocked(trophyId, profile)
       : profile.unlockedRanks.includes(trophyId);
 
   const unlockedTrophyCount = ALL_TROPHY_ORDER.filter(isTrophyUnlocked).length;
@@ -324,7 +328,6 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
   const unlockedTitleCount = RESEARCHER_TITLES.filter((t) => isTitleUnlocked(t.id, profile)).length;
   const isChaosVoidEquipped = profile.equippedTitle === 'chaos_void';
   const isGoldSpecialEquipped = profile.equippedTitle === 'gratitude_gold';
-  const isGoldSpecialOwned = Boolean(profile.mysteryRewardClaimed);
 
   return (
     <div
@@ -334,7 +337,7 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
     >
       {/* Main Researcher ID Card Dialog */}
       <div
-        className={`w-full max-w-full md:max-w-3xl min-w-0 overflow-x-hidden bg-[var(--theme-bg-panel)] border-2 p-3 md:px-6 md:pt-5 md:pb-4 flex flex-col gap-3 md:gap-3.5 max-h-[93dvh] font-sans ${
+        className={`w-full max-w-full md:max-w-3xl lg:max-w-4xl min-w-0 overflow-x-hidden bg-[var(--theme-bg-panel)] border-2 p-3 md:px-6 md:pt-5 md:pb-4 flex flex-col gap-3 md:gap-3.5 max-h-[93dvh] font-sans ${
           isChaosVoidEquipped ? 'chaos-void-card-shell' : 'pixel-cta-glow'
         }`}
         style={{ borderColor: titleMeta.accentColor }}
@@ -480,15 +483,8 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
                   <GoldShimmerTitle language={language} variant="card" showSpecialTag />
                 </div>
               ) : (
-                <div
-                  className="text-xs sm:text-sm font-semibold"
-                  style={{ color: titleMeta.accentColor }}
-                >
-                  {th
-                    ? `${titleMeta.titleTh} · ${titleMeta.titleEn}`
-                    : zh
-                    ? `${titleMeta.titleZh} · ${titleMeta.titleEn}`
-                    : titleMeta.titleEn}
+                <div className="flex justify-center md:justify-start">
+                  <ResearcherTitleBadge titleId={profile.equippedTitle} language={language} variant="card" />
                 </div>
               )}
               <div className="flex flex-wrap items-center justify-center md:justify-start gap-1">
@@ -497,6 +493,7 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
                   const active = profile.equippedTitle === t.id;
                   const isLimitedTitle = t.tier === 'limited';
                   const isGoldTitle = t.tier === 'gold_special';
+                  const mStyle = MILESTONE_TITLE_STYLES[t.id];
                   return (
                     <button
                       key={t.id}
@@ -524,6 +521,10 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
                             : unlocked
                             ? 'relative overflow-hidden bg-[#181103] border-[#FACC15]/85 hover:border-[#FEF08A] text-[#FDE047] font-bold shadow-[0_0_10px_rgba(250,204,21,0.25)] cursor-pointer'
                             : 'bg-[#120D03] border-[#FACC15]/30 text-[#CA8A04]/60 cursor-not-allowed'
+                          : mStyle && unlocked
+                          ? `relative overflow-hidden ${mStyle.cardBgClass} ${
+                              active ? 'border-[var(--theme-accent)] ring-1 ring-[var(--theme-accent)]/50' : mStyle.cardBorderClass
+                            } cursor-pointer hover:brightness-110`
                           : active
                           ? 'bg-[rgba(var(--theme-glow-rgb),0.2)] border-[var(--theme-accent)] text-white'
                           : unlocked
@@ -548,6 +549,8 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
                             ? 'font-chaos-display tracking-[0.08em]'
                             : isGoldTitle && unlocked
                             ? 'luxury-gold-text'
+                            : mStyle && unlocked
+                            ? mStyle.textClass
                             : ''
                         }
                       >
@@ -592,58 +595,105 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
         />
 
         {/* Main Card Tabs */}
-        <div className="flex flex-wrap items-center justify-between gap-2 shrink-0 w-full max-w-full min-w-0">
-          <div className="grid grid-cols-3 w-full md:w-auto md:inline-flex p-1 bg-[var(--theme-bg-surface)] border border-slate-700/70 gap-1 md:overflow-x-auto max-w-full">
+        <div className="shrink-0 w-full max-w-full min-w-0 space-y-1.5">
+          <div className="flex flex-wrap lg:flex-nowrap items-center justify-between gap-2 w-full max-w-full min-w-0">
+            <div className="grid grid-cols-2 sm:grid-cols-4 md:inline-flex w-full md:w-auto p-1 bg-[var(--theme-bg-surface)] border border-slate-700/70 gap-1 shrink-0 max-w-full">
+              <button
+                type="button"
+                onClick={() => setActiveTab('overview')}
+                className={`min-w-0 flex items-center justify-center text-center px-2 py-1.5 text-[10px] leading-tight whitespace-normal break-words md:block md:px-2.5 md:py-1.5 md:text-[11px] md:leading-normal md:whitespace-nowrap font-semibold transition-colors cursor-pointer ${
+                  activeTab === 'overview'
+                    ? 'bg-[rgba(var(--theme-glow-rgb),0.2)] text-[var(--theme-accent)] border border-[var(--theme-accent)]/50'
+                    : 'text-slate-400 hover:text-slate-200 border border-transparent'
+                }`}
+              >
+                {th ? 'สถิติ & ความถนัด' : zh ? '统计与专精领域' : 'Stats & Mastery'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('event_horizon')}
+                className={`min-w-0 flex items-center justify-center text-center px-2 py-1.5 text-[10px] leading-tight whitespace-normal break-words md:block md:px-2.5 md:py-1.5 md:text-[11px] md:leading-normal md:whitespace-nowrap font-semibold transition-colors cursor-pointer ${
+                  activeTab === 'event_horizon'
+                    ? 'bg-amber-500/20 text-[#FEF08A] border border-[#FACC15]/60'
+                    : 'text-slate-400 hover:text-slate-200 border border-transparent'
+                }`}
+              >
+                {th
+                  ? 'EVENT HORIZON (จัดอันดับ)'
+                  : zh
+                  ? '事件视界排位战绩'
+                  : 'Event Horizon Ranked'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('trophies')}
+                className={`min-w-0 flex items-center justify-center text-center px-2 py-1.5 text-[10px] leading-tight whitespace-normal break-words md:block md:px-2.5 md:py-1.5 md:text-[11px] md:leading-normal md:whitespace-nowrap font-semibold transition-colors cursor-pointer ${
+                  activeTab === 'trophies'
+                    ? 'bg-[rgba(var(--theme-glow-rgb),0.2)] text-[var(--theme-accent)] border border-[var(--theme-accent)]/50'
+                    : 'text-slate-400 hover:text-slate-200 border border-transparent'
+                }`}
+              >
+                {th
+                  ? `ถ้วยรางวัล (${unlockedTrophyCount}/${MAX_TROPHY_COUNT})`
+                  : zh
+                  ? `奖杯 (${unlockedTrophyCount}/${MAX_TROPHY_COUNT})`
+                  : `Trophies (${unlockedTrophyCount}/${MAX_TROPHY_COUNT})`}
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('achievements')}
+                className={`min-w-0 flex items-center justify-center text-center px-2 py-1.5 text-[10px] leading-tight whitespace-normal break-words md:block md:px-2.5 md:py-1.5 md:text-[11px] md:leading-normal md:whitespace-nowrap font-semibold transition-colors cursor-pointer ${
+                  activeTab === 'achievements'
+                    ? 'bg-[rgba(var(--theme-glow-rgb),0.2)] text-[var(--theme-accent)] border border-[var(--theme-accent)]/50'
+                    : 'text-slate-400 hover:text-slate-200 border border-transparent'
+                }`}
+              >
+                {th
+                  ? `เหรียญตรา (${unlockedAchievementCount}/20)`
+                  : zh
+                  ? `成就徽章 (${unlockedAchievementCount}/20)`
+                  : `Achievements (${unlockedAchievementCount}/20)`}
+              </button>
+            </div>
+
             <button
               type="button"
-              onClick={() => setActiveTab('overview')}
-              className={`min-w-0 flex items-center justify-center text-center px-1.5 py-1.5 text-[10px] leading-tight whitespace-normal break-words md:block md:px-3.5 md:py-1.5 md:text-xs md:leading-normal md:whitespace-nowrap font-semibold transition-colors cursor-pointer ${
-                activeTab === 'overview'
-                  ? 'bg-[rgba(var(--theme-glow-rgb),0.2)] text-[var(--theme-accent)] border border-[var(--theme-accent)]/50'
-                  : 'text-slate-400 hover:text-slate-200 border border-transparent'
+              onClick={() => setActiveTab('rarest')}
+              className={`w-full md:w-auto md:ml-auto min-w-0 max-w-full inline-flex items-center justify-center md:justify-end gap-1.5 px-2.5 py-1.5 border text-[10px] md:text-[11px] font-semibold transition-colors cursor-pointer shrink ${
+                activeTab === 'rarest'
+                  ? 'bg-[#F472B6]/20 border-[#F472B6] text-white shadow-[0_0_12px_rgba(244,114,182,0.22)]'
+                  : 'bg-[var(--theme-bg-surface)] hover:bg-[var(--theme-bg-hover)] border-[#F472B6]/45 hover:border-[#F472B6] text-slate-200'
               }`}
             >
-              {th ? 'สถิติ & ความถนัด' : zh ? '统计与专精领域' : 'Stats & Mastery'}
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab('event_horizon')}
-              className={`min-w-0 flex items-center justify-center text-center px-1.5 py-1.5 text-[10px] leading-tight whitespace-normal break-words md:block md:px-3.5 md:py-1.5 md:text-xs md:leading-normal md:whitespace-nowrap font-semibold transition-colors cursor-pointer ${
-                activeTab === 'event_horizon'
-                  ? 'bg-amber-500/20 text-[#FEF08A] border border-[#FACC15]/60'
-                  : 'text-slate-400 hover:text-slate-200 border border-transparent'
-              }`}
-            >
-              {th
-                ? 'EVENT HORIZON (จัดอันดับ)'
-                : zh
-                ? '事件视界排位战绩'
-                : 'Event Horizon Ranked'}
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab('vault')}
-              className={`min-w-0 flex items-center justify-center text-center px-1.5 py-1.5 text-[10px] leading-tight whitespace-normal break-words md:block md:px-3.5 md:py-1.5 md:text-xs md:leading-normal md:whitespace-nowrap font-semibold transition-colors cursor-pointer ${
-                activeTab === 'vault'
-                  ? 'bg-[rgba(var(--theme-glow-rgb),0.2)] text-[var(--theme-accent)] border border-[var(--theme-accent)]/50'
-                  : 'text-slate-400 hover:text-slate-200 border border-transparent'
-              }`}
-            >
-              {th
-                ? `ถ้วยรางวัล (${unlockedTrophyCount}/14) & เหรียญตรา`
-                : zh
-                ? `奖杯 (${unlockedTrophyCount}/14) 与成就徽章`
-                : `Vault (${unlockedTrophyCount}/14)`}
+              <Sparkles className="w-3.5 h-3.5 text-[#F472B6] shrink-0" />
+              <span className="truncate">
+                {th ? (
+                  <>
+                    คลังคำตอบระดับตำนาน (Quark & Planck ·{' '}
+                    <span className="font-mono-num text-[#F472B6]">{profile.rarestAnswers.length}</span>)
+                  </>
+                ) : zh ? (
+                  <>
+                    稀有观测档案馆（夸克 & 普朗克 ·{' '}
+                    <span className="font-mono-num text-[#F472B6]">{profile.rarestAnswers.length}</span>）
+                  </>
+                ) : (
+                  <>
+                    Rarest Discoveries Archive (
+                    <span className="font-mono-num text-[#F472B6]">{profile.rarestAnswers.length}</span>)
+                  </>
+                )}
+              </span>
             </button>
           </div>
 
           {saveMessage && (
-            <span className="text-xs font-medium text-emerald-300">{saveMessage}</span>
+            <div className="text-right text-xs font-medium text-emerald-300">{saveMessage}</div>
           )}
         </div>
 
         {/* Scrollable Main Content */}
-        <div className="flex-1 min-h-0 min-w-0 w-full max-w-full overflow-y-auto overscroll-contain overflow-x-hidden pr-0 md:pr-1 pb-1 space-y-3">
+        <div className="flex-1 min-h-0 min-w-0 w-full max-w-full overflow-y-auto overscroll-contain overflow-x-hidden pr-1 md:pr-1.5 pb-1 space-y-3">
           {activeTab === 'overview' ? (
             <>
               {/* 4 Core Stat Cards */}
@@ -678,288 +728,6 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
                   </div>
                   <div className="font-mono-num text-sm md:text-base font-bold text-emerald-400 mt-0.5 break-words">
                     {profile.seenPromptIds.length}/{ALL_PROMPTS.length}
-                  </div>
-                </div>
-              </div>
-
-              {/* Shop Exclusives Quick Equip / Unequip Toggles */}
-              <div className="space-y-2 min-w-0 max-w-full bg-[var(--theme-bg-card)]/95 border border-[#FACC15]/45 p-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 text-xs font-pixel text-[#FEF08A]">
-                    <ShoppingBag className="w-3.5 h-3.5 text-[#FACC15] shrink-0" />
-                    <span>
-                      {th
-                        ? 'ไอเทมพิเศษจากร้านค้า (สวมใส่ / ถอดออก)'
-                        : zh
-                        ? '商店典藏外观（装备 / 卸下切换）'
-                        : 'SHOP EXCLUSIVES (EQUIP / UNEQUIP)'}
-                    </span>
-                  </div>
-                  {onOpenShop && (
-                    <button
-                      type="button"
-                      onClick={onOpenShop}
-                      className="px-2 py-1 bg-[var(--theme-bg-surface)] hover:bg-[var(--theme-bg-hover)] border border-[#FACC15]/60 text-[10px] font-pixel text-[#FEF08A] cursor-pointer"
-                    >
-                      {th ? 'เปิดร้านค้า' : zh ? '前往商店' : 'OPEN SHOP'}
-                    </button>
-                  )}
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-                  {SHOP_ITEMS.map((item) => {
-                    const owned = Boolean(profile.ownedShopItems?.includes(item.id));
-                    const isLimited = item.tier === 'limited';
-                    const isEquipped =
-                      item.kind === 'avatar'
-                        ? profile.selectedAvatar === item.avatarId
-                        : item.kind === 'frame'
-                        ? profile.selectedFrame === item.frameId
-                        : profile.equippedTitle === item.titleId;
-                    const itemTitle = th ? item.nameTh : zh ? item.nameZh : item.nameEn;
-
-                    return (
-                      <div
-                        key={item.id}
-                        className={`relative overflow-hidden flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5 px-2.5 py-2 border transition-colors ${
-                          isLimited
-                            ? `md:col-span-2 chaos-void-card-shell bg-gradient-to-r from-[#021A0B] via-[#010C05] to-[#000502] ${
-                                isEquipped
-                                  ? 'border-[#00FF66] shadow-[0_0_22px_rgba(0,255,102,0.36)]'
-                                  : owned
-                                  ? 'border-[#00FF66]/80 shadow-[0_0_16px_rgba(0,255,102,0.22)]'
-                                  : 'border-[#00FF66]/45'
-                              }`
-                            : isEquipped
-                            ? 'bg-[var(--theme-bg-elevated)] border-emerald-400/75'
-                            : owned
-                            ? 'bg-[var(--theme-bg-surface)] border-[#FACC15]/45'
-                            : 'bg-[var(--theme-bg-root)]/85 border-slate-800'
-                        }`}
-                      >
-                        {isLimited && (
-                          <>
-                            <div aria-hidden="true" className="pointer-events-none chaos-void-sweep-bar opacity-45" />
-                            <div aria-hidden="true" className="pointer-events-none chaos-void-scanlines opacity-30" />
-                          </>
-                        )}
-
-                        <div className="relative z-10 flex items-center gap-2.5 min-w-0 flex-1">
-                          {item.kind === 'title' ? (
-                            <div className="min-w-0 flex-1 space-y-1">
-                              <div className="flex flex-wrap items-center gap-1.5">
-                                <span className="chaos-void-limited-badge inline-flex items-center gap-1 px-1.5 py-0.5 bg-[#00FF66] text-[#010A04] font-chaos-mono text-[8px] font-bold tracking-[0.14em] uppercase shrink-0">
-                                  <Terminal className="w-2.5 h-2.5 shrink-0" />
-                                  <span>LIMITED</span>
-                                </span>
-                                <span className="font-mono-num text-[10px] text-[#86EFAC]/85 truncate">
-                                  {owned
-                                    ? isEquipped
-                                      ? th
-                                        ? 'กำลังสวมใส่อยู่'
-                                        : zh
-                                        ? '当前已装备'
-                                        : 'Currently equipped'
-                                      : th
-                                      ? 'ครอบครองแล้ว'
-                                      : zh
-                                      ? '已拥有 · 未装备'
-                                      : 'Owned · Ready'
-                                    : th
-                                    ? `ยังไม่ครอบครอง (${item.price} Quanta Coin)`
-                                    : zh
-                                    ? `未解锁 (${item.price} 量子币)`
-                                    : `Not owned (${item.price} Quanta Coin)`}
-                                </span>
-                              </div>
-                              <ChaosVoidTitle
-                                language={language}
-                                variant="selector"
-                                muted={!owned}
-                                className="w-full"
-                              />
-                            </div>
-                          ) : (
-                            <>
-                              <div className="shrink-0">
-                                {item.kind === 'avatar' && item.avatarId ? (
-                                  <PixelAvatar
-                                    avatarId={item.avatarId}
-                                    className={`w-10 h-10 ${owned ? '' : 'grayscale opacity-40'}`}
-                                  />
-                                ) : (
-                                  <PixelFrame
-                                    frameId={item.frameId ?? 'quantum_aureole'}
-                                    avatarId={profile.selectedAvatar}
-                                    sizeClass={`w-10 h-10 ${owned ? '' : 'grayscale opacity-40'}`}
-                                  />
-                                )}
-                              </div>
-                              <div className="min-w-0">
-                                <div className="text-xs font-bold text-white truncate">
-                                  {itemTitle}
-                                </div>
-                                <div className="font-mono-num text-[10px] text-slate-400 truncate">
-                                  {owned
-                                    ? isEquipped
-                                      ? th
-                                        ? 'กำลังสวมใส่อยู่'
-                                        : zh
-                                        ? '当前已装备'
-                                        : 'Currently equipped'
-                                      : th
-                                      ? 'ครอบครองแล้ว'
-                                      : zh
-                                      ? '已拥有 · 未装备'
-                                      : 'Owned · Ready'
-                                    : th
-                                    ? `ยังไม่ครอบครอง (${item.price} Quanta Coin)`
-                                    : zh
-                                    ? `未解锁 (${item.price} 量子币)`
-                                    : `Not owned (${item.price} Quanta Coin)`}
-                                </div>
-                              </div>
-                            </>
-                          )}
-                        </div>
-
-                        {owned ? (
-                          <button
-                            type="button"
-                            disabled={saving}
-                            onClick={() => {
-                              if (item.kind === 'avatar' && item.avatarId) {
-                                void persistCustomization({
-                                  selectedAvatar: isEquipped ? 'scientist_01' : item.avatarId,
-                                });
-                              } else if (item.kind === 'frame' && item.frameId) {
-                                void persistCustomization({
-                                  selectedFrame: isEquipped ? 'standard_steel' : item.frameId,
-                                });
-                              } else if (item.kind === 'title' && item.titleId) {
-                                void persistCustomization({
-                                  equippedTitle: isEquipped
-                                    ? getHighestUnlockedTitle(profile)
-                                    : item.titleId,
-                                });
-                              }
-                            }}
-                            className={`relative z-10 px-2.5 py-1.5 border font-pixel text-[10px] font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors disabled:opacity-50 ${
-                              isEquipped
-                                ? 'bg-slate-900 hover:bg-rose-950/60 border-slate-600 hover:border-rose-400/70 text-slate-200'
-                                : isLimited
-                                ? 'bg-[#00FF66] hover:bg-[#4ADE80] border-[#DCFCE7] text-[#010A04] shadow-[0_0_14px_rgba(0,255,102,0.35)]'
-                                : 'bg-[rgba(var(--theme-glow-rgb),0.2)] hover:bg-[rgba(var(--theme-glow-rgb),0.35)] border-[var(--theme-accent)] text-[var(--theme-accent-text)]'
-                            }`}
-                          >
-                            {isEquipped
-                              ? th
-                                ? 'ถอดออก (ค่าเริ่มต้น)'
-                                : zh
-                                ? '卸下 (恢复默认)'
-                                : 'UNEQUIP (DEFAULT)'
-                              : th
-                              ? 'สวมใส่'
-                              : zh
-                              ? '装备'
-                              : 'EQUIP'}
-                          </button>
-                        ) : (
-                          <span
-                            className={`relative z-10 inline-flex items-center gap-1 px-2 py-1 border font-pixel text-[9px] shrink-0 ${
-                              isLimited
-                                ? 'border-[#00FF66]/45 bg-[#010A04] text-[#86EFAC]/80'
-                                : 'border-slate-800 bg-[var(--theme-bg-root)] text-slate-500'
-                            }`}
-                          >
-                            <Lock className="w-2.5 h-2.5" />
-                            <span>{item.price} QC</span>
-                          </span>
-                        )}
-                      </div>
-                    );
-                  })}
-
-                  {/* Mystery Free Reward: Luxury Gold Shimmer Special Title */}
-                  <div
-                    className={`relative overflow-hidden md:col-span-2 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5 px-2.5 py-2 border transition-colors bg-gradient-to-r from-[#1D1504] via-[#100C02] to-[#1D1504] ${
-                      isGoldSpecialEquipped
-                        ? 'border-[#FEF08A] shadow-[0_0_22px_rgba(250,204,21,0.4)]'
-                        : isGoldSpecialOwned
-                        ? 'border-[#FACC15]/85 shadow-[0_0_16px_rgba(250,204,21,0.22)]'
-                        : 'border-[#FACC15]/40'
-                    }`}
-                  >
-                    <div aria-hidden="true" className="pointer-events-none luxury-gold-sweep-bar opacity-45" />
-                    <div className="relative z-10 min-w-0 flex-1 space-y-1">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 bg-[#FACC15] text-[#140D02] font-mono-num text-[8px] font-black tracking-[0.14em] uppercase shrink-0">
-                          <Sparkles className="w-2.5 h-2.5 shrink-0" />
-                          <span>{th ? 'พิเศษ · ทองคำ' : zh ? '特别金色称号' : 'LUXURY GOLD'}</span>
-                        </span>
-                        <span className="font-mono-num text-[10px] text-[#FEF08A]/90 truncate">
-                          {isGoldSpecialOwned
-                            ? isGoldSpecialEquipped
-                              ? th
-                                ? 'กำลังสวมใส่อยู่'
-                                : zh
-                                ? '当前已装备'
-                                : 'Currently equipped'
-                              : th
-                              ? 'ครอบครองแล้ว'
-                              : zh
-                              ? '已拥有 · 未装备'
-                              : 'Owned · Ready'
-                            : th
-                            ? 'ยังไม่ครอบครอง (กดรับฟรีในร้านค้าควอนตัม)'
-                            : zh
-                            ? '未解锁 (前往量子商店免费领取)'
-                            : 'Locked (Claim free in Quantum Shop)'}
-                        </span>
-                      </div>
-                      <GoldShimmerTitle
-                        language={language}
-                        variant="selector"
-                        muted={!isGoldSpecialOwned}
-                        className="w-full"
-                      />
-                    </div>
-
-                    {isGoldSpecialOwned ? (
-                      <button
-                        type="button"
-                        disabled={saving}
-                        onClick={() =>
-                          void persistCustomization({
-                            equippedTitle: isGoldSpecialEquipped
-                              ? getHighestUnlockedTitle(profile)
-                              : 'gratitude_gold',
-                          })
-                        }
-                        className={`relative z-10 px-2.5 py-1.5 border font-pixel text-[10px] font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors disabled:opacity-50 ${
-                          isGoldSpecialEquipped
-                            ? 'bg-slate-900 hover:bg-rose-950/60 border-[#FACC15]/75 hover:border-rose-400/70 text-[#FEF08A] hover:text-rose-200'
-                            : 'bg-gradient-to-b from-[#FDE047] to-[#CA8A04] hover:from-[#FEF08A] hover:to-[#EAB308] border-[#FEF9C3] text-slate-950 shadow-[0_0_14px_rgba(250,204,21,0.35)]'
-                        }`}
-                      >
-                        {isGoldSpecialEquipped
-                          ? th
-                            ? 'ถอดออก (ค่าเริ่มต้น)'
-                            : zh
-                            ? '卸下 (恢复默认)'
-                            : 'UNEQUIP (DEFAULT)'
-                          : th
-                          ? 'สวมใส่'
-                          : zh
-                          ? '装备'
-                          : 'EQUIP'}
-                      </button>
-                    ) : (
-                      <span className="relative z-10 inline-flex items-center gap-1 px-2 py-1 border border-[#FACC15]/45 bg-[#120C02] font-pixel text-[9px] text-[#FEF08A]/85 shrink-0">
-                        <Lock className="w-2.5 h-2.5" />
-                        <span>{th ? 'ฟรีในร้านค้า' : zh ? '商店免费' : 'FREE'}</span>
-                      </span>
-                    )}
                   </div>
                 </div>
               </div>
@@ -1157,33 +925,44 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
                 )}
               </div>
             </>
-          ) : (
+          ) : activeTab === 'trophies' ? (
             <>
-              {/* Trophy Vault (14 Trophies: 7 Quantum Ranks + 7 Apex Trophies) */}
+              {/* Trophy Vault (24 Trophies: 7 Quantum Ranks + 10 Milestone Trophies + 7 Apex Trophies) */}
               <div className="space-y-2.5 min-w-0 max-w-full">
                 <div className="flex items-center justify-between gap-2 text-xs font-semibold text-slate-200 min-w-0">
                   <div className="flex items-center gap-2 min-w-0">
                     <Trophy className="w-4 h-4 text-[#FACC15] shrink-0" />
                     <span className="truncate">
                       {th
-                        ? `ตู้โชว์ถ้วยรางวัล (Trophy Vault · ${unlockedTrophyCount}/14)`
+                        ? `ตู้โชว์ถ้วยรางวัล (Trophy Vault · ${unlockedTrophyCount}/${MAX_TROPHY_COUNT})`
                         : zh
-                        ? `量子奖杯陈列柜（${unlockedTrophyCount}/14）`
-                        : `Trophy Vault (${unlockedTrophyCount}/14)`}
+                        ? `量子奖杯陈列柜（${unlockedTrophyCount}/${MAX_TROPHY_COUNT}）`
+                        : `Trophy Vault (${unlockedTrophyCount}/${MAX_TROPHY_COUNT})`}
                     </span>
                   </div>
                   <span className="font-mono-num text-[11px] text-[var(--theme-accent)] shrink-0">
-                    {Math.round((unlockedTrophyCount / 14) * 100)}%
+                    {Math.round((unlockedTrophyCount / MAX_TROPHY_COUNT) * 100)}%
                   </span>
                 </div>
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-2 md:gap-2.5 w-full max-w-full">
                   {ALL_TROPHY_ORDER.map((rId) => {
                     const apex = isApexTrophyId(rId);
+                    const milestone = isMilestoneTrophyId(rId);
                     const apexMeta = apex ? APEX_TROPHIES[rId] : null;
-                    const rankInfo = !apex ? QUANTUM_RANKS[rId as QuantumRankId] : null;
+                    const milestoneMeta = milestone ? MILESTONE_TROPHIES[rId] : null;
+                    const rankInfo = !apex && !milestone ? QUANTUM_RANKS[rId as QuantumRankId] : null;
+                    const isApexBadge = apex || milestoneMeta?.badge === 'APEX';
                     const unlocked = isTrophyUnlocked(rId);
-                    const accent = apexMeta ? apexMeta.color : rankInfo!.color;
-                    const titleEn = apexMeta ? apexMeta.titleEn : rankInfo!.titleEn;
+                    const accent = apexMeta
+                      ? apexMeta.color
+                      : milestoneMeta
+                      ? milestoneMeta.color
+                      : rankInfo!.color;
+                    const titleEn = apexMeta
+                      ? apexMeta.titleEn
+                      : milestoneMeta
+                      ? milestoneMeta.titleEn
+                      : rankInfo!.titleEn;
                     const subLabel = apexMeta
                       ? unlocked
                         ? th
@@ -1196,6 +975,18 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
                         : zh
                         ? apexMeta.descZh
                         : apexMeta.descEn
+                      : milestoneMeta
+                      ? unlocked
+                        ? th
+                          ? milestoneMeta.titleTh
+                          : zh
+                          ? milestoneMeta.titleZh
+                          : milestoneMeta.titleEn
+                        : th
+                        ? milestoneMeta.descTh
+                        : zh
+                        ? milestoneMeta.descZh
+                        : milestoneMeta.descEn
                       : unlocked
                       ? th
                         ? rankInfo!.titleTh
@@ -1209,6 +1000,27 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
                       : 'Locked';
 
                     const isPinned = (profile.pinnedShowcase ?? []).includes(rId);
+                    const milestoneCardClass = milestoneMeta
+                      ? milestoneMeta.effect === 'none'
+                        ? 'bg-[#0B111E] border-slate-600/60'
+                        : milestoneMeta.effect === 'indigo'
+                        ? 'bg-[#090B24]/85 border-indigo-400/45 shadow-[0_0_8px_rgba(99,102,241,0.16)]'
+                        : milestoneMeta.effect === 'pulse'
+                        ? 'bg-[#090F22]/85 border-sky-400/45 milestone-pulse-subtle'
+                        : milestoneMeta.effect === 'shimmer'
+                        ? 'bg-[#1A0D0A]/85 border-orange-400/45 shadow-[0_0_8px_rgba(251,146,60,0.14)]'
+                        : milestoneMeta.effect === 'soft_glow'
+                        ? 'bg-[#07131A]/85 border-emerald-300/45 shadow-[0_0_10px_rgba(110,231,183,0.14)]'
+                        : milestoneMeta.effect === 'aurora'
+                        ? 'bg-[#100920]/85 border-violet-300/50 shadow-[0_0_10px_rgba(167,139,250,0.18)]'
+                        : rId === 'trophy_foam_survivor'
+                        ? 'bg-[#160A20]/80 border-fuchsia-400/40'
+                        : rId === 'trophy_tachyon_pulse'
+                        ? 'bg-[#061322]/80 border-sky-400/35'
+                        : rId === 'trophy_polyglot_prism'
+                        ? 'bg-[#06171A]/80 border-teal-400/35'
+                        : 'bg-[#191308]/80 border-amber-400/35'
+                      : '';
 
                     return (
                       <div
@@ -1217,15 +1029,23 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
                           isPinned
                             ? 'bg-[var(--theme-bg-elevated)] border-amber-400 shadow-[0_0_12px_rgba(250,204,21,0.25)]'
                             : unlocked
-                            ? apex
+                            ? milestone
+                              ? milestoneCardClass
+                              : apex
                               ? 'bg-[var(--theme-bg-elevated)] border-amber-400/55 shadow-[0_0_12px_rgba(250,204,21,0.12)]'
                               : 'bg-[var(--theme-bg-surface)] border-slate-700'
                             : 'bg-[var(--theme-bg-root)]/85 border-slate-800/80'
                         }`}
                       >
-                        <div className="w-full flex items-center justify-between text-[9px] font-pixel mb-1 min-w-0">
-                          <span className={apex ? 'text-amber-300/80' : 'text-cyan-400/75'}>
-                            {apex ? 'APEX' : 'RANK'}
+                        {unlocked && milestoneMeta?.effect === 'shimmer' && (
+                          <span aria-hidden="true" className="milestone-shimmer-line" />
+                        )}
+                        {unlocked && milestoneMeta?.effect === 'aurora' && (
+                          <span aria-hidden="true" className="milestone-aurora-line" />
+                        )}
+                        <div className="relative z-10 w-full flex items-center justify-between text-[9px] font-pixel mb-1 min-w-0">
+                          <span className={isApexBadge ? 'text-amber-300/80' : 'text-cyan-400/75'}>
+                            {isApexBadge ? 'APEX' : 'RANK'}
                           </span>
                           <div className="flex items-center gap-1 shrink-0">
                             {unlocked ? (
@@ -1258,16 +1078,16 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
                             )}
                           </div>
                         </div>
-                        <div className={unlocked ? '' : 'brightness-0 opacity-25'}>
+                        <div className={`relative z-10 ${unlocked ? '' : 'brightness-0 opacity-25'}`}>
                           <QuantumTrophy rankId={rId} className="w-10 h-10 md:w-12 md:h-12" />
                         </div>
                         <div
-                          className="font-pixel text-[9px] md:text-[10px] font-bold mt-1.5 leading-tight line-clamp-2 w-full break-words"
+                          className="relative z-10 font-pixel text-[9px] md:text-[10px] font-bold mt-1.5 leading-tight line-clamp-2 w-full break-words"
                           style={{ color: unlocked ? accent : '#64748B' }}
                         >
                           {titleEn}
                         </div>
-                        <div className="text-[9px] md:text-[10px] text-slate-400 leading-tight line-clamp-2 mt-1 w-full break-words">
+                        <div className="relative z-10 text-[9px] md:text-[10px] text-slate-400 leading-tight line-clamp-2 mt-1 w-full break-words">
                           {subLabel}
                         </div>
                       </div>
@@ -1275,9 +1095,11 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
                   })}
                 </div>
               </div>
-
+            </>
+          ) : activeTab === 'achievements' ? (
+            <>
               {/* Achievements Section (20 Medals across 4 Branches) */}
-              <div className="space-y-3 pt-2 border-t border-slate-800/90">
+              <div className="space-y-3 min-w-0 max-w-full">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2 text-xs font-semibold text-slate-200">
                     <Award className="w-4 h-4 text-[var(--theme-accent)]" />
@@ -1455,19 +1277,11 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
                   })}
                 </div>
               </div>
-
-              {/* Rarest Discoveries Archive */}
-              <div className="space-y-2">
-                <div className="flex items-center gap-2 text-xs font-semibold text-slate-200">
-                  <Sparkles className="w-4 h-4 text-[#F472B6]" />
-                  <span>
-                    {th
-                      ? `คลังคำตอบระดับตำนาน (Quark & Planck · ${profile.rarestAnswers.length})`
-                      : zh
-                      ? `稀有观测档案馆（夸克 & 普朗克 · ${profile.rarestAnswers.length}）`
-                      : `Rarest Discoveries Archive (${profile.rarestAnswers.length})`}
-                  </span>
-                </div>
+            </>
+          ) : (
+            <>
+              {/* Rarest Discoveries Archive (heading & counter live in the tab bar) */}
+              <div className="min-w-0 max-w-full">
                 {profile.rarestAnswers.length === 0 ? (
                   <div className="text-xs text-slate-400 py-5 text-center border border-slate-800 bg-[var(--theme-bg-surface)]/40">
                     {th
@@ -1631,14 +1445,7 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
                   ) : draftTitle === 'gratitude_gold' ? (
                     <GoldShimmerTitle language={language} variant="card" showSpecialTag />
                   ) : (
-                    (() => {
-                      const draftMeta = getTitleMeta(draftTitle);
-                      return (
-                        <div className="text-xs font-medium" style={{ color: draftMeta.accentColor }}>
-                          {th ? draftMeta.titleTh : zh ? draftMeta.titleZh : draftMeta.titleEn}
-                        </div>
-                      );
-                    })()
+                    <ResearcherTitleBadge titleId={draftTitle} language={language} variant="card" />
                   )}
                 </div>
               </div>
@@ -1840,6 +1647,7 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
                       const selected = draftTitle === t.id;
                       const isLimitedTitle = t.tier === 'limited';
                       const isGoldTitle = t.tier === 'gold_special';
+                      const mStyle = MILESTONE_TITLE_STYLES[t.id];
                       return (
                         <button
                           key={t.id}
@@ -1853,9 +1661,9 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
                                 : t.id
                             )
                           }
-                          className={`relative min-w-0 max-w-full w-full overflow-hidden flex flex-col gap-1.5 p-2.5 border-2 text-left transition-all ${
+                          className={`relative min-w-0 max-w-full w-full overflow-hidden flex flex-col gap-1.5 p-2.5 text-left transition-all ${
                             isLimitedTitle
-                              ? `sm:col-span-2 chaos-void-card-shell bg-gradient-to-br from-[#021A0B] via-[#010C05] to-[#000502] ${
+                              ? `border-2 sm:col-span-2 chaos-void-card-shell bg-gradient-to-br from-[#021A0B] via-[#010C05] to-[#000502] ${
                                   selected
                                     ? 'border-[#00FF66] shadow-[0_0_24px_rgba(0,255,102,0.45)]'
                                     : unlocked
@@ -1863,20 +1671,34 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
                                     : 'border-[#00FF66]/35 opacity-75 cursor-not-allowed'
                                 }`
                               : isGoldTitle
-                              ? `sm:col-span-2 bg-gradient-to-br from-[#1F1604] via-[#100B02] to-[#1F1604] ${
+                              ? `border-2 sm:col-span-2 bg-gradient-to-br from-[#1F1604] via-[#100B02] to-[#1F1604] ${
                                   selected
                                     ? 'border-[#FEF08A] shadow-[0_0_24px_rgba(250,204,21,0.5)]'
                                     : unlocked
                                     ? 'border-[#FACC15]/85 hover:border-[#FEF08A] cursor-pointer'
                                     : 'border-[#FACC15]/35 opacity-75 cursor-not-allowed'
                                 }`
+                              : mStyle
+                              ? `border ${mStyle.cardBgClass} ${
+                                  selected
+                                    ? 'border-[var(--theme-accent)] ring-1 ring-[var(--theme-accent)]/60 shadow-[0_0_12px_rgba(var(--theme-glow-rgb),0.25)]'
+                                    : unlocked
+                                    ? `${mStyle.cardBorderClass} ${mStyle.cardGlowClass} hover:brightness-110 cursor-pointer`
+                                    : 'border-slate-800/80 opacity-65 cursor-not-allowed'
+                                }`
                               : selected
-                              ? 'bg-[rgba(var(--theme-glow-rgb),0.2)] border-[var(--theme-accent)] shadow-[0_0_16px_rgba(var(--theme-glow-rgb),0.4)]'
+                              ? 'border-2 bg-[rgba(var(--theme-glow-rgb),0.2)] border-[var(--theme-accent)] shadow-[0_0_16px_rgba(var(--theme-glow-rgb),0.4)]'
                               : unlocked
-                              ? 'bg-[var(--theme-bg-surface)] border-slate-700 hover:border-slate-500 cursor-pointer'
-                              : 'bg-[var(--theme-bg-root)] border-slate-800 opacity-65 cursor-not-allowed'
+                              ? 'border-2 bg-[var(--theme-bg-surface)] border-slate-700 hover:border-slate-500 cursor-pointer'
+                              : 'border-2 bg-[var(--theme-bg-root)] border-slate-800 opacity-65 cursor-not-allowed'
                           }`}
                         >
+                          {mStyle && unlocked && mStyle.effect === 'shimmer' && (
+                            <span aria-hidden="true" className="milestone-shimmer-line" />
+                          )}
+                          {mStyle && unlocked && mStyle.effect === 'aurora' && (
+                            <span aria-hidden="true" className="milestone-aurora-line" />
+                          )}
                           {selected && (
                             <span
                               className={`absolute top-2 right-2 z-20 w-4 h-4 flex items-center justify-center ${
@@ -1944,16 +1766,45 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
                             </>
                           ) : (
                             <>
-                              <div
-                                className="text-xs font-bold truncate pr-6"
-                                style={{ color: unlocked ? t.accentColor : '#64748B' }}
-                              >
-                                {!unlocked && (
-                                  <Lock className="w-2.5 h-2.5 inline text-amber-300 mr-1 -mt-0.5" />
-                                )}
-                                {th ? t.titleTh : zh ? t.titleZh : t.titleEn}
+                              <div className="relative z-10 flex items-center justify-between gap-2 pr-6">
+                                <div className="flex items-center gap-1.5 min-w-0">
+                                  {!unlocked && (
+                                    <Lock className="w-2.5 h-2.5 text-amber-300 shrink-0" />
+                                  )}
+                                  <span
+                                    className={`text-xs font-bold truncate ${
+                                      mStyle && unlocked ? mStyle.textClass : ''
+                                    }`}
+                                    style={
+                                      mStyle && unlocked
+                                        ? undefined
+                                        : { color: unlocked ? t.accentColor : '#64748B' }
+                                    }
+                                  >
+                                    {th ? t.titleTh : zh ? t.titleZh : t.titleEn}
+                                  </span>
+                                </div>
+                                <span
+                                  className={`font-mono-num text-[9px] px-1 py-[1px] border shrink-0 ${
+                                    unlocked
+                                      ? 'border-emerald-400/40 text-emerald-300/85 bg-emerald-950/30'
+                                      : 'border-slate-700/80 text-slate-500 bg-slate-900/60'
+                                  }`}
+                                >
+                                  {unlocked
+                                    ? th
+                                      ? 'ปลดล็อกแล้ว'
+                                      : zh
+                                      ? '已解锁'
+                                      : 'UNLOCKED'
+                                    : th
+                                    ? 'ล็อก'
+                                    : zh
+                                    ? '未解锁'
+                                    : 'LOCKED'}
+                                </span>
                               </div>
-                              <div className="text-[10px] text-slate-400 leading-tight">
+                              <div className="relative z-10 text-[10px] text-slate-400 leading-tight">
                                 {th ? t.unlockHintTh : zh ? t.unlockHintZh : t.unlockHintEn}
                               </div>
                             </>

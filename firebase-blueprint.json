@@ -153,6 +153,16 @@
             "trilingual_prism",
             "event_horizon_flare",
             "eternal_starlight",
+            "collector_slate",
+            "tachyon_rim",
+            "polyglot_arc",
+            "foam_ring",
+            "horizon_bezel",
+            "abyssal_frame",
+            "relativistic_halo",
+            "breaker_edge",
+            "atomic_matrix",
+            "singularity_crown",
             "quantum_aureole"
           ],
           "description": "Selected pixel art frame ID."
@@ -166,6 +176,16 @@
             "quark_architect_role",
             "singularity_director",
             "grand_overseer",
+            "quantum_collector",
+            "tachyon_sprinter",
+            "polyglot_explorer",
+            "foam_survivor",
+            "horizon_tactician",
+            "abyssal_seeker",
+            "relativistic_master",
+            "event_horizon_breaker",
+            "atomic_encyclopedia",
+            "unbroken_singularity",
             "chaos_void",
             "gratitude_gold"
           ],
@@ -178,7 +198,7 @@
         },
         "unlockedRanks": {
           "type": "array",
-          "description": "List of TrophyId trophies unlocked (max 14)."
+          "description": "List of TrophyId trophies unlocked (max 24)."
         },
         "unlockedAchievements": {
           "type": "array",
@@ -373,6 +393,16 @@
             "trilingual_prism",
             "event_horizon_flare",
             "eternal_starlight",
+            "collector_slate",
+            "tachyon_rim",
+            "polyglot_arc",
+            "foam_ring",
+            "horizon_bezel",
+            "abyssal_frame",
+            "relativistic_halo",
+            "breaker_edge",
+            "atomic_matrix",
+            "singularity_crown",
             "quantum_aureole"
           ],
           "description": "Equipped pixel art frame ID."
@@ -390,6 +420,16 @@
             "quark_architect_role",
             "singularity_director",
             "grand_overseer",
+            "quantum_collector",
+            "tachyon_sprinter",
+            "polyglot_explorer",
+            "foam_survivor",
+            "horizon_tactician",
+            "abyssal_seeker",
+            "relativistic_master",
+            "event_horizon_breaker",
+            "atomic_encyclopedia",
+            "unbroken_singularity",
             "chaos_void",
             "gratitude_gold"
           ],

@@ -4,6 +4,7 @@ import {
   ApexTrophyId,
   GameMode,
   Language,
+  MilestoneTrophyId,
   ProgressionStats,
   ResearcherProfile,
   RoundResult,
@@ -173,6 +174,166 @@ export const APEX_TROPHIES: Record<ApexTrophyId, ApexTrophyMeta> = {
   },
 };
 
+export interface MilestoneTrophyMeta {
+  id: MilestoneTrophyId;
+  badge: 'RANK' | 'APEX';
+  rarityRank: number;
+  titleEn: string;
+  titleTh: string;
+  titleZh: string;
+  descTh: string;
+  descEn: string;
+  descZh: string;
+  color: string;
+  effect: 'none' | 'subtle' | 'indigo' | 'pulse' | 'shimmer' | 'soft_glow' | 'aurora';
+}
+
+export const MILESTONE_TROPHIES: Record<MilestoneTrophyId, MilestoneTrophyMeta> = {
+  trophy_data_scribe: {
+    id: 'trophy_data_scribe',
+    badge: 'RANK',
+    rarityRank: 1,
+    titleEn: 'DATA SCRIBE',
+    titleTh: 'ถ้วยผู้จดบันทึก',
+    titleZh: '数据记录杯',
+    descTh: 'ตอบคำถามถูกต้องสะสมครบ 50 ข้อ',
+    descEn: 'Answer 50 questions correctly across all modes',
+    descZh: '累计答对 50 道题目',
+    color: '#CBD5E1',
+    effect: 'none',
+  },
+  trophy_tachyon_pulse: {
+    id: 'trophy_tachyon_pulse',
+    badge: 'RANK',
+    rarityRank: 2,
+    titleEn: 'TACHYON PULSE',
+    titleTh: 'ถ้วยชีพจรความเร็ว',
+    titleZh: '快子脉冲杯',
+    descTh: 'ตอบถูกด้วยโบนัส Speed x2.0 สะสมครบ 10 ครั้ง',
+    descEn: 'Accumulate 10 Speed x2.0 answers',
+    descZh: '累计达成 10 次 Speed x2.0 极速作答',
+    color: '#7DD3FC',
+    effect: 'subtle',
+  },
+  trophy_polyglot_prism: {
+    id: 'trophy_polyglot_prism',
+    badge: 'RANK',
+    rarityRank: 3,
+    titleEn: 'POLYGLOT PRISM',
+    titleTh: 'ถ้วยปริซึมพหุภาษา',
+    titleZh: '三语棱镜杯',
+    descTh: 'ตอบถูกครบ TH/EN/ZH ภาษาละ 10 ข้อ (สะสม 30+ ข้อ)',
+    descEn: 'Answer correctly in TH/EN/ZH (10 each / 30+ total)',
+    descZh: '使用 TH/EN/ZH 三语各答对 10 题（累计 30+ 题）',
+    color: '#6EE7B7',
+    effect: 'subtle',
+  },
+  trophy_foam_survivor: {
+    id: 'trophy_foam_survivor',
+    badge: 'RANK',
+    rarityRank: 4,
+    titleEn: 'FOAM SURVIVOR',
+    titleTh: 'ถ้วยผู้รอดชีวิตโฟม',
+    titleZh: '泡沫幸存杯',
+    descTh: 'Quantum Foam 30s ตอบได้ 10 ข้อขึ้นไปในรอบเดียว',
+    descEn: 'Clear 10+ prompts in a single Quantum Foam 30s run',
+    descZh: '量子泡沫 30s 单局达成 10 题以上',
+    color: '#F0ABFC',
+    effect: 'subtle',
+  },
+  trophy_horizon_scout: {
+    id: 'trophy_horizon_scout',
+    badge: 'RANK',
+    rarityRank: 5,
+    titleEn: 'HORIZON SCOUT',
+    titleTh: 'ถ้วยหน่วยลาดตระเวนขอบฟ้า',
+    titleZh: '视界侦察杯',
+    descTh: 'เล่นจบโหมด Event Horizon สะสมครบ 5 รอบ',
+    descEn: 'Complete 5 Event Horizon ranked runs',
+    descZh: '累计完成 5 局事件视界排位赛',
+    color: '#FDE68A',
+    effect: 'subtle',
+  },
+  trophy_abyssal_core: {
+    id: 'trophy_abyssal_core',
+    badge: 'APEX',
+    rarityRank: 6,
+    titleEn: 'ABYSSAL CORE',
+    titleTh: 'ถ้วยแกนห้วงลึก',
+    titleZh: '深渊核心杯',
+    descTh: 'คำตอบระดับ Quark & Planck สะสมครบ 25 ข้อ',
+    descEn: 'Collect 25 Quark & Planck answers',
+    descZh: '累计获得 25 个夸克 & 普朗克级答案',
+    color: '#A5B4FC',
+    effect: 'indigo',
+  },
+  trophy_relativistic_arc: {
+    id: 'trophy_relativistic_arc',
+    badge: 'APEX',
+    rarityRank: 7,
+    titleEn: 'RELATIVISTIC ARC',
+    titleTh: 'ถ้วยโค้งความเร็วแสง',
+    titleZh: '相对论光弧杯',
+    descTh: 'Speed x2.0 ต่อเนื่อง 5 ข้อ หรือสะสมครบ 50 ครั้ง',
+    descEn: 'Reach a 5 Speed x2.0 streak or 50 total hits',
+    descZh: '达成 5 连 Speed x2.0 或累计 50 次',
+    color: '#93C5FD',
+    effect: 'pulse',
+  },
+  trophy_horizon_breaker: {
+    id: 'trophy_horizon_breaker',
+    badge: 'APEX',
+    rarityRank: 8,
+    titleEn: 'HORIZON BREAKER',
+    titleTh: 'ถ้วยผู้ทลายขอบฟ้า',
+    titleZh: '视界突破杯',
+    descTh: 'จบ Event Horizon แบบ Flawless 1 ครั้ง',
+    descEn: 'Complete 1 flawless Event Horizon run',
+    descZh: '零失误通关 1 局事件视界排位赛',
+    color: '#FDBA74',
+    effect: 'shimmer',
+  },
+  trophy_atomic_codex: {
+    id: 'trophy_atomic_codex',
+    badge: 'APEX',
+    rarityRank: 9,
+    titleEn: 'ATOMIC CODEX',
+    titleTh: 'ถ้วยบันทึกอะตอม',
+    titleZh: '原子典籍杯',
+    descTh: 'ค้นพบ 500 โจทย์ หรือคำตอบระดับตำนานครบ 150 ข้อ',
+    descEn: 'Discover 500 prompts or 150 legendary answers',
+    descZh: '探索 500 道题目或收录 150 个传奇词条',
+    color: '#6EE7B7',
+    effect: 'soft_glow',
+  },
+  trophy_unbroken_crown: {
+    id: 'trophy_unbroken_crown',
+    badge: 'APEX',
+    rarityRank: 10,
+    titleEn: 'UNBROKEN CROWN',
+    titleTh: 'ถ้วยเอกฐานไร้พ่าย',
+    titleZh: '不败奇点冠',
+    descTh: 'แตะแรงก์ Singularity หรือเก็บถ้วย/เหรียญตราครบ',
+    descEn: 'Reach Singularity rank or unlock all other trophies & medals',
+    descZh: '达到奇点段位或集齐全部其余奖杯与徽章',
+    color: '#C4B5FD',
+    effect: 'aurora',
+  },
+};
+
+export const MILESTONE_TROPHY_ORDER: MilestoneTrophyId[] = [
+  'trophy_data_scribe',
+  'trophy_tachyon_pulse',
+  'trophy_polyglot_prism',
+  'trophy_foam_survivor',
+  'trophy_horizon_scout',
+  'trophy_abyssal_core',
+  'trophy_relativistic_arc',
+  'trophy_horizon_breaker',
+  'trophy_atomic_codex',
+  'trophy_unbroken_crown',
+];
+
 export const APEX_TROPHY_ORDER: ApexTrophyId[] = [
   'event_horizon_sovereign',
   'eternal_singularity_star',
@@ -191,11 +352,24 @@ export const ALL_TROPHY_ORDER: TrophyId[] = [
   'observer_trapper',
   'macroscopic_citizen',
   'decoherence',
+  ...MILESTONE_TROPHY_ORDER,
   ...APEX_TROPHY_ORDER,
 ];
 
+export const MAX_TROPHY_COUNT = ALL_TROPHY_ORDER.length;
+
 export function isApexTrophyId(id: string): id is ApexTrophyId {
   return id in APEX_TROPHIES;
+}
+
+export function isMilestoneTrophyId(id: string): id is MilestoneTrophyId {
+  return id in MILESTONE_TROPHIES;
+}
+
+export function isTrophyApexBadge(id: TrophyId): boolean {
+  if (isApexTrophyId(id)) return true;
+  if (isMilestoneTrophyId(id)) return MILESTONE_TROPHIES[id].badge === 'APEX';
+  return false;
 }
 
 export function isApexTrophyUnlocked(
@@ -224,6 +398,64 @@ export function isApexTrophyUnlocked(
       return prog.correctLanguages.length >= 3;
     case 'unbroken_anomaly':
       return prog.eventHorizonFlawlessRuns >= 1;
+  }
+}
+
+export function isMilestoneTrophyUnlocked(
+  trophyId: MilestoneTrophyId,
+  profile: Pick<
+    ResearcherProfile,
+    'unlockedRanks' | 'ehPeakRankStep' | 'ehRankStep' | 'rarestAnswers' | 'progressionStats'
+  > &
+    Partial<
+      Pick<
+        ResearcherProfile,
+        'stats' | 'recentRuns' | 'ehRuns' | 'seenPromptIds' | 'unlockedAchievements'
+      >
+    >,
+  resolvedRankSet?: Set<string>
+): boolean {
+  if (profile.unlockedRanks.includes(trophyId) || resolvedRankSet?.has(trophyId)) return true;
+  const prog = sanitizeProgressionStats(profile.progressionStats);
+  const peakEh = Math.max(profile.ehPeakRankStep ?? 0, profile.ehRankStep ?? 0);
+  const totalCorrect = profile.stats?.totalCorrect ?? 0;
+  const rareTotal = (profile.stats?.totalQuarkCuts ?? 0) + (profile.stats?.totalPlanckHits ?? 0);
+  const archiveCount = profile.rarestAnswers?.length ?? 0;
+  const rankCheck = (id: string) =>
+    Boolean(profile.unlockedRanks?.includes(id) || resolvedRankSet?.has(id));
+
+  switch (trophyId) {
+    case 'trophy_data_scribe':
+      return totalCorrect >= 50;
+    case 'trophy_tachyon_pulse':
+      return prog.speed2xCount >= 10;
+    case 'trophy_polyglot_prism':
+      return prog.correctLanguages.length >= 3 && totalCorrect >= 30;
+    case 'trophy_foam_survivor':
+      return (
+        prog.quantumFoamNoHitBest >= 10 ||
+        Boolean(profile.recentRuns?.some((r) => r.mode === 'endless' && r.promptsCount >= 10))
+      );
+    case 'trophy_horizon_scout':
+      return (profile.ehRuns ?? 0) >= 5;
+    case 'trophy_abyssal_core':
+      return rareTotal >= 25 || archiveCount >= 25;
+    case 'trophy_relativistic_arc':
+      return prog.maxSpeed2xStreak >= 5 || prog.speed2xCount >= 50;
+    case 'trophy_horizon_breaker':
+      return prog.eventHorizonFlawlessRuns >= 1 || rankCheck('unbroken_anomaly');
+    case 'trophy_atomic_codex':
+      return (profile.seenPromptIds?.length ?? 0) >= 500 || archiveCount >= 150;
+    case 'trophy_unbroken_crown': {
+      const otherTrophyIds = ALL_TROPHY_ORDER.filter((id) => id !== 'trophy_unbroken_crown');
+      const otherUnlockedCount = otherTrophyIds.filter((id) => rankCheck(id)).length;
+      const achCount = profile.unlockedAchievements?.length ?? 0;
+      return (
+        peakEh >= 15 ||
+        rankCheck('event_horizon_sovereign') ||
+        (otherUnlockedCount >= otherTrophyIds.length && achCount >= ACHIEVEMENTS.length)
+      );
+    }
   }
 }
 
@@ -688,7 +920,7 @@ export function updateProgressionStatsForRound(
 }
 
 export interface ProgressionUnlockResult {
-  newlyUnlockedTrophies: ApexTrophyId[];
+  newlyUnlockedTrophies: Array<ApexTrophyId | MilestoneTrophyId>;
   newlyUnlockedAchievements: AchievementMeta[];
   bonusXpGranted: number;
   nextUnlockedRanks: string[];
@@ -704,7 +936,7 @@ export function evaluateProgressionUnlocks(
     rankSet.add(extraRankId);
   }
 
-  const newlyUnlockedTrophies: ApexTrophyId[] = [];
+  const newlyUnlockedTrophies: Array<ApexTrophyId | MilestoneTrophyId> = [];
   for (const trophyId of APEX_TROPHY_ORDER) {
     if (!rankSet.has(trophyId) && isApexTrophyUnlocked(trophyId, profile)) {
       rankSet.add(trophyId);
@@ -724,11 +956,23 @@ export function evaluateProgressionUnlocks(
     }
   }
 
+  const evalProfile = {
+    ...profile,
+    unlockedRanks: Array.from(rankSet),
+    unlockedAchievements: Array.from(achSet),
+  };
+  for (const trophyId of MILESTONE_TROPHY_ORDER) {
+    if (!rankSet.has(trophyId) && isMilestoneTrophyUnlocked(trophyId, evalProfile, rankSet)) {
+      rankSet.add(trophyId);
+      newlyUnlockedTrophies.push(trophyId);
+    }
+  }
+
   return {
     newlyUnlockedTrophies,
     newlyUnlockedAchievements,
     bonusXpGranted,
-    nextUnlockedRanks: Array.from(rankSet).slice(0, 14),
+    nextUnlockedRanks: Array.from(rankSet).slice(0, MAX_TROPHY_COUNT),
     nextUnlockedAchievements: Array.from(achSet).slice(0, 20),
   };
 }

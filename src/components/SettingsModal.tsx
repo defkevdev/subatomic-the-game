@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { BookOpen, Check, ChevronRight, Globe, Palette, Settings, ShieldCheck, Terminal, Volume2, VolumeX, X } from 'lucide-react';
+import { BookOpen, Check, ChevronRight, Eye, EyeOff, Globe, Palette, Settings, ShieldCheck, SlidersHorizontal, Terminal, Volume2, VolumeX, X } from 'lucide-react';
 import { LATEST_PATCH_VERSION } from '../data/patchNotes';
 import { Language, ThemeSkinId } from '../types/game';
 import { soundEngine } from '../utils/sound';
@@ -9,6 +9,7 @@ interface SettingsModalProps {
   language: Language;
   muted: boolean;
   themeSkin: ThemeSkinId;
+  hideSeenPrompts: boolean;
   hasUnreadPatchNotes: boolean;
   isAdmin?: boolean;
   syncNoteLoggedIn?: boolean;
@@ -16,6 +17,7 @@ interface SettingsModalProps {
   onChangeLanguage: (lang: Language) => void;
   onChangeMuted: (muted: boolean) => void;
   onChangeThemeSkin: (skin: ThemeSkinId) => void;
+  onChangeHideSeenPrompts: (hide: boolean) => void;
   onOpenGuide: () => void;
   onOpenPatchNotes: () => void;
   onOpenAdmin?: () => void;
@@ -38,6 +40,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   language,
   muted,
   themeSkin,
+  hideSeenPrompts,
   hasUnreadPatchNotes,
   isAdmin = false,
   syncNoteLoggedIn = false,
@@ -45,6 +48,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   onChangeLanguage,
   onChangeMuted,
   onChangeThemeSkin,
+  onChangeHideSeenPrompts,
   onOpenGuide,
   onOpenPatchNotes,
   onOpenAdmin,
@@ -98,11 +102,34 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     : zh
     ? '界面主题 / THEME'
     : 'THEME';
+  const gameplaySectionLabel = th
+    ? 'เกมเพลย์ / GAMEPLAY'
+    : zh
+    ? '游戏玩法 / GAMEPLAY'
+    : 'GAMEPLAY';
   const infoSectionLabel = th
     ? 'ข้อมูลระบบ / INFO'
     : zh
     ? '系统信息 / INFO'
     : 'INFO';
+
+  const handleToggleHideSeen = () => {
+    onChangeHideSeenPrompts(!hideSeenPrompts);
+    if (!muted) {
+      soundEngine.playTick();
+    }
+  };
+
+  const hideSeenLabel = th
+    ? 'ซ่อนโจทย์ที่เคยเจอแล้ว'
+    : zh
+    ? '隐藏已做过的题目'
+    : 'Hide Seen Prompts';
+  const hideSeenSub = th
+    ? 'กรองโจทย์ที่เคยเล่นผ่านไปแล้วออกจากโหมดทั่วไป (Classic / Quantum Foam)'
+    : zh
+    ? '在常规模式（Classic / Quantum Foam）中过滤已玩过的题目'
+    : 'Filter previously seen prompts out of standard modes (Classic / Quantum Foam)';
 
   const soundLabel = th ? 'เสียงเอฟเฟกต์' : zh ? '音效' : 'Sound / SFX';
   const soundSub = soundOn
@@ -378,7 +405,69 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             </div>
           </section>
 
-          {/* Dashed Divider + Section 3: System Info / Patch Notes */}
+          {/* Dashed Divider + Section 3: Gameplay */}
+          <section className="pt-4 border-t border-dashed border-[#38BDF8]/30 space-y-2">
+            <div className="flex items-center gap-1.5 font-mono-num text-[10px] sm:text-[11px] font-semibold tracking-[0.12em] text-[#7DD3FC]">
+              <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />
+              <span>{gameplaySectionLabel}</span>
+            </div>
+
+            <div className="flex items-center justify-between gap-4 py-2">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span
+                  className={`w-7 h-7 flex items-center justify-center border shrink-0 transition-colors ${
+                    hideSeenPrompts
+                      ? 'border-[#38BDF8]/60 bg-[#38BDF8]/12 text-[#7DD3FC]'
+                      : 'border-slate-700 bg-slate-900/80 text-slate-500'
+                  }`}
+                >
+                  {hideSeenPrompts ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                </span>
+                <div className="min-w-0">
+                  <div className="text-sm font-semibold text-white leading-snug">
+                    {hideSeenLabel}
+                  </div>
+                  <div className="text-[11px] text-slate-400 leading-snug mt-0.5">
+                    {hideSeenSub}
+                  </div>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                role="switch"
+                aria-checked={hideSeenPrompts}
+                aria-label={hideSeenLabel}
+                onClick={handleToggleHideSeen}
+                className="inline-flex items-center gap-2.5 shrink-0 cursor-pointer group focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#38BDF8]"
+              >
+                <span
+                  className={`font-mono-num text-[11px] font-bold tracking-[0.08em] w-7 text-right transition-colors tabular-nums ${
+                    hideSeenPrompts ? 'text-[#7DD3FC]' : 'text-slate-500'
+                  }`}
+                >
+                  {hideSeenPrompts ? 'ON' : 'OFF'}
+                </span>
+                <span
+                  className={`relative inline-flex items-center w-12 h-6 p-0.5 border transition-colors duration-150 ${
+                    hideSeenPrompts
+                      ? 'bg-[#0E3A5C] border-[#38BDF8] shadow-[0_0_14px_rgba(56,189,248,0.48)]'
+                      : 'bg-[#0B1220] border-slate-700/90 group-hover:border-slate-500'
+                  }`}
+                >
+                  <span
+                    className={`w-4.5 h-4.5 transition-transform duration-150 ease-out ${
+                      hideSeenPrompts
+                        ? 'translate-x-[22px] bg-[#7DD3FC] shadow-[0_0_10px_rgba(125,211,252,0.9)]'
+                        : 'translate-x-0 bg-slate-500'
+                    }`}
+                  />
+                </span>
+              </button>
+            </div>
+          </section>
+
+          {/* Dashed Divider + Section 4: System Info / Patch Notes */}
           <section className="pt-4 border-t border-dashed border-[#38BDF8]/30 space-y-2">
             <div className="font-mono-num text-[10px] sm:text-[11px] font-semibold tracking-[0.12em] text-[#7DD3FC]">
               {infoSectionLabel}

@@ -14,6 +14,7 @@ export interface UserPrefs {
   category: PromptCategory;
   timerSetting: TimerSetting;
   themeSkin: ThemeSkinId;
+  hideSeenPrompts: boolean;
 }
 
 export const DEFAULT_STATS: QuantumStats = {
@@ -46,6 +47,7 @@ const DEFAULT_PREFS: UserPrefs = {
   category: 'all',
   timerSetting: 30,
   themeSkin: DEFAULT_THEME_SKIN,
+  hideSeenPrompts: false,
 };
 
 export function loadStats(): QuantumStats {
@@ -204,6 +206,7 @@ export function loadPrefs(): UserPrefs {
       merged.category = 'all';
     }
     merged.themeSkin = isValidThemeSkin(merged.themeSkin) ? merged.themeSkin : fallbackTheme;
+    merged.hideSeenPrompts = Boolean(merged.hideSeenPrompts);
     return merged;
   } catch {
     return { ...DEFAULT_PREFS, themeSkin: fallbackTheme };
@@ -474,7 +477,7 @@ export function loadLocalProgression(uid: string): StoredLocalProgression | null
     const parsed = JSON.parse(raw) as Partial<StoredLocalProgression>;
     return {
       unlockedRanks: Array.isArray(parsed.unlockedRanks)
-        ? parsed.unlockedRanks.map(String).slice(0, 14)
+        ? parsed.unlockedRanks.map(String).slice(0, 24)
         : [],
       unlockedAchievements: Array.isArray(parsed.unlockedAchievements)
         ? parsed.unlockedAchievements.map(String).slice(0, 20)

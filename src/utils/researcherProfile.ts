@@ -147,6 +147,8 @@ export interface ResearcherTitleMeta {
   accentColor: string;
   isShopExclusive?: boolean;
   isMysteryReward?: boolean;
+  isMilestone?: boolean;
+  rarityRank?: number;
   tier?: 'standard' | 'limited' | 'gold_special';
 }
 
@@ -212,6 +214,126 @@ export const RESEARCHER_TITLES: ResearcherTitleMeta[] = [
     accentColor: '#C084FC',
   },
   {
+    id: 'quantum_collector',
+    titleEn: 'Quantum Collector',
+    titleTh: 'นักเก็บข้อมูลควอนตัม',
+    titleZh: '量子数据收集者',
+    unlockHintTh: 'ตอบถูกสะสมครบ 50 ข้อ',
+    unlockHintEn: 'Answer 50 questions correctly',
+    unlockHintZh: '累计答对 50 道题目',
+    accentColor: '#E2E8F0',
+    isMilestone: true,
+    rarityRank: 1,
+  },
+  {
+    id: 'tachyon_sprinter',
+    titleEn: 'Tachyon Sprinter',
+    titleTh: 'จอมสปีดอนุภาค',
+    titleZh: '快子疾行者',
+    unlockHintTh: 'Speed x2.0 สะสมครบ 10 ครั้ง',
+    unlockHintEn: 'Accumulate 10 Speed x2.0 hits',
+    unlockHintZh: '累计达成 10 次 Speed x2.0',
+    accentColor: '#7DD3FC',
+    isMilestone: true,
+    rarityRank: 2,
+  },
+  {
+    id: 'polyglot_explorer',
+    titleEn: 'Polyglot Explorer',
+    titleTh: 'นักสำรวจพหุภาษา',
+    titleZh: '三语探索者',
+    unlockHintTh: 'ตอบถูกครบทั้ง 3 ภาษา TH/EN/ZH ภาษาละ 10 ข้อ',
+    unlockHintEn: 'Answer correctly in TH/EN/ZH (10 each / 30+ total)',
+    unlockHintZh: '使用 TH/EN/ZH 三语各答对 10 题（累计 30+ 题）',
+    accentColor: '#6EE7B7',
+    isMilestone: true,
+    rarityRank: 3,
+  },
+  {
+    id: 'foam_survivor',
+    titleEn: 'Foam Survivor',
+    titleTh: 'ผู้รอดชีวิตจากโฟมควอนตัม',
+    titleZh: '量子泡沫幸存者',
+    unlockHintTh: 'Quantum Foam 30s ได้ 10 ข้อขึ้นไปในรอบเดียว',
+    unlockHintEn: 'Score 10+ prompts in one Quantum Foam 30s run',
+    unlockHintZh: '量子泡沫 30s 单局达成 10 题以上',
+    accentColor: '#F0ABFC',
+    isMilestone: true,
+    rarityRank: 4,
+  },
+  {
+    id: 'horizon_tactician',
+    titleEn: 'Horizon Tactician',
+    titleTh: 'นักวิเคราะห์ขอบฟ้าเหตุการณ์',
+    titleZh: '视界战术师',
+    unlockHintTh: 'เล่นจบ Event Horizon ครบ 5 รอบ',
+    unlockHintEn: 'Complete 5 Event Horizon runs',
+    unlockHintZh: '完成 5 局事件视界排位赛',
+    accentColor: '#FDE68A',
+    isMilestone: true,
+    rarityRank: 5,
+  },
+  {
+    id: 'abyssal_seeker',
+    titleEn: 'Abyssal Seeker',
+    titleTh: 'ผู้คลั่งไคล้ความลึก',
+    titleZh: '深渊求索者',
+    unlockHintTh: 'คำตอบระดับ Quark & Planck สะสมครบ 25 ข้อ',
+    unlockHintEn: 'Collect 25 Quark & Planck answers',
+    unlockHintZh: '累计获得 25 个夸克 & 普朗克级答案',
+    accentColor: '#A5B4FC',
+    isMilestone: true,
+    rarityRank: 6,
+  },
+  {
+    id: 'relativistic_master',
+    titleEn: 'Relativistic Master',
+    titleTh: 'ปรมาจารย์ความเร็วแสง',
+    titleZh: '相对论宗师',
+    unlockHintTh: 'Speed x2.0 ต่อเนื่อง 5 ข้อรวด หรือสะสมครบ 50 ครั้ง',
+    unlockHintEn: '5 consecutive Speed x2.0 hits or 50 total',
+    unlockHintZh: '连续 5 次或累计 50 次 Speed x2.0',
+    accentColor: '#93C5FD',
+    isMilestone: true,
+    rarityRank: 7,
+  },
+  {
+    id: 'event_horizon_breaker',
+    titleEn: 'Event Horizon Breaker',
+    titleTh: 'จอมทำลายขอบฟ้า',
+    titleZh: '视界突破者',
+    unlockHintTh: 'จบ Event Horizon แบบไม่ผิดเลย (Flawless) 1 ครั้ง',
+    unlockHintEn: 'Complete 1 Flawless Event Horizon run',
+    unlockHintZh: '零失误通关 1 局事件视界排位赛',
+    accentColor: '#FDBA74',
+    isMilestone: true,
+    rarityRank: 8,
+  },
+  {
+    id: 'atomic_encyclopedia',
+    titleEn: 'Atomic Encyclopedia',
+    titleTh: 'สารานุกรมระดับอะตอม',
+    titleZh: '原子级百科全书',
+    unlockHintTh: 'ค้นพบโจทย์ครบ 500 ข้อ หรือคำตอบระดับตำนานครบ 150 ข้อ',
+    unlockHintEn: 'Discover 500 prompts or 150 legendary answers',
+    unlockHintZh: '探索 500 道题目或收录 150 个传奇词条',
+    accentColor: '#6EE7B7',
+    isMilestone: true,
+    rarityRank: 9,
+  },
+  {
+    id: 'unbroken_singularity',
+    titleEn: 'Unbroken Singularity',
+    titleTh: 'เอกฐานผู้ไร้พ่าย',
+    titleZh: '不败奇点',
+    unlockHintTh: 'แตะแรงก์ Singularity หรือเก็บถ้วย/เหรียญตราครบ',
+    unlockHintEn: 'Reach Singularity rank or unlock all trophies & medals',
+    unlockHintZh: '达到奇点段位或集齐全部奖杯/徽章',
+    accentColor: '#C4B5FD',
+    isMilestone: true,
+    rarityRank: 10,
+  },
+  {
     id: 'chaos_void',
     titleEn: 'THE CHAOS VOID',
     titleTh: 'โกลาหลแห่งความว่างเปล่า',
@@ -242,8 +364,30 @@ export const MYSTERY_GOLD_TITLE_ID: ResearcherTitleId = 'gratitude_gold';
 export function isTitleUnlocked(
   titleId: ResearcherTitleId,
   profile: Pick<ResearcherProfile, 'highestTier' | 'level'> &
-    Partial<Pick<ResearcherProfile, 'ownedShopItems' | 'mysteryRewardClaimed'>>
+    Partial<
+      Pick<
+        ResearcherProfile,
+        | 'ownedShopItems'
+        | 'mysteryRewardClaimed'
+        | 'stats'
+        | 'progressionStats'
+        | 'recentRuns'
+        | 'ehRuns'
+        | 'ehRankStep'
+        | 'ehPeakRankStep'
+        | 'rarestAnswers'
+        | 'seenPromptIds'
+        | 'unlockedRanks'
+        | 'unlockedAchievements'
+      >
+    >
 ): boolean {
+  const prog = sanitizeProgressionStats(profile.progressionStats);
+  const peakEh = Math.max(profile.ehPeakRankStep ?? 0, profile.ehRankStep ?? 0);
+  const totalCorrect = profile.stats?.totalCorrect ?? 0;
+  const rareTotal = (profile.stats?.totalQuarkCuts ?? 0) + (profile.stats?.totalPlanckHits ?? 0);
+  const archiveCount = profile.rarestAnswers?.length ?? 0;
+
   switch (titleId) {
     case 'lab_intern':
       return true;
@@ -257,6 +401,37 @@ export function isTitleUnlocked(
       return hasReachedTier(profile.highestTier, 'krillion');
     case 'grand_overseer':
       return profile.level >= MAX_RESEARCHER_LEVEL;
+    case 'quantum_collector':
+      return totalCorrect >= 50;
+    case 'tachyon_sprinter':
+      return prog.speed2xCount >= 10;
+    case 'polyglot_explorer':
+      return prog.correctLanguages.length >= 3 && totalCorrect >= 30;
+    case 'foam_survivor':
+      return (
+        prog.quantumFoamNoHitBest >= 10 ||
+        Boolean(profile.recentRuns?.some((r) => r.mode === 'endless' && r.promptsCount >= 10))
+      );
+    case 'horizon_tactician':
+      return (profile.ehRuns ?? 0) >= 5;
+    case 'abyssal_seeker':
+      return rareTotal >= 25 || archiveCount >= 25;
+    case 'relativistic_master':
+      return prog.maxSpeed2xStreak >= 5 || prog.speed2xCount >= 50;
+    case 'event_horizon_breaker':
+      return (
+        prog.eventHorizonFlawlessRuns >= 1 ||
+        Boolean(profile.unlockedRanks?.includes('unbroken_anomaly'))
+      );
+    case 'atomic_encyclopedia':
+      return (profile.seenPromptIds?.length ?? 0) >= 500 || archiveCount >= 150;
+    case 'unbroken_singularity':
+      return (
+        peakEh >= 15 ||
+        Boolean(profile.unlockedRanks?.includes('event_horizon_sovereign')) ||
+        ((profile.unlockedRanks?.length ?? 0) >= 14 &&
+          (profile.unlockedAchievements?.length ?? 0) >= 20)
+      );
     case 'chaos_void':
       return Boolean(profile.ownedShopItems?.includes('chaos_void'));
     case 'gratitude_gold':
@@ -269,7 +444,7 @@ export function getHighestUnlockedTitle(
 ): ResearcherTitleId {
   for (let i = RESEARCHER_TITLES.length - 1; i >= 0; i--) {
     const candidate = RESEARCHER_TITLES[i];
-    if (candidate.isShopExclusive || candidate.isMysteryReward) continue;
+    if (candidate.isShopExclusive || candidate.isMysteryReward || candidate.isMilestone) continue;
     if (isTitleUnlocked(candidate.id, profile)) {
       return candidate.id;
     }
@@ -734,6 +909,106 @@ export const PIXEL_FRAMES: PixelFrameMeta[] = [
     unlockHintZh: '达成 SINGULARITY ★ 1',
   },
   {
+    id: 'collector_slate',
+    nameEn: 'Collector Slate',
+    nameTh: 'กรอบผู้เก็บข้อมูล',
+    nameZh: '数据收集者框',
+    accentColor: '#CBD5E1',
+    unlockHintTh: 'ตอบถูกสะสมครบ 50 ข้อ',
+    unlockHintEn: 'Answer 50 questions correctly',
+    unlockHintZh: '累计答对 50 道题目',
+  },
+  {
+    id: 'tachyon_rim',
+    nameEn: 'Tachyon Rim',
+    nameTh: 'กรอบสปีดอนุภาค',
+    nameZh: '快子疾行框',
+    accentColor: '#7DD3FC',
+    unlockHintTh: 'Speed x2.0 สะสมครบ 10 ครั้ง',
+    unlockHintEn: 'Accumulate 10 Speed x2.0 hits',
+    unlockHintZh: '累计达成 10 次 Speed x2.0',
+  },
+  {
+    id: 'polyglot_arc',
+    nameEn: 'Polyglot Arc',
+    nameTh: 'กรอบพหุภาษา',
+    nameZh: '三语探索框',
+    accentColor: '#6EE7B7',
+    unlockHintTh: 'ตอบถูกครบทั้ง 3 ภาษา TH/EN/ZH ภาษาละ 10 ข้อ',
+    unlockHintEn: 'Answer correctly in TH/EN/ZH (10 each / 30+ total)',
+    unlockHintZh: '使用 TH/EN/ZH 三语各答对 10 题（累计 30+ 题）',
+  },
+  {
+    id: 'foam_ring',
+    nameEn: 'Foam Ring',
+    nameTh: 'กรอบโฟมควอนตัม',
+    nameZh: '量子泡沫框',
+    accentColor: '#F0ABFC',
+    unlockHintTh: 'Quantum Foam 30s ได้ 10 ข้อขึ้นไปในรอบเดียว',
+    unlockHintEn: 'Score 10+ prompts in one Quantum Foam 30s run',
+    unlockHintZh: '量子泡沫 30s 单局达成 10 题以上',
+  },
+  {
+    id: 'horizon_bezel',
+    nameEn: 'Horizon Bezel',
+    nameTh: 'กรอบขอบฟ้าเหตุการณ์',
+    nameZh: '视界战术框',
+    accentColor: '#F59E0B',
+    unlockHintTh: 'เล่นจบ Event Horizon ครบ 5 รอบ',
+    unlockHintEn: 'Complete 5 Event Horizon runs',
+    unlockHintZh: '完成 5 局事件视界排位赛',
+  },
+  {
+    id: 'abyssal_frame',
+    nameEn: 'Abyssal Frame',
+    nameTh: 'กรอบห้วงลึก',
+    nameZh: '深渊求索框',
+    accentColor: '#818CF8',
+    unlockHintTh: 'คำตอบระดับ Quark & Planck สะสมครบ 25 ข้อ',
+    unlockHintEn: 'Collect 25 Quark & Planck answers',
+    unlockHintZh: '累计获得 25 个夸克 & 普朗克级答案',
+  },
+  {
+    id: 'relativistic_halo',
+    nameEn: 'Relativistic Halo',
+    nameTh: 'กรอบความเร็วแสง',
+    nameZh: '相对论光环框',
+    accentColor: '#93C5FD',
+    unlockHintTh: 'Speed x2.0 ต่อเนื่อง 5 ข้อรวด หรือสะสมครบ 50 ครั้ง',
+    unlockHintEn: '5 consecutive Speed x2.0 hits or 50 total',
+    unlockHintZh: '连续 5 次或累计 50 次 Speed x2.0',
+  },
+  {
+    id: 'breaker_edge',
+    nameEn: 'Breaker Edge',
+    nameTh: 'กรอบผู้ทำลายขอบฟ้า',
+    nameZh: '视界突破框',
+    accentColor: '#FDBA74',
+    unlockHintTh: 'จบ Event Horizon แบบไม่ผิดเลย (Flawless) 1 ครั้ง',
+    unlockHintEn: 'Complete 1 Flawless Event Horizon run',
+    unlockHintZh: '零失误通关 1 局事件视界排位赛',
+  },
+  {
+    id: 'atomic_matrix',
+    nameEn: 'Atomic Matrix',
+    nameTh: 'กรอบสารานุกรมอะตอม',
+    nameZh: '原子矩阵框',
+    accentColor: '#6EE7B7',
+    unlockHintTh: 'ค้นพบโจทย์ครบ 500 ข้อ หรือคำตอบระดับตำนานครบ 150 ข้อ',
+    unlockHintEn: 'Discover 500 prompts or 150 legendary answers',
+    unlockHintZh: '探索 500 道题目或收录 150 个传奇词条',
+  },
+  {
+    id: 'singularity_crown',
+    nameEn: 'Singularity Crown',
+    nameTh: 'กรอบเอกฐานผู้ไร้พ่าย',
+    nameZh: '不败奇点框',
+    accentColor: '#C4B5FD',
+    unlockHintTh: 'แตะแรงก์ Singularity หรือเก็บถ้วย/เหรียญตราครบ',
+    unlockHintEn: 'Reach Singularity rank or unlock all trophies & medals',
+    unlockHintZh: '达到奇点段位或集齐全部奖杯/徽章',
+  },
+  {
     id: 'quantum_aureole',
     nameEn: 'Quantum Aureole',
     nameTh: 'กรอบออร่าควอนตัมทองคำ',
@@ -751,12 +1026,23 @@ export function isFrameUnlocked(
     Partial<
       Pick<
         ResearcherProfile,
-        'rarestAnswers' | 'ehPeakRankStep' | 'ehRankStep' | 'progressionStats' | 'ownedShopItems'
+        | 'rarestAnswers'
+        | 'ehPeakRankStep'
+        | 'ehRankStep'
+        | 'ehRuns'
+        | 'progressionStats'
+        | 'ownedShopItems'
+        | 'recentRuns'
+        | 'seenPromptIds'
+        | 'unlockedAchievements'
       >
     >
 ): boolean {
   const prog = sanitizeProgressionStats(profile.progressionStats);
   const peakEh = Math.max(profile.ehPeakRankStep ?? 0, profile.ehRankStep ?? 0);
+  const totalCorrect = profile.stats?.totalCorrect ?? 0;
+  const rareTotal = (profile.stats?.totalQuarkCuts ?? 0) + (profile.stats?.totalPlanckHits ?? 0);
+  const archiveCount = profile.rarestAnswers?.length ?? 0;
 
   switch (frameId) {
     case 'standard_steel':
@@ -798,7 +1084,7 @@ export function isFrameUnlocked(
     case 'omniscient_gold':
       return (
         profile.unlockedRanks.includes('omniscient_archivist') ||
-        (profile.rarestAnswers?.length ?? 0) >= 100
+        archiveCount >= 100
       );
     case 'trilingual_prism':
       return (
@@ -812,6 +1098,37 @@ export function isFrameUnlocked(
     case 'eternal_starlight':
       return (
         profile.unlockedRanks.includes('eternal_singularity_star') || peakEh >= 18
+      );
+    case 'collector_slate':
+      return totalCorrect >= 50;
+    case 'tachyon_rim':
+      return prog.speed2xCount >= 10;
+    case 'polyglot_arc':
+      return prog.correctLanguages.length >= 3 && totalCorrect >= 30;
+    case 'foam_ring':
+      return (
+        prog.quantumFoamNoHitBest >= 10 ||
+        Boolean(profile.recentRuns?.some((r) => r.mode === 'endless' && r.promptsCount >= 10))
+      );
+    case 'horizon_bezel':
+      return (profile.ehRuns ?? 0) >= 5;
+    case 'abyssal_frame':
+      return rareTotal >= 25 || archiveCount >= 25;
+    case 'relativistic_halo':
+      return prog.maxSpeed2xStreak >= 5 || prog.speed2xCount >= 50;
+    case 'breaker_edge':
+      return (
+        prog.eventHorizonFlawlessRuns >= 1 ||
+        Boolean(profile.unlockedRanks?.includes('unbroken_anomaly'))
+      );
+    case 'atomic_matrix':
+      return (profile.seenPromptIds?.length ?? 0) >= 500 || archiveCount >= 150;
+    case 'singularity_crown':
+      return (
+        peakEh >= 15 ||
+        Boolean(profile.unlockedRanks?.includes('event_horizon_sovereign')) ||
+        ((profile.unlockedRanks?.length ?? 0) >= 14 &&
+          (profile.unlockedAchievements?.length ?? 0) >= 20)
       );
     case 'quantum_aureole':
       return Boolean(profile.ownedShopItems?.includes('quantum_aureole'));
@@ -1005,7 +1322,7 @@ export function applyRunToResearcherProfile(
     level: nextLevelState.level,
     highestTier: nextHighestTier,
     equippedTitle: nextEquippedTitle,
-    unlockedRanks: nextUnlockedRanks.slice(0, 14),
+    unlockedRanks: nextUnlockedRanks.slice(0, 24),
     unlockedAchievements: (prev.unlockedAchievements ?? []).slice(0, 20),
     progressionStats: sanitizeProgressionStats(prev.progressionStats),
     seenPromptIds: seenPromptIdsMerged.slice(-500),

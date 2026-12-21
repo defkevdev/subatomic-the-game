@@ -10,6 +10,10 @@ import {
   APEX_TROPHIES,
   isApexTrophyId,
   isApexTrophyUnlocked,
+  isMilestoneTrophyId,
+  isMilestoneTrophyUnlocked,
+  MAX_TROPHY_COUNT,
+  MILESTONE_TROPHIES,
 } from './progression';
 import { getQuantumRank, QUANTUM_RANKS, QuantumRankId } from './quantumRank';
 import { formatQuantumScale } from './quantumScale';
@@ -294,6 +298,39 @@ export async function renderResearcherIdCardPng(
     ctx.shadowBlur = 12;
     drawTruncatedText(ctx, titleText, infoX + 14, 290, boxW - 28);
     ctx.restore();
+  } else if (titleMeta.isMilestone) {
+    const titleText = th
+      ? `${titleMeta.titleTh} · ${titleMeta.titleEn}`
+      : zh
+      ? `${titleMeta.titleZh} · ${titleMeta.titleEn}`
+      : titleMeta.titleEn;
+    const styleMap: Record<string, { bg: string; border: string; c1: string; c2: string }> = {
+      quantum_collector: { bg: '#0B1220', border: 'rgba(148,163,184,0.45)', c1: '#E2E8F0', c2: '#CBD5E1' },
+      tachyon_sprinter: { bg: '#061322', border: 'rgba(56,189,248,0.4)', c1: '#7DD3FC', c2: '#BAE6FD' },
+      polyglot_explorer: { bg: '#06171A', border: 'rgba(45,212,191,0.4)', c1: '#6EE7B7', c2: '#67E8F9' },
+      foam_survivor: { bg: '#160A20', border: 'rgba(232,121,249,0.4)', c1: '#E879F9', c2: '#F0ABFC' },
+      horizon_tactician: { bg: '#191308', border: 'rgba(251,191,36,0.35)', c1: '#FDE68A', c2: '#F5DEB3' },
+      abyssal_seeker: { bg: '#090B24', border: 'rgba(129,140,248,0.45)', c1: '#A5B4FC', c2: '#C4B5FD' },
+      relativistic_master: { bg: '#090F22', border: 'rgba(56,189,248,0.45)', c1: '#7DD3FC', c2: '#A78BFA' },
+      event_horizon_breaker: { bg: '#1A0D0A', border: 'rgba(251,146,60,0.45)', c1: '#FDBA74', c2: '#FCA5A5' },
+      atomic_encyclopedia: { bg: '#07131A', border: 'rgba(110,231,183,0.45)', c1: '#A5B4FC', c2: '#6EE7B7' },
+      unbroken_singularity: { bg: '#100920', border: 'rgba(196,181,253,0.5)', c1: '#C4B5FD', c2: '#5EEAD4' },
+    };
+    const st = styleMap[titleMeta.id] ?? styleMap.quantum_collector;
+    const boxW = Math.min(infoMaxW, 540);
+    ctx.save();
+    ctx.fillStyle = st.bg;
+    ctx.fillRect(infoX, 270, boxW, 38);
+    ctx.strokeStyle = st.border;
+    ctx.lineWidth = 1;
+    ctx.strokeRect(infoX, 270, boxW, 38);
+    const tGrad = ctx.createLinearGradient(infoX + 12, 270, infoX + boxW - 12, 308);
+    tGrad.addColorStop(0, st.c1);
+    tGrad.addColorStop(1, st.c2);
+    ctx.font = '700 19px "Noto Sans Thai", "Noto Sans SC", "JetBrains Mono", monospace';
+    ctx.fillStyle = tGrad;
+    drawTruncatedText(ctx, titleText, infoX + 12, 290, boxW - 24);
+    ctx.restore();
   } else {
     ctx.font = '700 22px "Noto Sans Thai", "Noto Sans SC", "Plus Jakarta Sans", sans-serif';
     ctx.fillStyle = titleMeta.accentColor;
@@ -501,10 +538,12 @@ export async function renderResearcherIdCardPng(
     drawTruncatedText(ctx, tile.value, tx + 16, ty + 76, statColW - 32);
   });
 
-  // 6. Trophy Vault (All 14 Trophies: 7 Quantum Ranks + 7 Apex Trophies)
+  // 6. Trophy Vault (All 24 Trophies: 7 Quantum Ranks + 10 Milestone Trophies + 7 Apex Trophies)
   const unlockedTrophyCount = ALL_TROPHY_ORDER.filter((tId) =>
     isApexTrophyId(tId)
       ? isApexTrophyUnlocked(tId, profile)
+      : isMilestoneTrophyId(tId)
+      ? isMilestoneTrophyUnlocked(tId, profile)
       : profile.unlockedRanks.includes(tId)
   ).length;
   const achUnlockedSet = new Set<string>(profile.unlockedAchievements ?? []);
@@ -518,10 +557,10 @@ export async function renderResearcherIdCardPng(
   ctx.fillStyle = '#FFFFFF';
   ctx.fillText(
     th
-      ? `TROPHY VAULT · ถ้วยรางวัล (${unlockedTrophyCount}/14)`
+      ? `TROPHY VAULT · ถ้วยรางวัล (${unlockedTrophyCount}/${MAX_TROPHY_COUNT})`
       : zh
-      ? `TROPHY VAULT · 荣誉陈列柜 (${unlockedTrophyCount}/14)`
-      : `TROPHY VAULT (${unlockedTrophyCount}/14)`,
+      ? `TROPHY VAULT · 荣誉陈列柜 (${unlockedTrophyCount}/${MAX_TROPHY_COUNT})`
+      : `TROPHY VAULT (${unlockedTrophyCount}/${MAX_TROPHY_COUNT})`,
     86,
     vaultY
   );
@@ -541,64 +580,79 @@ export async function renderResearcherIdCardPng(
 
   const vaultBoxY = vaultY + 24;
   const vaultBoxW = CARD_W - 172;
-  const vaultBoxH = 340;
+  const vaultBoxH = 360;
   ctx.fillStyle = '#0A152B';
   ctx.fillRect(86, vaultBoxY, vaultBoxW, vaultBoxH);
   ctx.strokeStyle = 'rgba(56, 189, 248, 0.35)';
   ctx.lineWidth = 2;
   ctx.strokeRect(86, vaultBoxY, vaultBoxW, vaultBoxH);
 
-  // Subtle divider between Rank trophies (row 0) and Apex trophies (row 1)
-  ctx.strokeStyle = 'rgba(148, 163, 184, 0.16)';
+  // Subtle horizontal dividers for 3 rows x 8 cols (24 trophies)
+  const rows = 3;
+  const cols = 8;
+  const rowH = vaultBoxH / rows;
+  ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
   ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.moveTo(106, vaultBoxY + 170);
-  ctx.lineTo(86 + vaultBoxW - 20, vaultBoxY + 170);
-  ctx.stroke();
+  for (let r = 1; r < rows; r++) {
+    ctx.beginPath();
+    ctx.moveTo(106, vaultBoxY + rowH * r);
+    ctx.lineTo(86 + vaultBoxW - 20, vaultBoxY + rowH * r);
+    ctx.stroke();
+  }
 
-  const slotW = vaultBoxW / 7;
+  const slotW = vaultBoxW / cols;
   ALL_TROPHY_ORDER.forEach((rId, idx) => {
-    const col = idx % 7;
-    const row = Math.floor(idx / 7);
+    const col = idx % cols;
+    const row = Math.floor(idx / cols);
     const apex = isApexTrophyId(rId);
+    const milestone = isMilestoneTrophyId(rId);
     const apexMeta = apex ? APEX_TROPHIES[rId] : null;
-    const rankInfo = !apex ? QUANTUM_RANKS[rId as QuantumRankId] : null;
+    const milestoneMeta = milestone ? MILESTONE_TROPHIES[rId] : null;
+    const rankInfo = !apex && !milestone ? QUANTUM_RANKS[rId as QuantumRankId] : null;
     const unlocked = apex
       ? isApexTrophyUnlocked(rId, profile)
+      : milestone
+      ? isMilestoneTrophyUnlocked(rId, profile)
       : profile.unlockedRanks.includes(rId);
-    const trophyColor = apexMeta ? apexMeta.color : rankInfo!.color;
+    const trophyColor = apexMeta
+      ? apexMeta.color
+      : milestoneMeta
+      ? milestoneMeta.color
+      : rankInfo!.color;
     const rawLabel = apexMeta
       ? apexMeta.titleEn
+      : milestoneMeta
+      ? milestoneMeta.titleEn
       : rankInfo!.titleEn.replace('THE ', '');
 
     const cx = 86 + slotW * col + slotW / 2;
-    const cy = vaultBoxY + (row === 0 ? 68 : 236);
+    const cy = vaultBoxY + rowH * row + 48;
 
-    if (unlocked) {
-      const rGlow = ctx.createRadialGradient(cx, cy, 4, cx, cy, 46);
-      rGlow.addColorStop(0, hexToRgba(trophyColor, 0.32));
+    if (unlocked && rId !== 'trophy_data_scribe' && rId !== 'decoherence') {
+      const rGlow = ctx.createRadialGradient(cx, cy, 4, cx, cy, 34);
+      rGlow.addColorStop(0, hexToRgba(trophyColor, milestone ? 0.18 : 0.3));
       rGlow.addColorStop(1, 'rgba(10, 21, 43, 0)');
       ctx.fillStyle = rGlow;
       ctx.beginPath();
-      ctx.arc(cx, cy, 46, 0, Math.PI * 2);
+      ctx.arc(cx, cy, 34, 0, Math.PI * 2);
       ctx.fill();
     }
 
     ctx.save();
     ctx.imageSmoothingEnabled = false;
     ctx.globalAlpha = unlocked ? 1 : 0.18;
-    ctx.drawImage(trophyImgs[idx], Math.round(cx - 32), Math.round(cy - 32), 64, 64);
+    ctx.drawImage(trophyImgs[idx], Math.round(cx - 26), Math.round(cy - 26), 52, 52);
     ctx.restore();
 
     ctx.textAlign = 'center';
-    ctx.font = '700 10px "Silkscreen", monospace';
+    ctx.font = '700 9px "Silkscreen", monospace';
     ctx.fillStyle = unlocked ? trophyColor : '#475569';
     drawTruncatedText(
       ctx,
       unlocked ? rawLabel : 'LOCKED',
       cx,
-      vaultBoxY + (row === 0 ? 132 : 300),
-      slotW - 10
+      vaultBoxY + rowH * row + 98,
+      slotW - 8
     );
   });
 

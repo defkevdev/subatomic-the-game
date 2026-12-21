@@ -272,9 +272,60 @@ export function getOverallQuantumTier(totalPoints: number, promptsPlayed: number
 export interface StrictPromptSelection {
   prompts: TriviaPrompt[];
   poolResetTriggered: boolean;
+  fallbackTriggered?: boolean;
   categoryReset: PromptCategory | null;
   /** The updated seen IDs list after any category pool reset */
   updatedSeenIds: string[];
+}
+
+export interface PromptSelectionOptions {
+  hideSeenPrompts?: boolean;
+}
+
+function normalizePromptText(text?: string): string {
+  return (text ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
+}
+
+function buildSeenTextSet(seenIds: string[]): Set<string> {
+  const knownIds = new Set(ALL_PROMPTS.map((p) => p.id));
+  const seenIdSet = new Set(seenIds);
+  const textSet = new Set<string>();
+  for (const raw of seenIds) {
+    if (!knownIds.has(raw)) {
+      const norm = normalizePromptText(raw);
+      if (norm) textSet.add(norm);
+    }
+  }
+  for (const p of ALL_PROMPTS) {
+    if (!seenIdSet.has(p.id)) continue;
+    const en = normalizePromptText(p.prompt);
+    const th = normalizePromptText(p.promptTh);
+    const zh = normalizePromptText(p.promptZh);
+    if (en) textSet.add(en);
+    if (th) textSet.add(th);
+    if (zh) textSet.add(zh);
+  }
+  return textSet;
+}
+
+function isPromptMatchingTextSet(prompt: TriviaPrompt, textSet: Set<string>): boolean {
+  const en = normalizePromptText(prompt.prompt);
+  const th = normalizePromptText(prompt.promptTh);
+  const zh = normalizePromptText(prompt.promptZh);
+  return (
+    (en.length > 0 && textSet.has(en)) ||
+    (th.length > 0 && textSet.has(th)) ||
+    (zh.length > 0 && textSet.has(zh))
+  );
+}
+
+function addPromptTextsToSet(prompt: TriviaPrompt, textSet: Set<string>): void {
+  const en = normalizePromptText(prompt.prompt);
+  const th = normalizePromptText(prompt.promptTh);
+  const zh = normalizePromptText(prompt.promptZh);
+  if (en) textSet.add(en);
+  if (th) textSet.add(th);
+  if (zh) textSet.add(zh);
 }
 
 function popPromptFromBucket(
@@ -388,8 +439,10 @@ function pickPromptsWithScaleProgression(
 export function selectQuantumPromptsStrict(
   category: PromptCategory,
   count: number,
-  seenIds: string[]
+  seenIds: string[],
+  options?: PromptSelectionOptions
 ): StrictPromptSelection {
+  const hideSeenPrompts = Boolean(options?.hideSeenPrompts);
   const categoryPool =
     category === 'all'
       ? ALL_PROMPTS
@@ -399,6 +452,7 @@ export function selectQuantumPromptsStrict(
     return {
       prompts: [],
       poolResetTriggered: false,
+      fallbackTriggered: false,
       categoryReset: null,
       updatedSeenIds: seenIds,
     };
@@ -406,8 +460,14 @@ export function selectQuantumPromptsStrict(
 
   const categoryIds = new Set(categoryPool.map((p) => p.id));
   const seenSet = new Set(seenIds);
-  let availableUnseen = categoryPool.filter((p) => !seenSet.has(p.id));
+  const seenTextSet = hideSeenPrompts ? buildSeenTextSet(seenIds) : null;
+  let availableUnseen = categoryPool.filter((p) => {
+    if (seenSet.has(p.id)) return false;
+    if (seenTextSet && isPromptMatchingTextSet(p, seenTextSet)) return false;
+    return true;
+  });
   let poolResetTriggered = false;
+  let fallbackTriggered = false;
   let categoryReset: PromptCategory | null = null;
   let currentSeenIds = [...seenIds];
 
@@ -415,7 +475,11 @@ export function selectQuantumPromptsStrict(
   if (availableUnseen.length === 0) {
     poolResetTriggered = true;
     categoryReset = category;
-    currentSeenIds = currentSeenIds.filter((id) => !categoryIds.has(id));
+    if (hideSeenPrompts) {
+      fallbackTriggered = true;
+    } else {
+      currentSeenIds = currentSeenIds.filter((id) => !categoryIds.has(id));
+    }
     availableUnseen = [...categoryPool];
   }
 
@@ -430,16 +494,29 @@ export function selectQuantumPromptsStrict(
     // This round exhausts the remaining category pool, hitting 100% completion!
     poolResetTriggered = true;
     categoryReset = category;
-    currentSeenIds = currentSeenIds.filter((id) => !categoryIds.has(id));
+    if (hideSeenPrompts) {
+      fallbackTriggered = true;
+    } else {
+      currentSeenIds = currentSeenIds.filter((id) => !categoryIds.has(id));
+    }
 
     // Fresh candidates for remainder of this round (avoid intra-round duplicates)
     const pickedIds = new Set(selectedPrompts.map((p) => p.id));
-    let freshPool = categoryPool.filter((p) => !pickedIds.has(p.id));
+    const pickedTexts = new Set<string>();
+    if (hideSeenPrompts) {
+      for (const p of selectedPrompts) addPromptTextsToSet(p, pickedTexts);
+    }
+    const needed = count - selectedPrompts.length;
+    let freshPool = categoryPool.filter(
+      (p) => !pickedIds.has(p.id) && (!hideSeenPrompts || !isPromptMatchingTextSet(p, pickedTexts))
+    );
+    if (freshPool.length < needed) {
+      freshPool = categoryPool.filter((p) => !pickedIds.has(p.id));
+    }
     if (freshPool.length === 0) {
       freshPool = [...categoryPool];
     }
 
-    const needed = count - selectedPrompts.length;
     const extra = pickPromptsWithScaleProgression(freshPool, needed, preferDiversity);
     selectedPrompts.push(...extra);
   } else {
@@ -466,7 +543,11 @@ export function selectQuantumPromptsStrict(
       if (selectedPrompts.length < count) {
         poolResetTriggered = true;
         categoryReset = category;
-        currentSeenIds = currentSeenIds.filter((id) => !categoryIds.has(id));
+        if (hideSeenPrompts) {
+          fallbackTriggered = true;
+        } else {
+          currentSeenIds = currentSeenIds.filter((id) => !categoryIds.has(id));
+        }
         const pickedIds = new Set(selectedPrompts.map((p) => p.id));
         const freshPool = categoryPool.filter((p) => !pickedIds.has(p.id));
         const needed = count - selectedPrompts.length;
@@ -494,6 +575,7 @@ export function selectQuantumPromptsStrict(
   return {
     prompts: finalPrompts,
     poolResetTriggered,
+    fallbackTriggered,
     categoryReset,
     updatedSeenIds: currentSeenIds,
   };

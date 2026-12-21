@@ -33,6 +33,7 @@ import { getEventHorizonRankSnapshot } from '../utils/eventHorizonRank';
 import { getLevelStateFromTotalXp, getTitleMeta } from '../utils/researcherProfile';
 import { ChaosVoidTitle } from './ChaosVoidTitle';
 import { GoldShimmerTitle } from './GoldShimmerTitle';
+import { ResearcherTitleBadge } from './ResearcherTitleBadge';
 import { EventHorizonBadge } from './EventHorizonBadge';
 import { PixelFrame } from './PixelFrame';
 import { PublicResearcherModal } from './PublicResearcherModal';
@@ -290,11 +291,8 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
             <GoldShimmerTitle language={language} variant="inline" />
           </div>
         ) : (
-          <div
-            className="text-[11px] font-medium truncate w-full mt-0.5"
-            style={{ color: titleMeta.accentColor }}
-          >
-            {th ? titleMeta.titleTh : zh ? titleMeta.titleZh : titleMeta.titleEn}
+          <div className="w-full mt-0.5 flex justify-center min-w-0">
+            <ResearcherTitleBadge titleId={titleMeta.id} language={language} variant="inline" className="max-w-full" />
           </div>
         )}
 
@@ -763,16 +761,7 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
                                 ) : titleMeta.id === 'gratitude_gold' ? (
                                   <GoldShimmerTitle language={language} variant="inline" />
                                 ) : (
-                                  <span
-                                    className="truncate"
-                                    style={{ color: titleMeta.accentColor }}
-                                  >
-                                    {th
-                                      ? titleMeta.titleTh
-                                      : zh
-                                      ? titleMeta.titleZh
-                                      : titleMeta.titleEn}
-                                  </span>
+                                  <ResearcherTitleBadge titleId={titleMeta.id} language={language} variant="inline" />
                                 )}
                               </div>
                             </div>
