@@ -147,6 +147,22 @@ export const VerticalScaleBar: React.FC<VerticalScaleBarProps> = React.memo(
       return filtered;
     }, [maxRulerExp]);
 
+    const milestoneOrderSet = useMemo(
+      () => new Set(milestones.map((m) => m.orders)),
+      [milestones]
+    );
+
+    const tickMarks = useMemo(() => {
+      const list: Array<{ pos: number; tier: 'major' | 'mid' | 'fine' }> = [];
+      for (let i = 0; i <= maxRulerExp; i += 1) {
+        list.push({ pos: i, tier: milestoneOrderSet.has(i) ? 'major' : 'mid' });
+        if (maxRulerExp <= 14 && i < maxRulerExp) {
+          list.push({ pos: i + 0.5, tier: 'fine' });
+        }
+      }
+      return list;
+    }, [maxRulerExp, milestoneOrderSet]);
+
     const triggerMobileTooltipPeek = useCallback(() => {
       setShowMobileTooltip(true);
       if (peekTimerRef.current !== null) {
@@ -302,9 +318,35 @@ export const VerticalScaleBar: React.FC<VerticalScaleBarProps> = React.memo(
       : isRainbow
       ? 'rgba(250, 204, 21, 0.55)'
       : theme.glowRgba;
-    const activeSecondaryGlow = isTitleMenu
-      ? `rgba(${ssr}, ${ssg}, ${ssb}, 0.42)`
-      : activeGlow;
+
+    const activeAccentRgb = isTitleMenu
+      ? [spr, spg, spb]
+      : isRecoil
+      ? [239, 68, 68]
+      : isFoamActive
+      ? [244, 114, 182]
+      : isRainbow
+      ? [250, 204, 21]
+      : theme.rgb;
+    const [aar, aag, aab] = activeAccentRgb;
+
+    const glassBorderColor = isDragging
+      ? `rgba(${aar}, ${aag}, ${aab}, 0.62)`
+      : `rgba(${aar}, ${aag}, ${aab}, ${isFoamActive ? 0.34 : isRecoil ? 0.38 : 0.28})`;
+    const glassBgColor = isFoamActive
+      ? 'rgba(18, 6, 28, 0.66)'
+      : isRecoil
+      ? 'rgba(24, 7, 12, 0.68)'
+      : 'rgba(6, 12, 24, 0.64)';
+    const trailGradient = isFoamActive
+      ? 'linear-gradient(to bottom, rgba(244, 114, 182, 0.06) 0%, rgba(236, 72, 153, 0.58) 58%, #F472B6 88%, #FCE7F3 100%)'
+      : isRainbow
+      ? 'linear-gradient(to bottom, rgba(56, 189, 248, 0.22) 0%, #A855F7 48%, #EC4899 78%, #FACC15 100%)'
+      : isRecoil
+      ? 'linear-gradient(to bottom, rgba(239, 68, 68, 0.08) 0%, rgba(239, 68, 68, 0.68) 84%, #FECACA 100%)'
+      : isTitleMenu
+      ? `linear-gradient(to bottom, rgba(${spr}, ${spg}, ${spb}, 0.08) 0%, rgba(${ssr}, ${ssg}, ${ssb}, 0.42) 48%, ${activeAccent} 88%, #E0F2FE 100%)`
+      : `linear-gradient(to bottom, rgba(${aar}, ${aag}, ${aab}, 0.08) 0%, rgba(${aar}, ${aag}, ${aab}, 0.55) 60%, ${activeAccent} 90%, #E0F2FE 100%)`;
 
     const effectiveExp = Math.min(maxRulerExp, Math.max(0, isTitleMenu && !canInteract ? 0 : scaleExponent));
     const activeRatio = Math.min(1, Math.max(0, effectiveExp / maxRulerExp));
@@ -337,7 +379,6 @@ export const VerticalScaleBar: React.FC<VerticalScaleBarProps> = React.memo(
       : '';
 
     const dragHintLabel = th ? 'ลาก' : zh ? '拖动' : 'DRAG';
-    const minorOrders = Array.from({ length: maxRulerExp + 1 }, (_, i) => i);
 
     const motionClass = isDragging
       ? 'transition-none'
@@ -346,10 +387,10 @@ export const VerticalScaleBar: React.FC<VerticalScaleBarProps> = React.memo(
       : 'transition-transform duration-[760ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none';
 
     const showPopupTooltip = isDragging || isHovered || showMobileTooltip;
-    const thumbScaleClass = isDragging
-      ? 'scale-[1.22]'
+    const nodeScaleClass = isDragging
+      ? 'scale-[1.28]'
       : isHovered
-      ? 'scale-110'
+      ? 'scale-[1.16]'
       : 'scale-100';
 
     return (
@@ -363,38 +404,49 @@ export const VerticalScaleBar: React.FC<VerticalScaleBarProps> = React.memo(
         }
         className={`fixed z-[25] items-stretch pointer-events-none select-none transition-transform duration-[520ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none will-change-transform ${
           canInteract
-            ? 'flex right-1.5 sm:right-3 xl:right-6 top-[16%] bottom-[13%] md:top-[14%] md:bottom-[9%]'
-            : 'hidden md:flex right-3 xl:right-6 top-[14%] bottom-[9%]'
+            ? 'flex right-2 sm:right-4 xl:right-7 top-[16%] bottom-[13%] md:top-[14%] md:bottom-[9%]'
+            : 'hidden md:flex right-4 xl:right-7 top-[14%] bottom-[9%]'
         } ${enterFromHidden ? 'animate-longtake-scalebar-enter' : ''}`}
         style={{
           transformOrigin: 'bottom right',
           transform: isTitleMenu
-            ? 'translate3d(0, 1.4%, 0) scale(0.9)'
+            ? 'translate3d(0, 1.4%, 0) scale(0.92)'
             : 'translate3d(0, 0, 0) scale(1)',
         }}
       >
         <div className="relative flex items-stretch h-full">
-          {/* Subtle First-Load Drag Hint above Rail (Lobby Only, dismisses on first interaction) */}
+          {/* Subtle First-Load Drag Hint above Track (Lobby Only, dismisses on first interaction) */}
           {canInteract && !hasInteracted && (
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute -top-8 right-0 sm:right-auto sm:left-1/2 sm:-translate-x-1/2 whitespace-nowrap px-2 py-0.5 bg-[var(--theme-bg-panel)]/92 backdrop-blur-sm border animate-scale-hint-pulse font-pixel text-[9px] tracking-wider"
+              className="pointer-events-none absolute -top-9 right-0 sm:right-auto sm:left-1/2 sm:-translate-x-1/2 whitespace-nowrap px-2.5 py-1 rounded-md backdrop-blur-md border animate-scale-hint-pulse font-mono-num text-[10px] font-semibold tracking-[0.1em]"
               style={{
-                borderColor: activeAccent,
+                backgroundColor: glassBgColor,
+                borderColor: `rgba(${aar}, ${aag}, ${aab}, 0.28)`,
                 color: activeLight,
-                boxShadow: `0 0 12px ${activeGlow}, 2px 2px 0 rgba(2, 6, 23, 0.9)`,
+                boxShadow: `0 6px 18px -6px rgba(2, 6, 23, 0.8), 0 0 12px -4px ${activeGlow}`,
               }}
             >
-              <span className="inline-flex items-center gap-1">
-                <span className="font-mono-num text-[11px] leading-none font-bold" aria-hidden="true">
-                  ↕
-                </span>
+              <span className="inline-flex items-center gap-1.5">
+                <svg
+                  viewBox="0 0 8 12"
+                  className="w-2 h-2.5 opacity-80"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.25"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M1.5 4L4 1.5L6.5 4" />
+                  <path d="M1.5 8L4 10.5L6.5 8" />
+                </svg>
                 <span>{dragHintLabel}</span>
               </span>
             </div>
           )}
 
-          {/* Scale Rail + Moving Tracker Carrier */}
+          {/* Hairline Scale Track + Moving Quantum Node Carrier */}
           <div
             ref={railRef}
             role={canInteract ? 'slider' : undefined}
@@ -424,90 +476,106 @@ export const VerticalScaleBar: React.FC<VerticalScaleBarProps> = React.memo(
             onPointerEnter={canInteract ? () => setIsHovered(true) : undefined}
             onPointerLeave={canInteract ? () => setIsHovered(false) : undefined}
             onKeyDown={canInteract ? handleKeyDown : undefined}
-            className={`relative h-full flex items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-4 ${
+            className={`relative h-full flex items-center justify-center rounded-full focus-visible:outline-1 focus-visible:outline-offset-4 ${
               canInteract
-                ? `w-10 sm:w-11 -mx-2.5 pointer-events-auto touch-none ${
+                ? `w-10 sm:w-11 -mx-3 pointer-events-auto touch-none ${
                     isDragging ? 'cursor-grabbing' : 'cursor-grab'
                   }`
-                : 'w-4'
+                : 'w-5'
             }`}
             style={
               canInteract
                 ? {
                     touchAction: 'none',
-                    outlineColor: activeAccent,
+                    outlineColor: `rgba(${aar}, ${aag}, ${aab}, 0.7)`,
                   }
                 : undefined
             }
           >
-            {/* Main High-Contrast Scale Rail */}
-            <div
-              className={`relative h-full border overflow-hidden transition-colors duration-300 ${
-                canInteract ? 'w-3 sm:w-3.5' : 'w-3.5'
-              } ${
-                isFoamActive
-                  ? 'bg-[#040916]/95 border-[#F472B6]/60'
-                  : isTitleMenu
-                  ? 'bg-[var(--theme-bg-deep)]/95'
-                  : 'bg-[#040916]/95 border-cyan-400/55'
-              }`}
-              style={{
-                borderColor: isTitleMenu ? `rgba(${spr}, ${spg}, ${spb}, 0.65)` : undefined,
-                boxShadow: isFoamActive
-                  ? '0 0 18px rgba(244, 114, 182, 0.22), inset 0 0 10px rgba(2, 6, 23, 0.9)'
-                  : isTitleMenu
-                  ? `0 0 18px rgba(${spr}, ${spg}, ${spb}, 0.22), inset 0 0 10px rgba(2, 6, 23, 0.92)`
-                  : '0 0 18px rgba(56, 189, 248, 0.16), inset 0 0 10px rgba(2, 6, 23, 0.9)',
-              }}
-            >
-              {/* GPU-Composited Energy Progress Conduit */}
+            {/* Delicate Hairline Axis Track (2px–3px translucent slate-cyan) */}
+            <div className="relative h-full w-[2.5px] rounded-full overflow-visible">
+              {/* Inactive Base Hairline */}
               <div
-                className={`absolute inset-0 origin-top will-change-transform ${motionClass}`}
+                aria-hidden="true"
+                className="absolute inset-0 rounded-full"
                 style={{
-                  transform: `scaleY(${Math.max(0.015, activeRatio)})`,
                   background: isFoamActive
-                    ? 'linear-gradient(to bottom, rgba(244, 114, 182, 0.25) 0%, #EC4899 55%, #F472B6 86%, #FFFFFF 100%)'
-                    : isRainbow
-                    ? 'linear-gradient(to bottom, #38BDF8 0%, #A855F7 45%, #EC4899 75%, #FACC15 100%)'
-                    : isTitleMenu
-                    ? `linear-gradient(to bottom, rgba(${spr}, ${spg}, ${spb}, 0.32) 0%, ${activeSecondary} 56%, ${activeAccent} 88%, #FFFFFF 100%)`
-                    : `linear-gradient(to bottom, rgba(${theme.rgb[0]}, ${theme.rgb[1]}, ${theme.rgb[2]}, 0.25) 0%, ${activeAccent} 86%, #FFFFFF 100%)`,
+                    ? 'linear-gradient(to bottom, rgba(244, 114, 182, 0.14), rgba(148, 163, 184, 0.22) 25%, rgba(148, 163, 184, 0.16) 100%)'
+                    : 'linear-gradient(to bottom, rgba(148, 197, 232, 0.24), rgba(148, 163, 184, 0.22) 30%, rgba(148, 163, 184, 0.14) 100%)',
                 }}
               />
 
-              {/* Subtle Horizontal Tick Notches inside Rail */}
-              {minorOrders.map((ord) => {
-                const topPct = (ord / maxRulerExp) * 100;
-                const passed = effectiveExp >= ord - 0.01;
+              {/* Subtle Soft Ambient Gradient Trail */}
+              <div
+                aria-hidden="true"
+                className={`absolute top-0 left-1/2 -translate-x-1/2 w-[7px] h-full rounded-full origin-top blur-[3.5px] opacity-60 will-change-transform ${motionClass}`}
+                style={{
+                  transform: `scaleY(${Math.max(0.008, activeRatio)})`,
+                  background: trailGradient,
+                }}
+              />
+
+              {/* Crisp Active Hairline Gradient Trail */}
+              <div
+                aria-hidden="true"
+                className={`absolute inset-0 rounded-full origin-top will-change-transform ${motionClass}`}
+                style={{
+                  transform: `scaleY(${Math.max(0.008, activeRatio)})`,
+                  background: trailGradient,
+                }}
+              />
+
+              {/* Tiny End-Caps for Precision Axis Finish */}
+              <span
+                aria-hidden="true"
+                className="absolute -top-[2px] left-1/2 -translate-x-1/2 w-[4px] h-[1px] rounded-full opacity-50"
+                style={{ backgroundColor: activeLight }}
+              />
+              <span
+                aria-hidden="true"
+                className="absolute -bottom-[2px] left-1/2 -translate-x-1/2 w-[4px] h-[1px] rounded-full bg-slate-400/35"
+              />
+            </div>
+
+            {/* Graduated Precision Tick Marks along Right Side of Track */}
+            <div aria-hidden="true" className="hidden sm:block absolute inset-y-0 left-[calc(50%+3px)] pointer-events-none">
+              {tickMarks.map((tick) => {
+                const topPct = (tick.pos / maxRulerExp) * 100;
+                const passed = effectiveExp >= tick.pos - 0.04;
+                const isNear = Math.abs(effectiveExp - tick.pos) < 0.35;
+                const widthPx = tick.tier === 'major' ? 14 : tick.tier === 'mid' ? 7 : 4;
+                const bg =
+                  tick.tier === 'major'
+                    ? isNear
+                      ? activeLight
+                      : passed
+                      ? `rgba(${aar}, ${aag}, ${aab}, 0.85)`
+                      : 'rgba(148, 163, 184, 0.42)'
+                    : tick.tier === 'mid'
+                    ? passed
+                      ? `rgba(${aar}, ${aag}, ${aab}, 0.5)`
+                      : 'rgba(148, 163, 184, 0.24)'
+                    : passed
+                    ? `rgba(${aar}, ${aag}, ${aab}, 0.28)`
+                    : 'rgba(148, 163, 184, 0.14)';
+
                 return (
-                  <div
-                    key={ord}
-                    className={`absolute left-0 right-0 h-px ${
-                      passed ? 'bg-white/45' : 'bg-slate-600/60'
-                    }`}
-                    style={{ top: `${topPct}%` }}
+                  <span
+                    key={`tick-${tick.pos}`}
+                    className="absolute left-0 h-px -translate-y-1/2 rounded-full transition-colors duration-200"
+                    style={{
+                      top: `${topPct}%`,
+                      width: `${widthPx}px`,
+                      backgroundColor: bg,
+                      boxShadow:
+                        tick.tier === 'major' && isNear ? `0 0 6px ${activeGlow}` : undefined,
+                    }}
                   />
                 );
               })}
             </div>
 
-            {/* External Major Milestone Tick Marks on Right Edge of Rail */}
-            {milestones.map((m) => {
-              const topPct = (m.orders / maxRulerExp) * 100;
-              const passed = effectiveExp >= m.orders - 0.05;
-              return (
-                <div
-                  key={`tick-${m.orders}`}
-                  className="hidden sm:block absolute left-[calc(50%+6px)] w-2.5 h-[2px] -translate-y-1/2 pointer-events-none"
-                  style={{
-                    top: `${topPct}%`,
-                    backgroundColor: passed ? activeAccent : 'rgba(148, 163, 184, 0.65)',
-                  }}
-                />
-              );
-            })}
-
-            {/* Full-Height Carrier Moving Active Node + Left Callout Box via GPU Transform Only */}
+            {/* Full-Height Carrier Moving Quantum Node + Left Glass Callout via GPU Transform Only */}
             <div
               className={`absolute inset-0 pointer-events-none will-change-transform ${motionClass}`}
               style={{
@@ -516,120 +584,169 @@ export const VerticalScaleBar: React.FC<VerticalScaleBarProps> = React.memo(
             >
               {/* Anchor at top: 0 inside carrier (translates 0%..100% of rail height) */}
               <div className="relative w-full h-0">
-                {/* One-Shot Shrink Ripple Burst ONLY on Deeper Correct Shrink */}
+                {/* One-Shot Circular Quantum Ripple Burst on Deeper Correct Shrink */}
                 {shrinkBurstKey > 0 && (
-                  <div
-                    key={`node-ripple-${shrinkBurstKey}`}
-                    className="absolute left-1/2 top-0 -translate-x-1/2 -translate-y-1/2 w-8 h-5 border-2 animate-scale-shrink-ripple pointer-events-none"
-                    style={{
-                      borderColor: activeLight,
-                      boxShadow: `0 0 18px ${activeGlow}`,
-                    }}
-                  />
+                  <div className="absolute left-1/2 top-0 -translate-x-1/2 -translate-y-1/2 pointer-events-none">
+                    <div
+                      key={`node-ripple-${shrinkBurstKey}`}
+                      className="w-7 h-7 rounded-full border animate-scale-shrink-ripple"
+                      style={{
+                        borderColor: activeLight,
+                        boxShadow: `0 0 14px ${activeGlow}`,
+                      }}
+                    />
+                  </div>
                 )}
 
-                {/* Lobby First-Load Subtle Pulse Halo around Draggable Thumb */}
+                {/* Lobby First-Load Soft Circular Pulse Halo */}
                 {canInteract && !hasInteracted && (
                   <div
                     aria-hidden="true"
-                    className="absolute left-1/2 top-0 -translate-x-1/2 -translate-y-1/2 w-10 h-9 sm:w-11 sm:h-9 border-2 pointer-events-none animate-scale-thumb-pulse"
+                    className="absolute left-1/2 top-0 -translate-x-1/2 -translate-y-1/2 w-6 h-6 rounded-full border pointer-events-none animate-scale-thumb-pulse"
                     style={{
-                      borderColor: activeAccent,
-                      boxShadow: `0 0 18px ${activeGlow}`,
+                      borderColor: `rgba(${aar}, ${aag}, ${aab}, 0.65)`,
+                      boxShadow: `0 0 14px ${activeGlow}`,
                     }}
                   />
                 )}
 
-                {/* Active Glowing Reticle / Interactive Draggable Thumb */}
+                {/* Subtle Horizontal Calibration Hairline Flanking the Quantum Node */}
                 <div
-                  className={`absolute left-1/2 top-0 -translate-x-1/2 -translate-y-1/2 border-2 flex items-center justify-center transition-transform duration-150 ease-out will-change-transform ${
-                    canInteract
-                      ? `w-9 h-8 sm:w-10 sm:h-8 bg-[var(--theme-bg-panel)] ${thumbScaleClass}`
-                      : `w-6 h-3.5 ${isFoamActive ? 'bg-[#10061B]' : 'bg-[#050C1B]'}`
+                  aria-hidden="true"
+                  className={`absolute left-1/2 top-0 -translate-x-1/2 -translate-y-1/2 h-px transition-[opacity,transform] duration-200 ease-out ${
+                    isDragging ? 'w-7 opacity-90' : isHovered ? 'w-6 opacity-75' : 'w-5 opacity-55'
                   }`}
                   style={{
-                    borderColor: isDragging ? '#FFFFFF' : activeAccent,
-                    background: canInteract
-                      ? isDragging
-                        ? `linear-gradient(180deg, rgba(${spr}, ${spg}, ${spb}, 0.42) 0%, var(--theme-bg-panel) 50%, rgba(${ssr}, ${ssg}, ${ssb}, 0.36) 100%)`
-                        : `linear-gradient(180deg, rgba(${spr}, ${spg}, ${spb}, 0.24) 0%, var(--theme-bg-panel) 50%, rgba(${spr}, ${spg}, ${spb}, 0.16) 100%)`
-                      : undefined,
-                    boxShadow: canInteract
-                      ? isDragging
-                        ? `0 0 26px ${activeGlow}, 0 0 12px ${activeSecondaryGlow}, 0 0 6px #FFFFFF, inset 0 0 8px rgba(${spr}, ${spg}, ${spb}, 0.45)`
-                        : `0 0 18px ${activeGlow}, 0 0 8px ${activeSecondaryGlow}, 0 0 3px rgba(255,255,255,0.85), 2px 2px 0 rgba(2, 6, 23, 0.92)`
-                      : `0 0 14px ${activeGlow}, 0 0 4px #FFFFFF`,
+                    background: `linear-gradient(to right, rgba(${aar}, ${aag}, ${aab}, 0.15), ${activeLight}, rgba(${aar}, ${aag}, ${aab}, 0.15))`,
                   }}
+                />
+
+                {/* Minimal Glowing Quantum Node Thumb (Replaces Heavy Box & Thick Arrows) */}
+                <div
+                  className={`absolute left-1/2 top-0 -translate-x-1/2 -translate-y-1/2 flex flex-col items-center justify-center transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] will-change-transform ${
+                    canInteract ? nodeScaleClass : 'scale-100'
+                  }`}
                 >
-                  {canInteract ? (
-                    <div className="flex items-center justify-center gap-0.5 pointer-events-none select-none">
-                      <span
-                        aria-hidden="true"
-                        className="w-[2px] h-3 opacity-60"
-                        style={{ backgroundColor: activeLight }}
-                      />
-                      <span
-                        aria-hidden="true"
-                        className="font-mono-num text-base font-bold leading-none text-white drop-shadow-[0_0_6px_rgba(255,255,255,0.75)]"
-                      >
-                        ↕
-                      </span>
-                      <span
-                        aria-hidden="true"
-                        className="w-[2px] h-3 opacity-60"
-                        style={{ backgroundColor: activeLight }}
-                      />
-                    </div>
-                  ) : (
-                    <div
-                      className="w-4 h-[3px] animate-scale-node-pulse"
-                      style={{ backgroundColor: '#FFFFFF' }}
-                    />
+                  {/* Delicate Upper Micro-Chevron (Interactive Lobby Only) */}
+                  {canInteract && (
+                    <svg
+                      viewBox="0 0 10 5"
+                      className={`w-2.5 h-1.5 mb-[3px] transition-[opacity,transform] duration-200 ease-out ${
+                        isDragging
+                          ? 'opacity-95 -translate-y-[1.5px]'
+                          : isHovered
+                          ? 'opacity-80 -translate-y-[1px]'
+                          : 'opacity-40 translate-y-0'
+                      }`}
+                      fill="none"
+                      stroke={activeLight}
+                      strokeWidth="1.2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M1.5 4L5 1L8.5 4" />
+                    </svg>
                   )}
 
-                  {/* Brief One-Shot Flash Fill inside Active Node */}
-                  {shrinkBurstKey > 0 && (
-                    <div
-                      key={`node-flash-${shrinkBurstKey}`}
-                      className="absolute inset-0 bg-white animate-scale-shrink-flash"
+                  {/* Outer Glowing Ring + Luminous Inner Core */}
+                  <div
+                    className={`relative flex items-center justify-center rounded-full border-[1.5px] transition-[background-color,border-color,box-shadow] duration-200 ease-out ${
+                      canInteract ? 'w-3.5 h-3.5' : 'w-3 h-3'
+                    }`}
+                    style={{
+                      borderColor: isDragging ? '#FFFFFF' : activeLight,
+                      backgroundColor: isDragging
+                        ? `rgba(${aar}, ${aag}, ${aab}, 0.36)`
+                        : `rgba(${aar}, ${aag}, ${aab}, 0.18)`,
+                      boxShadow: isDragging
+                        ? `0 0 0 4px rgba(${aar}, ${aag}, ${aab}, 0.18), 0 0 20px ${activeGlow}, 0 0 8px rgba(255,255,255,0.75)`
+                        : isHovered
+                        ? `0 0 0 3px rgba(${aar}, ${aag}, ${aab}, 0.14), 0 0 16px ${activeGlow}, 0 0 5px rgba(255,255,255,0.5)`
+                        : `0 0 10px ${activeGlow}, 0 0 3px rgba(255,255,255,0.35)`,
+                    }}
+                  >
+                    <span
+                      className={`rounded-full bg-white ${
+                        canInteract ? 'w-[5px] h-[5px]' : 'w-[4px] h-[4px] animate-scale-node-pulse'
+                      }`}
+                      style={{
+                        boxShadow: `0 0 6px #FFFFFF, 0 0 10px ${activeGlow}`,
+                      }}
                     />
+
+                    {/* Brief One-Shot Flash Fill inside Active Node */}
+                    {shrinkBurstKey > 0 && (
+                      <div
+                        key={`node-flash-${shrinkBurstKey}`}
+                        className="absolute inset-0 rounded-full bg-white animate-scale-shrink-flash"
+                      />
+                    )}
+                  </div>
+
+                  {/* Delicate Lower Micro-Chevron (Interactive Lobby Only) */}
+                  {canInteract && (
+                    <svg
+                      viewBox="0 0 10 5"
+                      className={`w-2.5 h-1.5 mt-[3px] transition-[opacity,transform] duration-200 ease-out ${
+                        isDragging
+                          ? 'opacity-95 translate-y-[1.5px]'
+                          : isHovered
+                          ? 'opacity-80 translate-y-[1px]'
+                          : 'opacity-40 translate-y-0'
+                      }`}
+                      fill="none"
+                      stroke={activeLight}
+                      strokeWidth="1.2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M1.5 1L5 4L8.5 1" />
+                    </svg>
                   )}
                 </div>
 
-                {/* Left-Side Callout / Tooltip Box + Connector Arrow */}
+                {/* Left-Side Dark Glassmorphism Callout Card + Hairline Dot Connector */}
                 <div
-                  className={`absolute right-full top-0 -translate-y-1/2 items-center pointer-events-none transition-opacity duration-150 ${
+                  className={`absolute right-full top-0 -translate-y-1/2 items-center pointer-events-none transition-opacity duration-200 ${
                     canInteract
                       ? showPopupTooltip
-                        ? 'flex mr-0.5 sm:mr-1 opacity-100'
-                        : 'hidden xl:flex mr-1 opacity-92'
+                        ? 'flex -mr-2 opacity-100'
+                        : 'hidden xl:flex -mr-2 opacity-95'
                       : isTitleMenu
-                      ? 'hidden xl:flex mr-1.5'
-                      : 'hidden lg:flex mr-1.5'
+                      ? 'hidden xl:flex -mr-0.5'
+                      : 'hidden lg:flex -mr-0.5'
                   }`}
                 >
-                  {/* Sharp Square Callout Frame */}
+                  {/* Glassmorphism Callout Surface */}
                   <div
-                    className={`relative overflow-hidden border-2 px-2.5 py-2 backdrop-blur-md ${
+                    className={`relative overflow-hidden rounded-[10px] border backdrop-blur-xl transition-[border-color,box-shadow] duration-200 ${
                       canInteract
-                        ? 'w-[176px] sm:w-[196px] xl:w-[194px] 2xl:w-[224px] bg-[var(--theme-bg-deep)]/88'
-                        : isFoamActive
-                        ? 'w-[144px] xl:w-[206px] bg-[#10061B]/95'
-                        : 'w-[144px] xl:w-[206px] bg-[#050C1B]/95'
+                        ? 'w-[186px] sm:w-[208px] xl:w-[214px] 2xl:w-[232px] px-3.5 py-2.5'
+                        : 'w-[156px] xl:w-[204px] px-3 py-2.5'
                     }`}
                     style={{
-                      borderColor: isDragging ? '#FFFFFF' : activeAccent,
-                      backgroundImage: isFoamActive
-                        ? 'linear-gradient(to right, rgba(244, 114, 182, 0.06) 1px, transparent 1px), linear-gradient(to bottom, rgba(244, 114, 182, 0.06) 1px, transparent 1px)'
-                        : `linear-gradient(to right, rgba(${spr}, ${spg}, ${spb}, 0.06) 1px, transparent 1px), linear-gradient(to bottom, rgba(${spr}, ${spg}, ${spb}, 0.06) 1px, transparent 1px)`,
-                      backgroundSize: '12px 12px',
-                      boxShadow: `0 0 22px ${activeGlow}, 3px 3px 0 rgba(2, 6, 23, 0.92)`,
+                      backgroundColor: glassBgColor,
+                      borderColor: glassBorderColor,
+                      boxShadow: isDragging
+                        ? `0 14px 36px -10px rgba(2, 6, 23, 0.85), 0 0 26px -8px ${activeGlow}, inset 0 1px 0 rgba(255, 255, 255, 0.12)`
+                        : `0 10px 28px -10px rgba(2, 6, 23, 0.76), 0 0 18px -10px ${activeGlow}, inset 0 1px 0 rgba(255, 255, 255, 0.08)`,
                     }}
                   >
+                    {/* Subtle Top Glass Specular Rim */}
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-x-3 top-0 h-px"
+                      style={{
+                        background: `linear-gradient(to right, transparent, rgba(${aar}, ${aag}, ${aab}, 0.45), transparent)`,
+                      }}
+                    />
+
                     {/* Subtle Scanline Sweep */}
                     <div
                       aria-hidden="true"
-                      className="absolute inset-x-0 top-0 h-3 pointer-events-none animate-scale-scanline"
+                      className="absolute inset-x-0 top-0 h-5 pointer-events-none animate-scale-scanline opacity-25"
                       style={{
                         background: `linear-gradient(to bottom, transparent, ${activeGlow}, transparent)`,
                       }}
@@ -640,138 +757,135 @@ export const VerticalScaleBar: React.FC<VerticalScaleBarProps> = React.memo(
                       <div
                         key={`box-flash-${shrinkBurstKey}`}
                         aria-hidden="true"
-                        className="absolute inset-0 pointer-events-none animate-scale-shrink-flash"
+                        className="absolute inset-0 pointer-events-none animate-scale-shrink-flash opacity-30"
                         style={{ backgroundColor: activeLight }}
                       />
                     )}
 
-                    {/* Sharp Corner Bracket Pixels */}
-                    <span
-                      aria-hidden="true"
-                      className="absolute top-0 left-0 w-1.5 h-1.5 animate-scale-callout-pulse"
-                      style={{ backgroundColor: activeLight }}
-                    />
-                    <span
-                      aria-hidden="true"
-                      className="absolute bottom-0 right-0 w-1.5 h-1.5 animate-scale-callout-pulse"
-                      style={{ backgroundColor: activeLight }}
-                    />
-
-                    {hereHeading && (
-                      <>
-                        {/* Header Line (TH / ZH / Lobby Preview) */}
-                        <div
-                          className="relative font-pixel text-[8px] xl:text-[9px] font-bold tracking-wider leading-tight flex items-center justify-between gap-1.5"
-                          style={{ color: activeLight }}
-                        >
-                          <span className="flex items-center gap-1.5 min-w-0">
-                            <span
-                              aria-hidden="true"
-                              className="w-1.5 h-1.5 shrink-0 animate-scale-callout-pulse"
-                              style={{ backgroundColor: activeAccent }}
-                            />
-                            <span className="truncate">{hereHeading}</span>
-                          </span>
-                          {canInteract && (
-                            <span className="font-mono-num text-[8px] text-slate-400 shrink-0 tabular-nums">
-                              10^{expFormatted} M
-                            </span>
-                          )}
-                        </div>
-
-                        <div className="relative h-px w-full bg-slate-700/80 my-1" />
-                      </>
-                    )}
-
-                    {/* Current Scale Value & Scientific Power / Lobby Reference Object */}
                     {canInteract ? (
-                      <div className="relative flex items-center gap-2 min-w-0">
-                        <div
-                          className="w-8 h-8 shrink-0 flex items-center justify-center bg-slate-950/90 border"
-                          style={{ borderColor: `rgba(${spr}, ${spg}, ${spb}, 0.55)` }}
-                        >
-                          <ScaleReferenceIcon unit={formattedScale.unit} className="w-5 h-5" />
-                        </div>
-                        <div className="min-w-0 flex-1 leading-tight space-y-0.5">
-                          <div className="flex items-baseline justify-between gap-1.5">
-                            <span className="font-mono-num text-xs xl:text-sm font-bold text-white tracking-tight tabular-nums whitespace-nowrap">
-                              {formattedScale.shortText.toUpperCase()}
-                            </span>
-                            <span className="font-mono-num text-[8px] text-slate-400 whitespace-nowrap shrink-0">
-                              {landmarkBand.rangeLabel}
-                            </span>
-                          </div>
-                          <div
-                            className="font-sans text-[10px] font-medium truncate"
+                      <div className="relative space-y-2">
+                        {/* Clean Unboxed Header Meta Row */}
+                        <div className="flex items-baseline justify-between gap-2">
+                          <span
+                            className="font-mono-num text-[10px] font-semibold tracking-[0.08em] truncate"
                             style={{ color: activeLight }}
                           >
-                            {landmarkShortName}
+                            {hereHeading}
+                          </span>
+                          <span className="font-mono-num text-[10.5px] font-medium text-slate-300/85 tracking-wide tabular-nums whitespace-nowrap shrink-0">
+                            10^{expFormatted} M
+                          </span>
+                        </div>
+
+                        {/* Primary Scale Metric + Floating Unboxed Reference Icon */}
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div className="relative w-7 h-7 shrink-0 flex items-center justify-center">
+                            <span
+                              aria-hidden="true"
+                              className="absolute inset-0 rounded-full blur-md opacity-25"
+                              style={{ backgroundColor: activeAccent }}
+                            />
+                            <ScaleReferenceIcon
+                              unit={formattedScale.unit}
+                              className="relative w-6 h-6 drop-shadow-[0_2px_6px_rgba(2,6,23,0.65)]"
+                            />
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <div className="font-mono-num text-[17px] xl:text-[19px] font-bold text-white tracking-tight tabular-nums leading-none whitespace-nowrap">
+                              {formattedScale.shortText.toUpperCase()}
+                            </div>
+                            <div
+                              className="mt-1.5 font-sans text-[11px] font-normal text-slate-200/90 truncate leading-snug"
+                            >
+                              <span style={{ color: activeLight }}>{landmarkShortName}</span>
+                              <span aria-hidden="true" className="mx-1.5 text-slate-500">
+                                ·
+                              </span>
+                              <span className="font-mono-num text-[10px] text-slate-300/85 tabular-nums">
+                                {landmarkBand.rangeLabel}
+                              </span>
+                            </div>
                           </div>
                         </div>
                       </div>
                     ) : (
-                      <div className="relative flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-1.5 min-w-0">
-                          {!hereHeading && (
+                      <div className="relative space-y-1">
+                        {hereHeading && (
+                          <div className="flex items-baseline justify-between gap-2">
                             <span
-                              aria-hidden="true"
-                              className="w-1.5 h-1.5 shrink-0 animate-scale-callout-pulse"
-                              style={{ backgroundColor: activeAccent }}
-                            />
-                          )}
-                          <span className="font-mono-num text-xs xl:text-sm font-bold text-white tracking-tight tabular-nums whitespace-nowrap">
+                              className="font-mono-num text-[10px] font-semibold tracking-[0.08em] truncate"
+                              style={{ color: activeLight }}
+                            >
+                              {hereHeading}
+                            </span>
+                            <span className="font-mono-num text-[10px] text-slate-300/85 tabular-nums whitespace-nowrap shrink-0">
+                              10^{expFormatted} M
+                            </span>
+                          </div>
+                        )}
+                        <div className="flex items-baseline justify-between gap-2">
+                          <span className="font-mono-num text-[16px] xl:text-[17px] font-bold text-white tracking-tight tabular-nums leading-none whitespace-nowrap">
                             {formattedScale.shortText.toUpperCase()}
                           </span>
+                          {!hereHeading && (
+                            <span className="font-mono-num text-[10.5px] text-slate-300/85 tabular-nums whitespace-nowrap shrink-0">
+                              10^{expFormatted} M
+                            </span>
+                          )}
                         </div>
-                        <span className="font-mono-num text-[9px] xl:text-[10px] text-slate-300 tabular-nums whitespace-nowrap">
-                          10^{expFormatted} M
-                        </span>
                       </div>
                     )}
                   </div>
 
-                  {/* Connector Line + Sharp Pixel Arrow pointing to Rail Node */}
-                  <div className="flex items-center shrink-0">
-                    <div
-                      className="w-2 xl:w-4 h-[2px]"
+                  {/* Minimal Hairline Connector Line + Terminal Micro-Dots */}
+                  <div className="flex items-center shrink-0" aria-hidden="true">
+                    <span
+                      className="w-[4.5px] h-[4.5px] rounded-full shrink-0 -ml-[2px]"
                       style={{
-                        backgroundColor: activeAccent,
-                        boxShadow: `0 0 8px ${activeGlow}`,
+                        backgroundColor: activeLight,
+                        boxShadow: `0 0 6px ${activeGlow}`,
                       }}
                     />
-                    <svg
-                      viewBox="0 0 6 8"
-                      shapeRendering="crispEdges"
-                      className="w-1.5 h-2 shrink-0"
-                      aria-hidden="true"
-                    >
-                      <rect x="0" y="0" width="2" height="8" fill={activeAccent} />
-                      <rect x="2" y="1" width="2" height="6" fill={activeLight} />
-                      <rect x="4" y="3" width="2" height="2" fill="#FFFFFF" />
-                    </svg>
+                    <div
+                      className="w-4 xl:w-6 h-px"
+                      style={{
+                        background: `linear-gradient(to right, rgba(${aar}, ${aag}, ${aab}, 0.52), rgba(${aar}, ${aag}, ${aab}, 0.28), rgba(${aar}, ${aag}, ${aab}, 0.68))`,
+                      }}
+                    />
+                    <span
+                      className="w-[4px] h-[4px] rounded-full shrink-0"
+                      style={{
+                        backgroundColor: isDragging ? '#FFFFFF' : activeLight,
+                        boxShadow: `0 0 6px ${activeGlow}`,
+                      }}
+                    />
                   </div>
                 </div>
               </div>
             </div>
           </div>
 
-          {/* Right-Side High-Contrast Unit Labels (Clickable in Lobby to jump directly to a scale) */}
-          <div className="hidden sm:block relative h-full w-11 sm:w-12 ml-3">
+          {/* Right-Side Clean Monospace Scale Labels (Clickable in Lobby to jump directly to a scale) */}
+          <div className="hidden sm:block relative h-full w-12 ml-4">
             {milestones.map((m) => {
               const topPct = (m.orders / maxRulerExp) * 100;
               const passed = effectiveExp >= m.orders - 0.05;
-              const labelColor =
-                m.orders >= 12
-                  ? passed
-                    ? '#FDE047'
-                    : '#CBD5E1'
-                  : m.orders >= 9
-                  ? passed
-                    ? '#D8B4FE'
-                    : '#CBD5E1'
-                  : passed
-                  ? '#F8FAFC'
-                  : '#94A3B8';
+              const isNear = Math.abs(effectiveExp - m.orders) < 0.45;
+              const labelColor = isNear
+                ? '#FFFFFF'
+                : m.orders >= 12
+                ? passed
+                  ? '#FDE047'
+                  : 'rgba(203, 213, 225, 0.7)'
+                : m.orders >= 9
+                ? passed
+                  ? isFoamActive
+                    ? '#FBCFE8'
+                    : '#DDD6FE'
+                  : 'rgba(203, 213, 225, 0.68)'
+                : passed
+                ? 'rgba(241, 245, 249, 0.92)'
+                : 'rgba(148, 163, 184, 0.62)';
 
               if (canInteract) {
                 return (
@@ -779,13 +893,16 @@ export const VerticalScaleBar: React.FC<VerticalScaleBarProps> = React.memo(
                     key={`label-${m.orders}`}
                     type="button"
                     onClick={() => handleMilestoneClick(m.orders)}
-                    className="pointer-events-auto absolute left-0 -translate-y-1/2 font-pixel text-[9px] sm:text-[10px] font-bold tracking-wider leading-none whitespace-nowrap transition-[color,transform] duration-200 hover:scale-110 hover:text-white cursor-pointer py-1 px-0.5 text-left"
+                    className={`pointer-events-auto absolute left-0 -translate-y-1/2 font-mono-num text-[10.5px] tracking-[0.06em] leading-none whitespace-nowrap transition-[color,transform,opacity] duration-200 hover:text-white hover:translate-x-0.5 cursor-pointer py-1 px-0.5 text-left tabular-nums ${
+                      isNear ? 'font-bold scale-[1.04]' : passed ? 'font-semibold' : 'font-medium'
+                    }`}
                     style={{
                       top: `${topPct}%`,
                       color: labelColor,
-                      textShadow: passed
-                        ? `0 0 10px ${activeGlow}, 0 1px 3px #020617`
-                        : '0 1px 3px #020617, 0 0 6px rgba(2, 6, 23, 0.95)',
+                      textShadow:
+                        isNear || passed
+                          ? `0 0 10px ${activeGlow}`
+                          : '0 1px 2px rgba(2, 6, 23, 0.85)',
                     }}
                   >
                     {m.label}
@@ -796,13 +913,16 @@ export const VerticalScaleBar: React.FC<VerticalScaleBarProps> = React.memo(
               return (
                 <div
                   key={`label-${m.orders}`}
-                  className="absolute left-0 -translate-y-1/2 font-pixel text-[9px] sm:text-[10px] font-bold tracking-wider leading-none whitespace-nowrap transition-colors duration-300"
+                  className={`absolute left-0 -translate-y-1/2 font-mono-num text-[10.5px] tracking-[0.06em] leading-none whitespace-nowrap transition-[color,transform] duration-300 tabular-nums ${
+                    isNear ? 'font-bold scale-[1.04]' : passed ? 'font-semibold' : 'font-medium'
+                  }`}
                   style={{
                     top: `${topPct}%`,
                     color: labelColor,
-                    textShadow: passed
-                      ? `0 0 10px ${activeGlow}, 0 1px 3px #020617`
-                      : '0 1px 3px #020617, 0 0 6px rgba(2, 6, 23, 0.95)',
+                    textShadow:
+                      isNear || passed
+                        ? `0 0 10px ${activeGlow}`
+                        : '0 1px 2px rgba(2, 6, 23, 0.85)',
                   }}
                 >
                   {m.label}

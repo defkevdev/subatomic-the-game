@@ -28,6 +28,7 @@ import { SupportCreatorButton } from './components/SupportCreatorButton';
 import { TermsOfServiceModal, LegalTab } from './components/TermsOfServiceModal';
 import { ReportIssueContext, ReportIssueModal } from './components/ReportIssueModal';
 import { PatchNotesModal } from './components/PatchNotesModal';
+import { SettingsModal } from './components/SettingsModal';
 import { QuantaLoginModal } from './components/QuantaLoginModal';
 import { ShopModal } from './components/ShopModal';
 import {
@@ -199,6 +200,7 @@ export default function App() {
   const [legalModalTab, setLegalModalTab] = useState<LegalTab | null>(null);
   const [reportModalOpen, setReportModalOpen] = useState(false);
   const [patchNotesOpen, setPatchNotesOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [hasUnreadPatchNotes, setHasUnreadPatchNotes] = useState(
     () => getLastReadPatchVersion() !== LATEST_PATCH_VERSION
   );
@@ -975,6 +977,13 @@ export default function App() {
   useEffect(() => {
     applyThemeSkinToRoot(themeSkin);
   }, [themeSkin]);
+
+  // Sync active UI language to document root for optimal script typography & line-breaking
+  useEffect(() => {
+    if (typeof document !== 'undefined') {
+      document.documentElement.lang = language;
+    }
+  }, [language]);
 
   useEffect(() => {
     const standardMode: 'classic' | 'endless' =
@@ -2513,11 +2522,9 @@ export default function App() {
             >
               <TitleScreen
                 language={language}
-                muted={muted}
                 mode={mode === 'event_horizon' ? lastStandardModeRef.current : mode}
                 category={category}
                 timerSetting={timerSetting}
-                themeSkin={themeSkin}
                 stats={stats}
                 researcherProfile={researcherProfile}
                 authBusy={authBusy}
@@ -2532,10 +2539,6 @@ export default function App() {
                 ehLastPlayedAtMs={effectiveEhLastPlayedAtMs}
                 hasUnreadPatchNotes={hasUnreadPatchNotes}
                 isStarting={gameState === 'ENTERING'}
-                onToggleLanguage={() =>
-                  setLanguage((l) => (l === 'th' ? 'en' : l === 'en' ? 'zh' : 'th'))
-                }
-                onToggleMute={() => setMuted((m) => !m)}
                 onChangeMode={(nextMode) => {
                   if (nextMode !== 'event_horizon') {
                     lastStandardModeRef.current = nextMode;
@@ -2547,18 +2550,11 @@ export default function App() {
                   if (mode === 'endless') return;
                   setTimerSetting(nextTimer);
                 }}
-                onChangeThemeSkin={handleChangeThemeSkin}
                 onStartRun={() => startNewRun()}
                 onStartEventHorizon={() => void startEventHorizonRun()}
-                onOpenGuide={() => setGuideOpen(true)}
-                onOpenPatchNotes={() => {
-                  setPatchNotesOpen(true);
-                  setLastReadPatchVersion(LATEST_PATCH_VERSION);
-                  setHasUnreadPatchNotes(false);
-                }}
+                onOpenSettings={() => setSettingsOpen(true)}
                 onOpenLeaderboard={() => setLeaderboardOpen(true)}
                 onOpenShop={() => setShopOpen(true)}
-                onOpenAdmin={() => setAdminOpen(true)}
                 onPlayerLogin={() => void handlePlayerLogin()}
                 onOpenQuantaLoginModal={() => {
                   setAuthNotice(null);
@@ -2754,13 +2750,6 @@ export default function App() {
         />
       )}
 
-      {guideOpen && gameState === 'TITLE_MENU' && (
-        <GuideModal
-          language={language}
-          onClose={() => setGuideOpen(false)}
-        />
-      )}
-
       {logbookOpen && gameState === 'TITLE_MENU' && (
         <LogbookModal
           language={language}
@@ -2854,6 +2843,36 @@ export default function App() {
           researcherProfile={researcherProfile}
           latestContext={latestReportContext}
           onClose={() => setReportModalOpen(false)}
+        />
+      )}
+
+      {settingsOpen && gameState === 'TITLE_MENU' && (
+        <SettingsModal
+          language={language}
+          muted={muted}
+          themeSkin={themeSkin}
+          hasUnreadPatchNotes={hasUnreadPatchNotes}
+          isAdmin={isVerifiedAdminUser(currentUser)}
+          syncNoteLoggedIn={Boolean(researcherProfile)}
+          suspendEscape={patchNotesOpen || guideOpen}
+          onChangeLanguage={setLanguage}
+          onChangeMuted={setMuted}
+          onChangeThemeSkin={handleChangeThemeSkin}
+          onOpenGuide={() => setGuideOpen(true)}
+          onOpenPatchNotes={() => {
+            setPatchNotesOpen(true);
+            setLastReadPatchVersion(LATEST_PATCH_VERSION);
+            setHasUnreadPatchNotes(false);
+          }}
+          onOpenAdmin={() => setAdminOpen(true)}
+          onClose={() => setSettingsOpen(false)}
+        />
+      )}
+
+      {guideOpen && gameState === 'TITLE_MENU' && (
+        <GuideModal
+          language={language}
+          onClose={() => setGuideOpen(false)}
         />
       )}
 

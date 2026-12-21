@@ -332,7 +332,7 @@ export const QuantaCoinHeaderControl: React.FC<QuantaCoinHeaderControlProps> = (
         title={hudTooltip}
         className="relative inline-flex items-center gap-1 px-1 py-0.5 select-none shrink-0 cursor-default"
       >
-        <span className="font-mono-num text-sm md:text-base font-bold text-[#FEF08A] tracking-tight leading-none drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)]">
+        <span className="font-mono-num text-sm md:text-base font-bold text-[#FEF08A] tracking-tight tabular-nums leading-none drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)]">
           {displayedBalance}
         </span>
         <QuantaCoinIcon size={20} className="md:w-[22px] md:h-[22px]" sparkling={sparkling} />
@@ -364,10 +364,10 @@ export const QuantaCoinHeaderControl: React.FC<QuantaCoinHeaderControlProps> = (
                 ? `领取失败 (${dailyCoinError.code}) — 点击重试`
                 : `Claim failed (${dailyCoinError.code}) — click to retry`
             }
-            className="inline-flex items-center gap-1 px-2 py-1.5 bg-rose-950/85 hover:bg-rose-900/85 disabled:opacity-60 border border-rose-400/80 text-[10px] font-pixel font-bold text-rose-200 transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-[2px_2px_0_rgba(2,6,23,0.85)]"
+            className="inline-flex items-center gap-1 px-2 py-1.5 bg-rose-950/85 hover:bg-rose-900/85 disabled:opacity-60 border border-rose-400/80 text-[11px] font-pixel font-semibold tracking-wide text-rose-200 transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-[2px_2px_0_rgba(2,6,23,0.85)]"
           >
             <AlertTriangle className="w-3 h-3 text-rose-300 shrink-0" />
-            <span className="font-mono-num">
+            <span className="font-mono-num tabular-nums">
               {dailyCoinClaimBusy
                 ? th
                   ? 'กำลังลอง...'
@@ -393,10 +393,10 @@ export const QuantaCoinHeaderControl: React.FC<QuantaCoinHeaderControlProps> = (
                 ? `免费领取 +${DAILY_QUANTA_COIN_AMOUNT} 量子币（每 24 小时）`
                 : `Claim +${DAILY_QUANTA_COIN_AMOUNT} free Quanta Coin (every 24h)`
             }
-            className="relative inline-flex items-center gap-1.5 px-2 py-1.5 bg-gradient-to-b from-[#FACC15] to-[#CA8A04] hover:from-[#FEF08A] hover:to-[#EAB308] disabled:opacity-60 border border-[#FEF08A] text-[10px] font-pixel font-bold text-slate-950 transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-[0_0_12px_rgba(250,204,21,0.34),2px_2px_0_rgba(2,6,23,0.9)]"
+            className="relative inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-gradient-to-b from-[#FACC15] to-[#CA8A04] hover:from-[#FEF08A] hover:to-[#EAB308] disabled:opacity-60 border border-[#FEF08A] text-[11px] font-mono-num font-bold tabular-nums text-slate-950 transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-[0_0_12px_rgba(250,204,21,0.34),2px_2px_0_rgba(2,6,23,0.9)]"
           >
             <Gift className="w-3 h-3 shrink-0" />
-            <span className="font-mono-num">
+            <span className="font-mono-num tabular-nums">
               {dailyCoinClaimBusy
                 ? th
                   ? 'กำลังรับ...'
@@ -422,7 +422,7 @@ export const QuantaCoinHeaderControl: React.FC<QuantaCoinHeaderControlProps> = (
                 ? `${dailyCountdownText} 后可再次领取 +${DAILY_QUANTA_COIN_AMOUNT} QC`
                 : `Next +${DAILY_QUANTA_COIN_AMOUNT} QC claim available in ${dailyCountdownText}`
             }
-            className="inline-flex items-center gap-1 px-2 py-1.5 bg-[var(--theme-bg-header)]/80 border border-slate-700/85 text-[10px] font-mono-num font-bold text-slate-400 tabular-nums whitespace-nowrap shrink-0 select-none shadow-[2px_2px_0_rgba(2,6,23,0.8)]"
+            className="inline-flex items-center gap-1 px-2 py-1.5 bg-[var(--theme-bg-header)]/80 border border-slate-700/85 text-[11px] font-mono-num font-bold text-slate-300 tabular-nums whitespace-nowrap shrink-0 select-none shadow-[2px_2px_0_rgba(2,6,23,0.8)]"
           >
             <Clock className="w-3 h-3 text-slate-500 shrink-0" />
             <span>{dailyCountdownText}</span>
@@ -435,7 +435,7 @@ export const QuantaCoinHeaderControl: React.FC<QuantaCoinHeaderControlProps> = (
           type="button"
           disabled={claimBusy || authBusy}
           onClick={isLoggedIn ? onClaimWelcomeQuanta : onOpenLoginModal}
-          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 md:px-3 md:py-2 bg-gradient-to-b from-[#FACC15] to-[#CA8A04] hover:from-[#FEF08A] hover:to-[#EAB308] disabled:opacity-60 border-2 border-[#FEF08A]/85 text-[10px] md:text-xs font-pixel font-bold text-slate-950 transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-[0_0_14px_rgba(250,204,21,0.28),2px_2px_0_rgba(2,6,23,0.9)]"
+          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 md:px-3 md:py-2 bg-gradient-to-b from-[#FACC15] to-[#CA8A04] hover:from-[#FEF08A] hover:to-[#EAB308] disabled:opacity-60 border-2 border-[#FEF08A]/85 text-[11px] md:text-xs font-pixel font-bold tracking-wide tabular-nums text-slate-950 transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-[0_0_14px_rgba(250,204,21,0.28),2px_2px_0_rgba(2,6,23,0.9)]"
         >
           <span>{welcomeLabel}</span>
         </button>

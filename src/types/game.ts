@@ -38,7 +38,13 @@ export type GameMode = 'classic' | 'endless' | 'event_horizon';
 export type TimerSetting = 30 | 45 | 0; // 0 = relaxed (untimed)
 export const QUANTUM_FOAM_TIME_LIMIT_SEC: TimerSetting = 30;
 export type Language = 'th' | 'en' | 'zh';
-export type ThemeSkinId = 'quantum-void' | 'event-horizon' | 'planck-lattice';
+export type ThemeSkinId =
+  | 'quantum-void'
+  | 'event-horizon'
+  | 'planck-lattice'
+  | 'cryo-chamber'
+  | 'plasma-core'
+  | 'singularity-gold';
 export type DiveDirection = 'idle' | 'down' | 'recoil_up';
 
 export type GameState =

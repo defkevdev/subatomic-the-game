@@ -141,7 +141,10 @@ service cloud.firestore {
       return val is string && val in [
         'quantum-void',
         'event-horizon',
-        'planck-lattice'
+        'planck-lattice',
+        'cryo-chamber',
+        'plasma-core',
+        'singularity-gold'
       ];
     }
 

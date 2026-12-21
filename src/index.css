@@ -1,12 +1,16 @@
 @import "tailwindcss";
 
 @layer base {
+  :root {
+    --font-logo-pixel: 'Silkscreen', monospace;
+    --font-pixel: 'Chakra Petch', 'IBM Plex Sans Thai', 'Noto Sans SC', sans-serif;
+    --font-display: 'Chakra Petch', 'IBM Plex Sans Thai', 'Noto Sans SC', sans-serif;
+    --font-sans: 'Space Grotesk', 'IBM Plex Sans Thai', 'Noto Sans SC', system-ui, -apple-system, sans-serif;
+    --font-mono: 'Chakra Petch', 'JetBrains Mono', 'IBM Plex Sans Thai', 'Noto Sans SC', ui-monospace, SFMono-Regular, monospace;
+  }
+
   :root,
   :root[data-theme='quantum-void'] {
-    --font-pixel: 'Silkscreen', 'Noto Sans Thai', 'Noto Sans SC', monospace;
-    --font-display: 'Silkscreen', 'Noto Sans Thai', 'Noto Sans SC', monospace;
-    --font-sans: 'Plus Jakarta Sans', 'Noto Sans Thai', 'Noto Sans SC', system-ui, -apple-system, sans-serif;
-    --font-mono: 'JetBrains Mono', 'Noto Sans Thai', 'Noto Sans SC', ui-monospace, SFMono-Regular, monospace;
 
     --theme-bg-root: #050814;
     --theme-bg-deep: #040A16;
@@ -79,11 +83,86 @@
     --theme-selection-text: #d1fae5;
   }
 
+  :root[data-theme='cryo-chamber'] {
+    --theme-bg-root: #030914;
+    --theme-bg-deep: #020711;
+    --theme-bg-card: #050E1E;
+    --theme-bg-panel: #071326;
+    --theme-bg-header: #0A1A32;
+    --theme-bg-surface: #0C1F3B;
+    --theme-bg-elevated: #102646;
+    --theme-bg-hover: #17335B;
+    --theme-bg-pill: #040B18;
+    --theme-accent: #67E8F9;
+    --theme-accent-light: #A5F3FC;
+    --theme-accent-text: #E2E8F0;
+    --theme-accent-secondary: #CBD5E1;
+    --theme-accent-secondary-light: #F1F5F9;
+    --theme-glow-rgb: 103, 232, 249;
+    --theme-secondary-rgb: 203, 213, 225;
+    --theme-grid-rgb: 148, 210, 235;
+    --theme-title-shadow-a: #94a3b8;
+    --theme-title-shadow-b: #22d3ee;
+    --theme-selection-bg: rgba(103, 232, 249, 0.28);
+    --theme-selection-text: #ecfeff;
+  }
+
+  :root[data-theme='plasma-core'] {
+    --theme-bg-root: #0B0516;
+    --theme-bg-deep: #070310;
+    --theme-bg-card: #100820;
+    --theme-bg-panel: #150B29;
+    --theme-bg-header: #1C0F36;
+    --theme-bg-surface: #21123F;
+    --theme-bg-elevated: #28164B;
+    --theme-bg-hover: #351D61;
+    --theme-bg-pill: #090414;
+    --theme-accent: #C084FC;
+    --theme-accent-light: #E879F9;
+    --theme-accent-text: #F5D0FE;
+    --theme-accent-secondary: #EC4899;
+    --theme-accent-secondary-light: #F472B6;
+    --theme-glow-rgb: 217, 70, 239;
+    --theme-secondary-rgb: 168, 85, 247;
+    --theme-grid-rgb: 192, 132, 252;
+    --theme-title-shadow-a: #ec4899;
+    --theme-title-shadow-b: #a855f7;
+    --theme-selection-bg: rgba(232, 121, 249, 0.3);
+    --theme-selection-text: #fae8ff;
+  }
+
+  :root[data-theme='singularity-gold'] {
+    --theme-bg-root: #050505;
+    --theme-bg-deep: #030303;
+    --theme-bg-card: #0B0A08;
+    --theme-bg-panel: #100E0A;
+    --theme-bg-header: #16130D;
+    --theme-bg-surface: #1A160E;
+    --theme-bg-elevated: #211C12;
+    --theme-bg-hover: #2C2416;
+    --theme-bg-pill: #070604;
+    --theme-accent: #EAB308;
+    --theme-accent-light: #FDE047;
+    --theme-accent-text: #FEF3C7;
+    --theme-accent-secondary: #D97706;
+    --theme-accent-secondary-light: #F59E0B;
+    --theme-glow-rgb: 234, 179, 8;
+    --theme-secondary-rgb: 245, 158, 11;
+    --theme-grid-rgb: 234, 179, 8;
+    --theme-title-shadow-a: #d97706;
+    --theme-title-shadow-b: #facc15;
+    --theme-selection-bg: rgba(234, 179, 8, 0.3);
+    --theme-selection-text: #fef9c3;
+  }
+
   html,
   body,
   #root {
     height: 100%;
     font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
     image-rendering: pixelated;
     background-color: var(--theme-bg-root);
   }
@@ -103,6 +182,10 @@
   }
 }
 
+.font-logo-pixel {
+  font-family: var(--font-logo-pixel);
+}
+
 .font-pixel {
   font-family: var(--font-pixel);
 }
@@ -114,6 +197,7 @@
 .font-mono-num {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1;
 }
 
 /* Chromatic retro pixel title shadow matching 8-bit Krillion look */

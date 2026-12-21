@@ -688,7 +688,7 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
                 </div>
               </div>
 
-              {/* 3-Skin Lab Theme Switcher */}
+              {/* 6-Skin Lab Theme Switcher */}
               <ThemeSkinSelector
                 language={language}
                 value={themeSkin}

@@ -217,7 +217,7 @@ export const PlayView: React.FC<PlayViewProps> = ({
             </div>
             <div className="flex items-baseline gap-2">
               <span
-                className={`font-mono-num text-base sm:text-lg font-bold leading-tight ${
+                className={`font-mono-num text-base sm:text-lg font-bold leading-tight tabular-nums ${
                   isFoam ? 'text-[#F472B6]' : 'text-[var(--theme-accent)]'
                 }`}
               >
@@ -250,7 +250,7 @@ export const PlayView: React.FC<PlayViewProps> = ({
             <div className="font-pixel text-[10px] text-slate-400">
               {th ? 'ข้อที่' : zh ? '题号' : 'PROMPT'}
             </div>
-            <div className="font-pixel text-sm font-bold text-slate-100">
+            <div className="font-mono-num text-sm sm:text-base font-bold text-slate-100 tabular-nums leading-tight">
               {totalPrompts !== null ? `${promptIndex + 1}/${totalPrompts}` : `#${promptIndex + 1}`}
             </div>
           </div>
@@ -309,7 +309,7 @@ export const PlayView: React.FC<PlayViewProps> = ({
               <div className="h-8 w-0.5 bg-amber-500/35 hidden md:block" />
               <div className="flex flex-col gap-0.5">
                 <EventHorizonBadge rankStep={ehRankStep} rp={ehRp} size="xs" />
-                <div className="font-mono-num text-[10px] text-amber-200">
+                <div className="font-mono-num text-[11px] font-semibold text-amber-200 tabular-nums">
                   {ehSnap.rp}/{ehSnap.maxRp} RP
                 </div>
               </div>
@@ -486,7 +486,7 @@ export const PlayView: React.FC<PlayViewProps> = ({
                   </span>
                 )}
                 <span
-                  className={`font-pixel font-bold text-sm px-2.5 py-0.5 border-2 font-mono-num ${
+                  className={`font-mono-num font-bold text-sm sm:text-base px-2.5 py-0.5 border-2 tabular-nums leading-tight ${
                     isVerifying
                       ? isFoam
                         ? 'text-pink-200 border-[#F472B6] bg-pink-950/60'

@@ -113,16 +113,110 @@ export const THEME_SKINS: ThemeSkinMeta[] = [
       ],
     },
   },
+  {
+    id: 'cryo-chamber',
+    labelTh: 'Cryo Chamber',
+    labelEn: 'Cryo Chamber',
+    labelZh: '低温冷冻舱',
+    descTh: 'น้ำเงินเย็นจัด · ฟ้า/เงิน',
+    descEn: 'Subzero Blue · Ice/Silver',
+    descZh: '极寒深蓝 · 冰蓝银边',
+    swatches: ['#030914', '#67E8F9', '#CBD5E1'],
+    canvas: {
+      titleGradient: ['#030914', '#08182E', '#02060F'],
+      gridRgb: [148, 210, 235],
+      primaryHex: '#67E8F9',
+      primaryRgb: [103, 232, 249],
+      secondaryHex: '#CBD5E1',
+      secondaryRgb: [203, 213, 225],
+      particleTint: 'rgba(226, 232, 240, 0.6)',
+      hues: [190, 205, 215],
+      scalePalettes: [
+        { exp: 0, inner: [8, 24, 46], outer: [3, 9, 20] },
+        { exp: 3, inner: [10, 32, 58], outer: [3, 10, 24] },
+        { exp: 6, inner: [14, 38, 66], outer: [4, 12, 28] },
+        { exp: 9, inner: [16, 30, 56], outer: [4, 9, 22] },
+        { exp: 12, inner: [10, 20, 40], outer: [2, 5, 14] },
+        { exp: 14, inner: [4, 9, 20], outer: [1, 3, 8] },
+      ],
+    },
+  },
+  {
+    id: 'plasma-core',
+    labelTh: 'Plasma Core',
+    labelEn: 'Plasma Core',
+    labelZh: '等离子核心',
+    descTh: 'ม่วงเข้ม · มาเจนต้าเรืองแสง',
+    descEn: 'Deep Violet · Soft Magenta',
+    descZh: '深紫核心 · 柔光品红',
+    swatches: ['#0B0516', '#C084FC', '#E879F9'],
+    canvas: {
+      titleGradient: ['#0B0516', '#1B0B36', '#070310'],
+      gridRgb: [192, 132, 252],
+      primaryHex: '#C084FC',
+      primaryRgb: [192, 132, 252],
+      secondaryHex: '#E879F9',
+      secondaryRgb: [232, 121, 249],
+      particleTint: 'rgba(245, 208, 254, 0.55)',
+      hues: [282, 314, 262],
+      scalePalettes: [
+        { exp: 0, inner: [27, 11, 54], outer: [11, 5, 22] },
+        { exp: 3, inner: [38, 12, 66], outer: [12, 5, 24] },
+        { exp: 6, inner: [50, 14, 70], outer: [14, 4, 24] },
+        { exp: 9, inner: [54, 12, 56], outer: [13, 3, 18] },
+        { exp: 12, inner: [34, 8, 40], outer: [8, 2, 12] },
+        { exp: 14, inner: [14, 4, 18], outer: [3, 1, 6] },
+      ],
+    },
+  },
+  {
+    id: 'singularity-gold',
+    labelTh: 'Singularity Gold',
+    labelEn: 'Singularity Gold',
+    labelZh: '奇点曜金',
+    descTh: 'ดำสนิท · ทอง/อำพันเส้นบาง',
+    descEn: 'Pure Black · Gold/Amber',
+    descZh: '极夜纯黑 · 金珀细线',
+    swatches: ['#050505', '#EAB308', '#F59E0B'],
+    canvas: {
+      titleGradient: ['#040404', '#13100A', '#020202'],
+      gridRgb: [234, 179, 8],
+      primaryHex: '#EAB308',
+      primaryRgb: [234, 179, 8],
+      secondaryHex: '#F59E0B',
+      secondaryRgb: [245, 158, 11],
+      particleTint: 'rgba(254, 243, 199, 0.55)',
+      hues: [44, 34, 50],
+      scalePalettes: [
+        { exp: 0, inner: [19, 16, 10], outer: [4, 4, 4] },
+        { exp: 3, inner: [28, 22, 10], outer: [5, 4, 3] },
+        { exp: 6, inner: [36, 26, 10], outer: [6, 5, 3] },
+        { exp: 9, inner: [32, 22, 8], outer: [5, 4, 2] },
+        { exp: 12, inner: [20, 14, 6], outer: [3, 2, 1] },
+        { exp: 14, inner: [8, 6, 3], outer: [1, 1, 1] },
+      ],
+    },
+  },
 ];
 
 export const THEME_SKIN_MAP: Record<ThemeSkinId, ThemeSkinMeta> = {
   'quantum-void': THEME_SKINS[0],
   'event-horizon': THEME_SKINS[1],
   'planck-lattice': THEME_SKINS[2],
+  'cryo-chamber': THEME_SKINS[3],
+  'plasma-core': THEME_SKINS[4],
+  'singularity-gold': THEME_SKINS[5],
 };
 
 export function isValidThemeSkin(val: unknown): val is ThemeSkinId {
-  return val === 'quantum-void' || val === 'event-horizon' || val === 'planck-lattice';
+  return (
+    val === 'quantum-void' ||
+    val === 'event-horizon' ||
+    val === 'planck-lattice' ||
+    val === 'cryo-chamber' ||
+    val === 'plasma-core' ||
+    val === 'singularity-gold'
+  );
 }
 
 export function getThemeSkinMeta(skin?: ThemeSkinId | null): ThemeSkinMeta {

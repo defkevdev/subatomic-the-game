@@ -1260,7 +1260,11 @@ export const GuideModal: React.FC<GuideModalProps> = ({ language, onClose }) => 
   const zh = language === 'zh';
 
   return (
-    <div className="fixed inset-0 z-40 flex items-center justify-center bg-slate-950/85 backdrop-blur-xs px-4 py-6">
+    <div
+      role="dialog"
+      aria-modal="true"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/85 backdrop-blur-xs px-4 py-6"
+    >
       <div className="w-full max-w-2xl bg-[var(--theme-bg-panel)]/98 border border-[var(--theme-accent)]/50 shadow-[0_0_32px_rgba(var(--theme-glow-rgb),0.22)] p-5 sm:p-7 space-y-4 sm:space-y-5 font-sans max-h-[92dvh] flex flex-col">
         {/* Header */}
         <div className="flex items-center justify-between pb-3 border-b border-slate-800 shrink-0">

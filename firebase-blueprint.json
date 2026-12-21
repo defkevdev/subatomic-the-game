@@ -271,7 +271,14 @@
         },
         "themeSkin": {
           "type": "string",
-          "enum": ["quantum-void", "event-horizon", "planck-lattice"],
+          "enum": [
+            "quantum-void",
+            "event-horizon",
+            "planck-lattice",
+            "cryo-chamber",
+            "plasma-core",
+            "singularity-gold"
+          ],
           "description": "Selected UI and canvas theme skin preference."
         },
         "createdAt": {

@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Atom,
-  BookOpen,
   Check,
   ChevronDown,
   Gift,
@@ -9,18 +8,14 @@ import {
   Lock,
   LogIn,
   Play,
-  ShieldCheck,
+  Settings,
   ShoppingBag,
   Sparkles,
-  Terminal,
   Timer,
   Trophy,
-  Volume2,
-  VolumeX,
   X,
   Zap,
 } from 'lucide-react';
-import { LATEST_PATCH_VERSION } from '../data/patchNotes';
 import { ALL_PROMPTS, CATEGORIES } from '../data/prompts';
 import {
   GameMode,
@@ -29,7 +24,6 @@ import {
   QUANTUM_FOAM_TIME_LIMIT_SEC,
   QuantumStats,
   ResearcherProfile,
-  ThemeSkinId,
   TimerSetting,
 } from '../types/game';
 import {
@@ -46,15 +40,12 @@ import { formatQuantumScale } from '../utils/quantumScale';
 import { EventHorizonBadge } from './EventHorizonBadge';
 import { PixelFrame } from './PixelFrame';
 import { QuantaCoinHeaderControl, QuantaCoinIcon } from './QuantaCoinBadge';
-import { ThemeSkinSelector } from './ThemeSkinSelector';
 
 interface TitleScreenProps {
   language: Language;
-  muted: boolean;
   mode: GameMode;
   category: PromptCategory;
   timerSetting: TimerSetting;
-  themeSkin: ThemeSkinId;
   stats: QuantumStats;
   researcherProfile: ResearcherProfile | null;
   authBusy: boolean;
@@ -68,19 +59,14 @@ interface TitleScreenProps {
   ehRp: number;
   ehLastPlayedAtMs: number;
   hasUnreadPatchNotes: boolean;
-  onToggleLanguage: () => void;
-  onToggleMute: () => void;
   onChangeMode: (m: GameMode) => void;
   onChangeCategory: (c: PromptCategory) => void;
   onChangeTimer: (t: TimerSetting) => void;
-  onChangeThemeSkin: (skin: ThemeSkinId) => void;
   onStartRun: () => void;
   onStartEventHorizon: () => void;
-  onOpenGuide: () => void;
-  onOpenPatchNotes: () => void;
+  onOpenSettings: () => void;
   onOpenLeaderboard: () => void;
   onOpenShop: () => void;
-  onOpenAdmin: () => void;
   onPlayerLogin: () => void;
   onOpenQuantaLoginModal: () => void;
   onClaimWelcomeQuanta: () => void;
@@ -96,11 +82,9 @@ interface TitleScreenProps {
 
 export const TitleScreen: React.FC<TitleScreenProps> = ({
   language,
-  muted,
   mode,
   category,
   timerSetting,
-  themeSkin,
   stats,
   researcherProfile,
   authBusy,
@@ -114,19 +98,14 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   ehRp,
   ehLastPlayedAtMs,
   hasUnreadPatchNotes,
-  onToggleLanguage,
-  onToggleMute,
   onChangeMode,
   onChangeCategory,
   onChangeTimer,
-  onChangeThemeSkin,
   onStartRun,
   onStartEventHorizon,
-  onOpenGuide,
-  onOpenPatchNotes,
+  onOpenSettings,
   onOpenLeaderboard,
   onOpenShop,
-  onOpenAdmin,
   onPlayerLogin,
   onOpenQuantaLoginModal,
   onClaimWelcomeQuanta,
@@ -319,10 +298,10 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                 sizeClass="w-7 h-7"
               />
               <div className="min-w-0 leading-tight">
-                <div className="font-sans text-[11px] font-bold text-white max-w-[96px] md:max-w-[128px] truncate">
+                <div className="font-sans text-xs font-bold text-white max-w-[104px] md:max-w-[136px] truncate leading-snug">
                   {researcherProfile.displayName}
                 </div>
-                <div className="font-pixel text-[9px] text-[#FACC15]">
+                <div className="font-mono-num text-[10px] font-semibold text-[#FACC15] tabular-nums tracking-wide">
                   LV. {researcherLevel.level}/{MAX_RESEARCHER_LEVEL}
                 </div>
               </div>
@@ -332,7 +311,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
               type="button"
               disabled={authBusy}
               onClick={onPlayerLogin}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-[var(--theme-bg-header)]/78 backdrop-blur-sm hover:bg-[var(--theme-bg-hover)]/90 disabled:opacity-60 border border-[var(--theme-accent)]/60 hover:border-[var(--theme-accent)] text-[10px] font-pixel text-slate-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-[2px_2px_0_rgba(2,6,23,0.8)]"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-[var(--theme-bg-header)]/78 backdrop-blur-sm hover:bg-[var(--theme-bg-hover)]/90 disabled:opacity-60 border border-[var(--theme-accent)]/60 hover:border-[var(--theme-accent)] text-[11px] font-pixel font-semibold tracking-wide text-slate-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-[2px_2px_0_rgba(2,6,23,0.8)]"
             >
               <LogIn className="w-3.5 h-3.5 text-[var(--theme-accent-light)] shrink-0" />
               <span>
@@ -350,46 +329,6 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
               </span>
             </button>
           )}
-
-          <button
-            type="button"
-            onClick={onOpenGuide}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-[var(--theme-bg-header)]/72 backdrop-blur-sm hover:bg-[var(--theme-bg-hover)]/90 border border-[var(--theme-accent)]/40 hover:border-[var(--theme-accent)] text-[10px] font-pixel text-slate-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-[2px_2px_0_rgba(2,6,23,0.8)]"
-          >
-            <BookOpen className="w-3.5 h-3.5 text-[var(--theme-accent)] shrink-0" />
-            <span>{th ? 'คู่มือ' : zh ? '指南' : 'GUIDE'}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={onOpenAdmin}
-            className="inline-flex items-center gap-1 px-2 py-1.5 bg-[var(--theme-bg-header)]/72 backdrop-blur-sm hover:bg-[var(--theme-bg-hover)]/90 border border-slate-600/70 hover:border-[var(--theme-accent)]/65 text-[10px] font-pixel text-slate-300 hover:text-[var(--theme-accent-text)] transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-[2px_2px_0_rgba(2,6,23,0.8)]"
-          >
-            <ShieldCheck className="w-3.5 h-3.5 text-[var(--theme-accent)] shrink-0" />
-            <span>{th ? 'แอดมิน' : zh ? '控制台' : 'ADMIN'}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={onOpenPatchNotes}
-            className={`inline-flex items-center gap-1.5 px-2 py-1.5 backdrop-blur-sm border text-[10px] font-pixel transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-[2px_2px_0_rgba(2,6,23,0.8)] ${
-              hasUnreadPatchNotes
-                ? 'bg-[var(--theme-bg-header)]/88 hover:bg-[var(--theme-bg-hover)] border-[#FACC15]/85 text-amber-100 shadow-[0_0_12px_rgba(250,204,21,0.22),2px_2px_0_rgba(2,6,23,0.8)]'
-                : 'bg-[var(--theme-bg-header)]/72 hover:bg-[var(--theme-bg-hover)]/90 border-[var(--theme-accent)]/40 hover:border-[var(--theme-accent)] text-slate-200'
-            }`}
-          >
-            <Terminal
-              className={`w-3.5 h-3.5 shrink-0 ${
-                hasUnreadPatchNotes ? 'text-[#FACC15]' : 'text-[var(--theme-accent)]'
-              }`}
-            />
-            <span>{LATEST_PATCH_VERSION}</span>
-            {hasUnreadPatchNotes && (
-              <span className="inline-flex items-center px-1 py-0.5 bg-[#FACC15] text-slate-950 font-pixel text-[8px] font-bold leading-none">
-                NEW
-              </span>
-            )}
-          </button>
         </div>
 
         <div className="flex flex-wrap items-center justify-end gap-1.5 shrink-0">
@@ -411,7 +350,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
           <button
             type="button"
             onClick={onOpenShop}
-            className="relative inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-[var(--theme-bg-header)]/80 backdrop-blur-sm hover:bg-[var(--theme-bg-hover)] border border-[#FACC15]/75 hover:border-[#FEF08A] text-[10px] font-pixel text-[#FEF08A] transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-[2px_2px_0_rgba(2,6,23,0.8)]"
+            className="relative inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-[var(--theme-bg-header)]/80 backdrop-blur-sm hover:bg-[var(--theme-bg-hover)] border border-[#FACC15]/75 hover:border-[#FEF08A] text-[11px] font-pixel font-semibold tracking-wide text-[#FEF08A] transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-[2px_2px_0_rgba(2,6,23,0.8)]"
           >
             <ShoppingBag className="w-3.5 h-3.5 text-[#FACC15] shrink-0" />
             <span>{th ? 'ร้านค้า' : zh ? '商店' : 'SHOP'}</span>
@@ -424,7 +363,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                     ? '商店有每日免费 +5 QC 可领取'
                     : 'Daily +5 QC ready in shop'
                 }
-                className="absolute -top-1.5 -right-1.5 inline-flex items-center justify-center px-1 h-4 bg-rose-600 border border-rose-200 font-mono-num text-[8px] font-bold text-white leading-none shadow-[0_0_8px_rgba(244,63,94,0.8)] animate-daily-noti-dot"
+                className="absolute -top-1.5 -right-1.5 inline-flex items-center justify-center px-1 h-4 bg-rose-600 border border-rose-200 font-mono-num text-[9px] font-bold text-white leading-none tabular-nums shadow-[0_0_8px_rgba(244,63,94,0.8)] animate-daily-noti-dot"
               >
                 +{DAILY_QUANTA_COIN_AMOUNT}
               </span>
@@ -433,32 +372,26 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
           <button
             type="button"
             onClick={onOpenLeaderboard}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-[var(--theme-bg-header)]/80 backdrop-blur-sm hover:bg-[var(--theme-bg-hover)] border border-[#FACC15]/65 hover:border-[#FACC15] text-[10px] font-pixel text-amber-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-[2px_2px_0_rgba(2,6,23,0.8)]"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-[var(--theme-bg-header)]/80 backdrop-blur-sm hover:bg-[var(--theme-bg-hover)] border border-[#FACC15]/65 hover:border-[#FACC15] text-[11px] font-pixel font-semibold tracking-wide text-amber-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-[2px_2px_0_rgba(2,6,23,0.8)]"
           >
             <Trophy className="w-3.5 h-3.5 text-[#FACC15] shrink-0" />
             <span>{th ? 'อันดับโลก' : zh ? '排行榜' : 'TOP 50'}</span>
           </button>
           <button
             type="button"
-            onClick={onToggleMute}
-            aria-label={muted ? (zh ? '开启音效' : 'Unmute audio') : zh ? '静音' : 'Mute audio'}
-            title={muted ? (zh ? '开启音效' : 'Unmute') : zh ? '静音' : 'Mute'}
-            className="w-8 h-8 flex items-center justify-center bg-[var(--theme-bg-header)]/75 backdrop-blur-sm hover:bg-[var(--theme-bg-hover)] border border-[var(--theme-accent)]/45 text-slate-100 transition-colors shrink-0 cursor-pointer shadow-[2px_2px_0_rgba(2,6,23,0.8)]"
+            onClick={onOpenSettings}
+            aria-label={th ? 'ตั้งค่า' : zh ? '设置' : 'Settings'}
+            title={th ? 'ตั้งค่า' : zh ? '设置' : 'Settings'}
+            className="relative inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-[var(--theme-bg-header)]/80 backdrop-blur-sm hover:bg-[var(--theme-bg-hover)] border border-[var(--theme-accent)]/60 hover:border-[var(--theme-accent)] text-[11px] font-pixel font-semibold tracking-wide text-[var(--theme-accent-text)] transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-[2px_2px_0_rgba(2,6,23,0.8)]"
           >
-            {muted ? (
-              <VolumeX className="w-3.5 h-3.5 text-slate-400" />
-            ) : (
-              <Volume2 className="w-3.5 h-3.5 text-[var(--theme-accent)]" />
+            <Settings className="w-3.5 h-3.5 text-[var(--theme-accent)] shrink-0" />
+            <span>{th ? 'ตั้งค่า' : zh ? '设置' : 'SETTINGS'}</span>
+            {hasUnreadPatchNotes && (
+              <span
+                aria-label={th ? 'มีอัปเดตใหม่' : zh ? '有新更新' : 'New update notes'}
+                className="w-1.5 h-1.5 bg-[#FACC15] shrink-0"
+              />
             )}
-          </button>
-          <button
-            type="button"
-            onClick={onToggleLanguage}
-            title="TH → EN → 中文"
-            aria-label="Switch language (TH / EN / 中文)"
-            className="min-w-8 h-8 px-2 flex items-center justify-center bg-[var(--theme-bg-header)]/75 backdrop-blur-sm hover:bg-[var(--theme-bg-hover)] border border-[var(--theme-accent)]/45 text-[10px] font-pixel text-[var(--theme-accent-text)] transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-[2px_2px_0_rgba(2,6,23,0.8)]"
-          >
-            {th ? 'TH' : zh ? '中文' : 'EN'}
           </button>
         </div>
       </header>
@@ -478,7 +411,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                   className="absolute -top-0.5 -right-0.5 w-2 h-2 bg-rose-500 border border-slate-950 animate-daily-noti-dot"
                 />
               </span>
-              <span className="font-sans text-[11px] sm:text-xs text-amber-100 leading-snug">
+              <span className="font-sans text-xs text-amber-100 leading-relaxed tabular-nums">
                 {th
                   ? `สิทธิ์รับฟรีประจำวันพร้อมแล้ว: รับ +${DAILY_QUANTA_COIN_AMOUNT} Quanta Coin`
                   : zh
@@ -491,7 +424,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                 type="button"
                 disabled={dailyCoinClaimBusy}
                 onClick={onClaimDailyCoin}
-                className="inline-flex items-center gap-1 px-2.5 py-1 bg-gradient-to-b from-[#FACC15] to-[#CA8A04] hover:from-[#FEF08A] hover:to-[#EAB308] disabled:opacity-60 border border-[#FEF08A] font-pixel text-[9px] font-bold text-slate-950 whitespace-nowrap cursor-pointer"
+                className="inline-flex items-center gap-1 px-2.5 py-1 bg-gradient-to-b from-[#FACC15] to-[#CA8A04] hover:from-[#FEF08A] hover:to-[#EAB308] disabled:opacity-60 border border-[#FEF08A] font-mono-num text-[11px] font-bold text-slate-950 tabular-nums whitespace-nowrap cursor-pointer"
               >
                 <QuantaCoinIcon size={12} />
                 <span>
@@ -557,18 +490,18 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
         }`}
       >
         {/* Title Lockup floating directly over the live quantum canvas */}
-        <div className="text-center space-y-1.5 sm:space-y-2 select-none">
-          <h1 className="font-pixel pixel-title-shadow text-3xl sm:text-5xl md:text-[56px] font-bold tracking-[0.14em] text-white leading-none">
+        <div className="text-center space-y-2 select-none">
+          <h1 className="font-logo-pixel pixel-title-shadow text-3xl sm:text-5xl md:text-[56px] font-bold tracking-[0.14em] text-white leading-none">
             SUBATOMIC
           </h1>
-          <div className="font-pixel text-[11px] sm:text-xs tracking-[0.26em] text-[var(--theme-accent-light)] font-bold">
+          <div className="font-pixel text-xs sm:text-[13px] tracking-[0.2em] text-[var(--theme-accent-light)] font-bold leading-snug">
             {th
               ? 'QUANTUM SCALE · เล่นไม่จำกัด'
               : zh
               ? '量子尺度 · 无限探索'
               : 'QUANTUM SCALE · UNLIMITED'}
           </div>
-          <p className="font-mono-num text-[11px] text-slate-300/90 tracking-wide">
+          <p className="font-mono-num text-xs text-slate-200/90 tracking-wide leading-relaxed tabular-nums">
             <span>{totalPromptCount} {th ? 'โจทย์' : zh ? '题' : 'prompts'}</span>
             <span aria-hidden="true" className="mx-1.5 text-slate-500">·</span>
             <span>{totalCategoryCount} {th ? 'หมวดหมู่' : zh ? '分类' : 'categories'}</span>
@@ -588,7 +521,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
               isFoamMode ? 'lobby-cta-foam' : 'lobby-cta-primary'
             }`}
           >
-            <span className="relative z-10 inline-flex items-center gap-2.5 font-pixel text-base sm:text-xl font-bold tracking-[0.16em] whitespace-nowrap">
+            <span className="relative z-10 inline-flex items-center gap-2.5 font-pixel text-lg sm:text-[22px] font-bold tracking-[0.1em] whitespace-nowrap leading-snug">
               <Play className="w-4 h-4 sm:w-5 sm:h-5 fill-current shrink-0" />
               <span>
                 {th
@@ -598,7 +531,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                   : 'START SHRINKING'}
               </span>
             </span>
-            <span className="relative z-10 inline-flex items-center justify-center gap-1.5 font-mono-num text-[10px] sm:text-[11px] font-bold tracking-wider max-w-full min-w-0">
+            <span className="relative z-10 inline-flex items-center justify-center gap-1.5 font-mono-num text-[11px] sm:text-xs font-semibold tracking-[0.04em] leading-snug tabular-nums max-w-full min-w-0">
               <span className="opacity-85 shrink-0">{modeShortLabel}</span>
               <span aria-hidden="true" className="opacity-65 shrink-0">·</span>
               <span className="inline-flex items-center gap-1 min-w-0">
@@ -628,7 +561,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
               <button
                 type="button"
                 onClick={() => onChangeMode('classic')}
-                className={`min-h-[48px] flex items-center gap-2.5 px-3 py-2 border text-left transition-colors cursor-pointer ${
+                className={`min-h-[56px] flex items-center gap-2.5 px-3 py-2.5 border text-left transition-colors cursor-pointer ${
                   !isFoamMode
                     ? 'bg-[rgba(var(--theme-glow-rgb),0.18)] border-[var(--theme-accent)] text-white shadow-[inset_0_1px_0_rgba(var(--theme-glow-rgb),0.35),0_0_14px_rgba(var(--theme-glow-rgb),0.2)]'
                     : 'bg-[var(--theme-bg-deep)]/50 border-slate-700/80 text-slate-300 hover:border-[var(--theme-accent)]/55 hover:text-white'
@@ -639,11 +572,11 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                     !isFoamMode ? 'text-[var(--theme-accent-light)]' : 'text-slate-400'
                   }`}
                 />
-                <div className="min-w-0">
-                  <div className="font-pixel text-[10px] sm:text-xs font-bold tracking-wide truncate">
+                <div className="min-w-0 space-y-0.5">
+                  <div className="font-pixel text-[11px] sm:text-[13px] font-bold tracking-[0.04em] leading-snug truncate">
                     {th ? 'CLASSIC (7)' : zh ? '经典模式 (7)' : 'CLASSIC (7)'}
                   </div>
-                  <div className="font-mono-num text-[10px] text-slate-300/80 truncate">
+                  <div className="font-mono-num text-[11px] sm:text-xs leading-relaxed text-slate-200/85 tabular-nums truncate">
                     {th ? '1 km → 0.1 nm' : zh ? '1 km → 0.1 nm' : '1 km → 0.1 nm'}
                   </div>
                 </div>
@@ -652,7 +585,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
               <button
                 type="button"
                 onClick={() => onChangeMode('endless')}
-                className={`min-h-[48px] flex items-center gap-2.5 px-3 py-2 border text-left transition-colors cursor-pointer ${
+                className={`min-h-[56px] flex items-center gap-2.5 px-3 py-2.5 border text-left transition-colors cursor-pointer ${
                   isFoamMode
                     ? 'bg-pink-500/20 border-[#F472B6] text-white shadow-[inset_0_1px_0_rgba(244,114,182,0.45),0_0_16px_rgba(244,114,182,0.28)]'
                     : 'bg-[var(--theme-bg-deep)]/50 border-slate-700/80 text-slate-300 hover:border-[#F472B6]/60 hover:text-white'
@@ -663,15 +596,15 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                     isFoamMode ? 'text-[#F472B6]' : 'text-slate-400'
                   }`}
                 />
-                <div className="min-w-0">
+                <div className="min-w-0 space-y-0.5">
                   <div
-                    className={`font-pixel text-[10px] sm:text-xs font-bold tracking-wide truncate ${
+                    className={`font-pixel text-[11px] sm:text-[13px] font-bold tracking-[0.04em] leading-snug truncate ${
                       isFoamMode ? 'text-pink-100' : ''
                     }`}
                   >
                     {zh ? '量子泡沫 (∞)' : 'QUANTUM FOAM'}
                   </div>
-                  <div className="font-mono-num text-[10px] text-slate-300/80 truncate">
+                  <div className="font-mono-num text-[11px] sm:text-xs leading-relaxed text-slate-200/85 tabular-nums truncate">
                     {th ? 'ไม่จำกัด · 30s · 3 ชีวิต' : zh ? '无尽 · 30s · 3 稳定度' : 'Endless · 30s · 3 Lives'}
                   </div>
                 </div>
@@ -680,8 +613,8 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
 
             {/* Category Dropdown / Popover Menu */}
             <div ref={dropdownRef} className="relative z-40 space-y-1.5">
-              <div className="flex items-center justify-between gap-2 text-[10px] sm:text-[11px] font-mono-num text-slate-300/85">
-                <span className="font-pixel text-[10px] text-[var(--theme-accent-light)] tracking-wide whitespace-nowrap">
+              <div className="flex items-center justify-between gap-2 text-[11px] font-mono-num text-slate-300/90 tabular-nums">
+                <span className="font-pixel text-[11px] font-semibold text-[var(--theme-accent-light)] tracking-[0.06em] whitespace-nowrap">
                   {th
                     ? 'หมวดหมู่คำถาม'
                     : zh
@@ -690,7 +623,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                 </span>
                 <span className="flex items-center gap-1.5 truncate">
                   {isCategoryComplete ? (
-                    <span className="text-[#FACC15] font-pixel text-[9px] whitespace-nowrap">
+                    <span className="text-[#FACC15] font-pixel text-[10px] font-semibold whitespace-nowrap">
                       {th ? '100% รีเซ็ตรอบใหม่' : zh ? '100% 已解锁' : '100% COMPLETE'}
                     </span>
                   ) : (
@@ -729,13 +662,13 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                   >
                     {selectedCategoryMeta.emoji}
                   </span>
-                  <span className="font-sans text-xs sm:text-sm font-bold truncate">
+                  <span className="font-sans text-[13px] sm:text-sm font-semibold truncate leading-snug">
                     {getCategoryLabel(selectedCategoryMeta)}
                   </span>
                 </span>
 
                 <span className="flex items-center gap-2 shrink-0">
-                  <span className="font-mono-num text-[10px] text-slate-300/85 tabular-nums whitespace-nowrap">
+                  <span className="font-mono-num text-[11px] text-slate-300/90 tabular-nums whitespace-nowrap">
                     {categoryCountLabel}
                   </span>
                   <ChevronDown
@@ -799,7 +732,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                             >
                               {allCategoryMeta.emoji}
                             </span>
-                            <span className="font-pixel text-[11px] font-bold tracking-wide truncate">
+                            <span className="font-pixel text-xs font-bold tracking-[0.04em] truncate leading-snug">
                               {th
                                 ? `เลือกทั้งหมด / ${allCategoryMeta.labelTh}`
                                 : zh
@@ -809,8 +742,8 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                           </span>
                         </span>
                         <span
-                          className={`font-mono-num text-[10px] tabular-nums whitespace-nowrap shrink-0 ${
-                            allActive ? 'text-slate-900 font-bold' : 'text-amber-200/85'
+                          className={`font-mono-num text-[11px] tabular-nums whitespace-nowrap shrink-0 ${
+                            allActive ? 'text-slate-900 font-bold' : 'text-amber-200/90'
                           }`}
                         >
                           {allEntry.seen}/{allEntry.total}
@@ -835,7 +768,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                             onChangeCategory(cat.id);
                             setCategoryMenuOpen(false);
                           }}
-                          className={`min-h-[42px] px-2.5 py-1.5 border text-left transition-colors cursor-pointer flex flex-col justify-between gap-0.5 ${
+                          className={`min-h-[44px] px-2.5 py-1.5 border text-left transition-colors cursor-pointer flex flex-col justify-between gap-0.5 ${
                             active
                               ? isFoamMode
                                 ? 'bg-pink-500/24 border-[#F472B6] text-white shadow-[0_0_12px_rgba(244,114,182,0.28)]'
@@ -855,7 +788,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                               >
                                 {cat.emoji}
                               </span>
-                              <span className="font-sans text-[11px] font-semibold leading-tight truncate">
+                              <span className="font-sans text-xs font-medium leading-snug truncate">
                                 {getCategoryLabel(cat)}
                               </span>
                             </span>
@@ -867,11 +800,11 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                               />
                             )}
                           </div>
-                          <div className="flex items-center justify-between gap-1 font-mono-num text-[9px] tabular-nums">
+                          <div className="flex items-center justify-between gap-1 font-mono-num text-[10px] tabular-nums">
                             <span className={done ? 'text-[#FACC15]' : 'text-slate-400'}>
                               {entry.seen}/{entry.total}
                             </span>
-                            {done && <span className="text-[#FACC15] font-pixel text-[8px]">100%</span>}
+                            {done && <span className="text-[#FACC15] font-mono-num text-[9px] font-bold">100%</span>}
                           </div>
                         </button>
                       );
@@ -883,7 +816,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
 
             {/* Clock Setting */}
             <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-700/60">
-              <div className="flex items-center gap-1.5 text-[11px] text-slate-300 font-pixel">
+              <div className="flex items-center gap-1.5 text-[11px] sm:text-xs text-slate-200 font-pixel font-semibold tracking-[0.04em]">
                 <Timer
                   className={`w-3.5 h-3.5 shrink-0 ${
                     isFoamMode ? 'text-[#F472B6]' : 'text-[var(--theme-accent)]'
@@ -891,7 +824,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                 />
                 <span>{th ? 'เวลาต่อข้อ' : zh ? '单题限时' : 'CLOCK'}</span>
                 {isFoamMode && (
-                  <span className="inline-flex items-center gap-1 px-1.5 py-0.5 border border-[#F472B6]/80 bg-pink-500/15 text-[9px] font-pixel font-bold text-pink-200 whitespace-nowrap shrink-0">
+                  <span className="inline-flex items-center gap-1 px-1.5 py-0.5 border border-[#F472B6]/80 bg-pink-500/15 text-[10px] font-mono-num font-bold text-pink-200 tabular-nums whitespace-nowrap shrink-0">
                     <Lock className="w-2.5 h-2.5 text-[#F472B6] shrink-0" />
                     <span>{th ? 'ล็อก 30s' : zh ? '已锁定 30s' : 'LOCKED 30s'}</span>
                   </span>
@@ -928,7 +861,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                         if (isFoamMode) return;
                         onChangeTimer(sec);
                       }}
-                      className={`min-h-[32px] px-2.5 py-1 border text-[10px] sm:text-[11px] font-pixel transition-colors whitespace-nowrap shrink-0 inline-flex items-center gap-1 ${
+                      className={`min-h-[34px] px-3 py-1 border text-[11px] sm:text-xs font-mono-num font-semibold tracking-wide tabular-nums transition-colors whitespace-nowrap shrink-0 inline-flex items-center gap-1 ${
                         isFoamMode
                           ? isLockedActive
                             ? 'bg-pink-500/25 border-[#F472B6] text-pink-100 font-bold shadow-[0_0_12px_rgba(244,114,182,0.3)] cursor-not-allowed'
@@ -959,10 +892,10 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             } ${isStarting ? 'opacity-80 cursor-wait' : ''}`}
           >
             <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="min-w-0 flex-1 space-y-1.5">
-                <div className="flex items-center gap-1.5 text-[10px] font-pixel tracking-wider text-[#FACC15]">
+              <div className="min-w-0 flex-1 space-y-2">
+                <div className="flex items-center gap-1.5 text-[10.5px] sm:text-[11px] font-mono-num font-semibold tracking-[0.08em] text-[#FACC15] tabular-nums">
                   <Sparkles className="w-3.5 h-3.5 text-[#FACC15] shrink-0" />
-                  <span className="leading-tight">
+                  <span className="leading-snug">
                     {th
                       ? 'SPECIAL RANKED · 15S · LIVE AI · 2.5x EXP'
                       : zh
@@ -972,10 +905,10 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-pixel text-base sm:text-xl font-bold tracking-wider bg-gradient-to-r from-[#FEF08A] via-[#FACC15] to-[#E879F9] bg-clip-text text-transparent leading-tight">
+                  <span className="font-pixel text-[17px] sm:text-[22px] font-bold tracking-[0.08em] bg-gradient-to-r from-[#FEF08A] via-[#FACC15] to-[#E879F9] bg-clip-text text-transparent leading-tight">
                     {zh ? '事件视界 · EVENT HORIZON' : 'EVENT HORIZON'}
                   </span>
-                  <span className="inline-flex items-center px-1.5 py-0.5 bg-purple-950/90 border border-purple-400/75 font-pixel text-[9px] sm:text-[10px] text-purple-200 tracking-wide whitespace-nowrap shrink-0">
+                  <span className="inline-flex items-center px-2 py-0.5 bg-purple-950/90 border border-purple-400/75 font-mono-num text-[10px] sm:text-[11px] font-semibold text-purple-100 tracking-[0.03em] tabular-nums whitespace-nowrap shrink-0">
                     {th
                       ? '20 ข้อสดไม่ซ้ำ · 3 ชีวิต'
                       : zh
@@ -984,7 +917,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                   </span>
                 </div>
 
-                <div className="font-mono-num text-[10px] sm:text-[11px] leading-snug text-purple-100/80">
+                <div className="font-sans text-[11.5px] sm:text-xs leading-relaxed text-purple-100/90 tabular-nums">
                   {th
                     ? 'ล็อกทุกหมวดหมู่ · สุ่มทุกสเกลอัตโนมัติ · จับเวลา 15 วินาที (หยุดเวลาขณะ AI ตรวจ)'
                     : zh
@@ -1003,19 +936,19 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                         style={{ width: `${Math.max(4, ehSnap.progressPct)}%` }}
                       />
                     </div>
-                    <span className="font-mono-num text-[9px] text-amber-200 whitespace-nowrap tabular-nums">
+                    <span className="font-mono-num text-[10px] sm:text-[11px] font-semibold text-amber-200 whitespace-nowrap tabular-nums">
                       {ehSnap.rp}/{ehSnap.maxRp}
                     </span>
                   </div>
                 </div>
 
                 {isEhOnCooldown ? (
-                  <div className="inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-rose-950/90 border border-rose-400/80 font-mono-num text-[11px] font-bold text-rose-200 whitespace-nowrap shrink-0 tabular-nums shadow-[0_0_12px_rgba(244,63,94,0.22)]">
+                  <div className="inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-rose-950/90 border border-rose-400/80 font-mono-num text-xs font-bold text-rose-200 whitespace-nowrap shrink-0 tabular-nums shadow-[0_0_12px_rgba(244,63,94,0.22)]">
                     <Lock className="w-3 h-3 text-rose-400 shrink-0" />
                     <span>{formatCooldownHMS(ehCooldownMs)}</span>
                   </div>
                 ) : (
-                  <div className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-400 text-slate-950 font-pixel text-[10px] font-bold tracking-wider whitespace-nowrap shrink-0 shadow-[0_0_14px_rgba(250,204,21,0.42)]">
+                  <div className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-400 text-slate-950 font-pixel text-[11px] font-bold tracking-[0.06em] tabular-nums whitespace-nowrap shrink-0 shadow-[0_0_14px_rgba(250,204,21,0.42)]">
                     <Zap className="w-3 h-3 shrink-0" />
                     <span>{th ? 'เข้าแรงก์ 15s' : zh ? '进入排位' : 'ENTER RANKED'}</span>
                   </div>
@@ -1024,19 +957,8 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             </div>
           </button>
 
-          {/* 3-Skin Lab Theme Selector (bottom bar above stats strip) */}
-          <div className="relative z-0 lobby-hud-panel px-3 py-2.5 sm:px-3.5 sm:py-2.5">
-            <ThemeSkinSelector
-              language={language}
-              value={themeSkin}
-              onChange={onChangeThemeSkin}
-              compact
-              syncNoteLoggedIn={Boolean(researcherProfile)}
-            />
-          </div>
-
           {/* Compact Floating Stats Strip */}
-          <div className="flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-[10px] sm:text-[11px] text-slate-300/85 font-mono-num">
+          <div className="flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-[11px] sm:text-xs leading-relaxed tracking-[0.03em] text-slate-200/90 font-mono-num tabular-nums">
             <span>
               {th ? 'ทดลอง' : zh ? '实验' : 'RUNS'} {stats.totalRuns}
             </span>
@@ -1067,7 +989,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                 ? '法律条款与问题反馈链接'
                 : 'Legal and feedback navigation'
             }
-            className="flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-[10px] font-pixel tracking-wide"
+            className="flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-[11px] font-pixel font-medium tracking-[0.04em]"
           >
             <button
               type="button"
@@ -1094,7 +1016,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             </button>
           </nav>
 
-          <p className="font-mono-num text-[10px] leading-snug text-slate-400/90 max-w-lg mx-auto">
+          <p className="font-sans text-[11px] leading-relaxed text-slate-400/95 max-w-lg mx-auto">
             {th
               ? 'ข้อมูลและคำตัดสินบางส่วนขับเคลื่อนด้วย AI ซึ่งอาจมีความคลาดเคลื่อนได้ หากพบข้อผิดพลาดสามารถกดแจ้งทีมพัฒนาได้ทันที'
               : zh
