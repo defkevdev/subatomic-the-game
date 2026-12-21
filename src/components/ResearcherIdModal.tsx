@@ -33,7 +33,6 @@ import {
   PixelFrameId,
   ResearcherProfile,
   ResearcherTitleId,
-  ThemeSkinId,
   TrophyId,
 } from '../types/game';
 import {
@@ -68,13 +67,10 @@ import { PixelFrame } from './PixelFrame';
 import { QuantumTrophy } from './QuantumTrophy';
 import { EventHorizonBadge } from './EventHorizonBadge';
 import { getEventHorizonRankSnapshot } from '../utils/eventHorizonRank';
-import { ThemeSkinSelector } from './ThemeSkinSelector';
 
 interface ResearcherIdModalProps {
   language: Language;
   profile: ResearcherProfile;
-  themeSkin: ThemeSkinId;
-  onChangeThemeSkin: (skin: ThemeSkinId) => void;
   onProfileUpdated: (next: ResearcherProfile) => void;
   onOpenLeaderboard: () => void;
   onOpenLogbook: () => void;
@@ -89,8 +85,6 @@ type CustomizerTab = 'avatars' | 'frames' | 'titles';
 export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
   language,
   profile,
-  themeSkin,
-  onChangeThemeSkin,
   onProfileUpdated,
   onOpenLeaderboard,
   onOpenLogbook,
@@ -340,7 +334,7 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
     >
       {/* Main Researcher ID Card Dialog */}
       <div
-        className={`w-full max-w-full md:max-w-3xl min-w-0 overflow-x-hidden bg-[var(--theme-bg-panel)] border-2 p-3 md:p-6 flex flex-col gap-3 md:gap-4 max-h-[93dvh] font-sans ${
+        className={`w-full max-w-full md:max-w-3xl min-w-0 overflow-x-hidden bg-[var(--theme-bg-panel)] border-2 p-3 md:px-6 md:pt-5 md:pb-4 flex flex-col gap-3 md:gap-3.5 max-h-[93dvh] font-sans ${
           isChaosVoidEquipped ? 'chaos-void-card-shell' : 'pixel-cta-glow'
         }`}
         style={{ borderColor: titleMeta.accentColor }}
@@ -649,7 +643,7 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
         </div>
 
         {/* Scrollable Main Content */}
-        <div className="flex-1 min-h-0 min-w-0 w-full max-w-full overflow-y-auto overscroll-contain overflow-x-hidden pr-0 md:pr-1 space-y-3 md:space-y-4">
+        <div className="flex-1 min-h-0 min-w-0 w-full max-w-full overflow-y-auto overscroll-contain overflow-x-hidden pr-0 md:pr-1 pb-1 space-y-3">
           {activeTab === 'overview' ? (
             <>
               {/* 4 Core Stat Cards */}
@@ -687,14 +681,6 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
                   </div>
                 </div>
               </div>
-
-              {/* 6-Skin Lab Theme Switcher */}
-              <ThemeSkinSelector
-                language={language}
-                value={themeSkin}
-                onChange={onChangeThemeSkin}
-                syncNoteLoggedIn
-              />
 
               {/* Shop Exclusives Quick Equip / Unequip Toggles */}
               <div className="space-y-2 min-w-0 max-w-full bg-[var(--theme-bg-card)]/95 border border-[#FACC15]/45 p-3">
@@ -1527,7 +1513,7 @@ export const ResearcherIdModal: React.FC<ResearcherIdModalProps> = ({
         </div>
 
         {/* Footer Action Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-2 md:gap-3 pt-2 border-t border-slate-800 shrink-0 min-w-0">
+        <div className="flex flex-wrap items-center justify-between gap-2 md:gap-3 pt-2.5 md:pt-3 border-t border-slate-800 shrink-0 min-w-0">
           <div className="text-xs text-slate-400 font-mono-num">
             TOTAL XP: {profile.xp.toLocaleString()}
           </div>

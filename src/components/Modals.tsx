@@ -13,6 +13,8 @@ import {
   BookOpen,
   Lock,
   Sparkles,
+  ChevronDown,
+  Zap,
 } from 'lucide-react';
 import { ALL_PROMPTS, getDeepestSampleAnswer, TIER_META } from '../data/prompts';
 import {
@@ -29,7 +31,7 @@ import {
   getEventHorizonRankSnapshot,
   PromotionKind,
 } from '../utils/eventHorizonRank';
-import { getQuantumRank } from '../utils/quantumRank';
+import { QuantumRankId, getQuantumRank } from '../utils/quantumRank';
 import {
   formatOrdersDelta,
   formatQuantumScale,
@@ -159,6 +161,78 @@ interface GameOverModalProps {
   onMainMenu: () => void;
 }
 
+const RANK_GRADIENT_TEXT: Record<QuantumRankId, string> = {
+  singularity: 'linear-gradient(95deg, #FEF08A 0%, #FACC15 38%, #E879F9 78%, #C084FC 100%)',
+  quark_architect: 'linear-gradient(95deg, #FBCFE8 0%, #F472B6 45%, #EC4899 100%)',
+  subatomic_explorer: 'linear-gradient(95deg, #DDD6FE 0%, #A78BFA 48%, #38BDF8 100%)',
+  molecular_thinker: 'linear-gradient(95deg, #A7F3D0 0%, #34D399 45%, #38BDF8 100%)',
+  observer_trapper: 'linear-gradient(95deg, #FEF08A 0%, #FBBF24 45%, #F97316 100%)',
+  macroscopic_citizen: 'linear-gradient(95deg, #BAE6FD 0%, #38BDF8 50%, #818CF8 100%)',
+  decoherence: 'linear-gradient(95deg, #CBD5E1 0%, #94A3B8 55%, #64748B 100%)',
+};
+
+const QUANTUM_BURST_PARTICLES = [
+  { x: -96, y: -58, size: 6, delay: 0, rot: 140, diamond: true },
+  { x: -72, y: -88, size: 4, delay: 60, rot: 220, diamond: false },
+  { x: -42, y: -102, size: 5, delay: 30, rot: 180, diamond: true },
+  { x: 0, y: -110, size: 6, delay: 80, rot: 90, diamond: false },
+  { x: 46, y: -98, size: 5, delay: 40, rot: 200, diamond: true },
+  { x: 82, y: -82, size: 4, delay: 90, rot: 160, diamond: false },
+  { x: 108, y: -44, size: 6, delay: 20, rot: 240, diamond: true },
+  { x: 112, y: -2, size: 5, delay: 70, rot: 130, diamond: false },
+  { x: 96, y: 36, size: 4, delay: 110, rot: 190, diamond: true },
+  { x: 64, y: 54, size: 5, delay: 50, rot: 150, diamond: false },
+  { x: -108, y: -14, size: 5, delay: 55, rot: 210, diamond: false },
+  { x: -94, y: 28, size: 4, delay: 95, rot: 120, diamond: true },
+  { x: -62, y: 52, size: 5, delay: 35, rot: 260, diamond: false },
+  { x: -24, y: 62, size: 4, delay: 120, rot: 170, diamond: true },
+  { x: 26, y: 60, size: 4, delay: 75, rot: 145, diamond: true },
+  { x: -124, y: -38, size: 4, delay: 130, rot: 200, diamond: false },
+  { x: 126, y: -24, size: 4, delay: 125, rot: 185, diamond: false },
+  { x: 18, y: -122, size: 4, delay: 100, rot: 230, diamond: true },
+];
+
+function formatCompactMultiplier(orders: number): string {
+  if (orders <= 0.001) return '0×';
+  const factor = Math.pow(10, orders);
+  const formatted =
+    factor >= 10
+      ? Math.round(factor).toLocaleString()
+      : Number(factor.toFixed(1)).toString();
+  return `${formatted}×`;
+}
+
+function parseFormattedNumeric(valueText: string): { target: number; decimals: number; useGrouping: boolean } {
+  const cleaned = valueText.replace(/,/g, '').trim();
+  const parsed = Number.parseFloat(cleaned);
+  if (!Number.isFinite(parsed)) {
+    return { target: 0, decimals: 0, useGrouping: false };
+  }
+  const dotIdx = cleaned.indexOf('.');
+  const decimals = dotIdx >= 0 ? cleaned.length - dotIdx - 1 : 0;
+  return {
+    target: parsed,
+    decimals,
+    useGrouping: valueText.includes(',') || Math.abs(parsed) >= 1000,
+  };
+}
+
+function formatAnimatedScaleValue(
+  current: number,
+  decimals: number,
+  useGrouping: boolean,
+  fallbackText: string
+): string {
+  if (!Number.isFinite(current)) return fallbackText;
+  if (useGrouping) {
+    return current.toLocaleString(undefined, {
+      minimumFractionDigits: decimals,
+      maximumFractionDigits: decimals,
+    });
+  }
+  return current.toFixed(decimals);
+}
+
 export const GameOverModal: React.FC<GameOverModalProps> = ({
   language,
   mode,
@@ -184,14 +258,20 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
   const [renderedCard, setRenderedCard] = useState<RenderedShareCard | null>(null);
   const [shareFeedback, setShareFeedback] = useState<string | null>(null);
   const [xpBarAnimated, setXpBarAnimated] = useState(false);
+  const [expandedIdx, setExpandedIdx] = useState<number | null>(null);
   const [nowMs, setNowMs] = useState(() => Date.now());
 
   const th = language === 'th';
   const zh = language === 'zh';
   const isEh = mode === 'event_horizon';
+  const isFoam = mode === 'endless';
   const rank = getQuantumRank(totalPoints, results.length);
   const zone = getQuantumZone(scaleExponent);
   const formatted = formatQuantumScale(scaleExponent);
+
+  const scaleNumericMeta = parseFormattedNumeric(formatted.valueText);
+  const [animatedPoints, setAnimatedPoints] = useState(0);
+  const [animatedScaleNum, setAnimatedScaleNum] = useState(0);
 
   const prevLevelState = xpSummary ? getLevelStateFromTotalXp(xpSummary.prevXp) : null;
   const nextLevelState = xpSummary ? getLevelStateFromTotalXp(xpSummary.nextXp) : null;
@@ -204,9 +284,42 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
 
   useEffect(() => {
     setXpBarAnimated(false);
-    const id = window.setTimeout(() => setXpBarAnimated(true), 140);
+    const id = window.setTimeout(() => setXpBarAnimated(true), 160);
     return () => window.clearTimeout(id);
   }, [xpSummary?.nextXp, ehSummary?.nextStep, ehSummary?.nextRp]);
+
+  useEffect(() => {
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    if (prefersReduced) {
+      setAnimatedPoints(totalPoints);
+      setAnimatedScaleNum(scaleNumericMeta.target);
+      return;
+    }
+
+    const durationMs = 900;
+    const startMs = performance.now();
+    let rafId = 0;
+
+    const tick = (now: number) => {
+      const progress = Math.min(1, (now - startMs) / durationMs);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      setAnimatedPoints(Math.round(totalPoints * eased));
+      setAnimatedScaleNum(scaleNumericMeta.target * eased);
+      if (progress < 1) {
+        rafId = window.requestAnimationFrame(tick);
+      } else {
+        setAnimatedPoints(totalPoints);
+        setAnimatedScaleNum(scaleNumericMeta.target);
+      }
+    };
+
+    rafId = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [totalPoints, scaleNumericMeta.target]);
 
   useEffect(() => {
     if (!isEh || !ehSummary?.cooldownLastPlayedAtMs) return;
@@ -442,15 +555,52 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
       ? getEventHorizonCooldownRemainingMs(ehSummary.cooldownLastPlayedAtMs, nowMs)
       : 0;
 
+  const trophyGlowPrimary = isFoam ? '#F472B6' : rank.color;
+  const trophyGlowSecondary = isFoam ? '#C026D3' : rank.secondaryColor;
+  const accentBorderColor = isEh || rank.id === 'singularity'
+    ? '#FACC15'
+    : isFoam
+    ? '#F472B6'
+    : rank.color;
+  const animatedScaleDisplay = formatAnimatedScaleValue(
+    animatedScaleNum,
+    scaleNumericMeta.decimals,
+    scaleNumericMeta.useGrouping,
+    formatted.valueText
+  );
+  const rankMessage = th ? rank.messageTh : zh ? rank.messageZh : rank.messageEn;
+  const comparisonText = th
+    ? formatted.comparisonTh
+    : zh
+    ? formatted.comparisonZh
+    : formatted.comparisonEn;
+  const unitFullLabel = zh ? formatted.unitFullZh : formatted.unitFull;
+
   return (
-    <div className="fixed inset-0 z-40 flex items-center justify-center bg-slate-950/85 px-4 py-4 sm:py-6">
+    <div className="fixed inset-0 z-40 flex items-center justify-center bg-slate-950/88 backdrop-blur-xs px-3 sm:px-4 py-3 sm:py-5">
       <div
-        className="w-full max-w-2xl bg-[var(--theme-bg-panel)] border-2 p-5 sm:p-7 pixel-cta-glow space-y-4 max-h-[92dvh] flex flex-col"
-        style={{ borderColor: isEh || rank.id === 'singularity' ? '#FACC15' : 'var(--theme-accent)' }}
+        className={`relative w-full max-w-2xl overflow-y-auto sm:overflow-hidden bg-[var(--theme-bg-panel)] border-2 p-4 sm:p-6 flex flex-col gap-3 max-h-[94dvh] ${
+          isFoam ? 'pixel-foam-glow' : 'pixel-cta-glow'
+        }`}
+        style={{ borderColor: accentBorderColor }}
       >
-        {/* Top Rank Trophy Showcase */}
-        <div className="shrink-0 flex flex-col items-center text-center pb-4 border-b-2 border-slate-700/70 space-y-2.5">
-          <div className="font-pixel text-[11px] text-[var(--theme-accent)] tracking-wide">
+        {/* Top ambient radial glow wash */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-[520px] h-[260px] opacity-35"
+          style={{
+            background: `radial-gradient(ellipse at center, ${trophyGlowPrimary}55 0%, ${trophyGlowSecondary}1E 45%, transparent 72%)`,
+          }}
+        />
+
+        {/* Hero Section */}
+        <div className="relative z-10 shrink-0 flex flex-col items-center text-center pb-3.5 border-b border-slate-700/70 space-y-2.5">
+          {/* Mode Kicker */}
+          <div
+            className={`font-pixel text-[11px] tracking-wider ${
+              isFoam ? 'text-[#F9A8D4]' : 'text-[var(--theme-accent)]'
+            }`}
+          >
             {mode === 'event_horizon'
               ? th
                 ? 'สรุปผล EVENT HORIZON RANKED'
@@ -476,7 +626,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
           </div>
 
           {isEh && ehSummary && ehPrevSnap && ehNextSnap ? (
-            <div className="w-full max-w-lg eh-luxury-card px-4 py-3.5 space-y-2.5 text-left">
+            <div className="w-full max-w-lg eh-luxury-card px-4 py-3 space-y-2 text-left">
               <div className="relative z-10 flex flex-wrap items-center justify-between gap-2">
                 <EventHorizonBadge
                   rankStep={ehSummary.nextStep}
@@ -484,7 +634,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
                   size="lg"
                 />
                 <div
-                  className={`font-pixel text-sm sm:text-base font-bold px-2.5 py-1 border ${
+                  className={`font-pixel text-sm sm:text-base font-bold px-2.5 py-1 border tabular-nums ${
                     ehSummary.netRp >= 0
                       ? 'bg-emerald-950/75 border-emerald-400 text-emerald-300'
                       : 'bg-rose-950/75 border-rose-500 text-rose-300'
@@ -508,11 +658,11 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
                       : `★ STAR ASCENSION ★! ${ehNextSnap.displayLabel}`
                     : ehSummary.promotionKind === 'rank_up'
                     ? zh
-                      ? `⚡ 段位晋级！${ehNextSnap.displayLabel}`
-                      : `⚡ RANK UP! ${ehNextSnap.displayLabel}`
+                      ? `段位晋级! ${ehNextSnap.displayLabel}`
+                      : `RANK UP! ${ehNextSnap.displayLabel}`
                     : ehSummary.promotionKind === 'phase_up'
                     ? zh
-                      ? `▲ 阶段晋升！${ehNextSnap.displayLabel}`
+                      ? `▲ 阶段晋升! ${ehNextSnap.displayLabel}`
                       : `▲ PHASE UP! ${ehNextSnap.displayLabel}`
                     : th
                     ? `▼ ลดขั้นลงเป็น ${ehNextSnap.displayLabel}`
@@ -525,7 +675,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
               <div className="relative z-10 space-y-1">
                 <div className="w-full h-3 bg-[#050814] border border-amber-400/50 overflow-hidden">
                   <div
-                    className={`h-full transition-all duration-700 ease-out ${
+                    className={`h-full result-xp-shimmer-bar transition-all duration-1000 ease-out ${
                       ehSummary.netRp >= 0
                         ? 'bg-gradient-to-r from-[#FACC15] via-[#C084FC] to-[#38BDF8]'
                         : 'bg-gradient-to-r from-rose-500 to-amber-400'
@@ -553,65 +703,189 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
               </div>
             </div>
           ) : (
-            <>
-              <QuantumTrophy rankId={rank.id} className="w-24 h-24" />
+            <div className="flex flex-col items-center gap-1.5">
+              {/* Trophy Centerpiece with Radial Glow & Quantum Burst */}
+              <div className="relative flex items-center justify-center w-24 h-24 sm:w-28 sm:h-28">
+                {/* Radial Glow */}
+                <div
+                  aria-hidden="true"
+                  className="absolute inset-0 pointer-events-none animate-result-aura-breathe"
+                  style={{
+                    background: `radial-gradient(circle, ${trophyGlowPrimary}66 0%, ${trophyGlowSecondary}2E 42%, transparent 72%)`,
+                  }}
+                />
+                {/* Crisp Quantum Reticle Corner Accents */}
+                <div
+                  aria-hidden="true"
+                  className="absolute inset-2 border opacity-30 pointer-events-none"
+                  style={{ borderColor: trophyGlowPrimary }}
+                />
+                {/* One-shot Quantum Confetti Burst */}
+                {rank.id !== 'decoherence' && (
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 overflow-visible"
+                  >
+                    {QUANTUM_BURST_PARTICLES.map((p, i) => {
+                      const pColor =
+                        i % 3 === 0
+                          ? trophyGlowPrimary
+                          : i % 3 === 1
+                          ? trophyGlowSecondary
+                          : '#FEF08A';
+                      return (
+                        <span
+                          key={i}
+                          className="absolute top-1/2 left-1/2 animate-result-burst"
+                          style={
+                            {
+                              width: `${p.size}px`,
+                              height: `${p.size}px`,
+                              backgroundColor: pColor,
+                              boxShadow: `0 0 8px ${pColor}`,
+                              animationDelay: `${p.delay}ms`,
+                              '--burst-x': `${p.x}px`,
+                              '--burst-y': `${p.y}px`,
+                              '--burst-rot': `${p.diamond ? p.rot + 45 : p.rot}deg`,
+                            } as React.CSSProperties
+                          }
+                        />
+                      );
+                    })}
+                  </div>
+                )}
+                <QuantumTrophy
+                  rankId={rank.id}
+                  className="relative z-10 w-20 h-20 sm:w-24 sm:h-24 animate-result-trophy-float"
+                />
+              </div>
 
+              {/* Vivid Rank Gradient Title */}
               <div className="space-y-0.5">
                 <h3
-                  className={`font-pixel text-xl sm:text-2xl font-bold tracking-wider ${
-                    rank.id === 'singularity'
-                      ? 'bg-gradient-to-r from-[#FACC15] via-[#FEF08A] to-[#C084FC] bg-clip-text text-transparent'
-                      : ''
-                  }`}
-                  style={rank.id === 'singularity' ? undefined : { color: rank.color }}
+                  className="font-pixel text-2xl sm:text-[26px] font-bold tracking-wider bg-clip-text text-transparent leading-tight"
+                  style={{
+                    backgroundImage: RANK_GRADIENT_TEXT[rank.id],
+                    filter: `drop-shadow(0 0 12px ${trophyGlowPrimary}45)`,
+                  }}
                 >
                   {rank.titleEn}
                 </h3>
-                <div className="font-sans text-sm font-semibold text-slate-200">
-                  {zh ? rank.titleZh : rank.titleTh}
+                <div className="font-sans text-xs sm:text-sm font-semibold text-slate-200 flex items-center justify-center gap-2">
+                  <span>{zh ? rank.titleZh : rank.titleTh}</span>
+                  <span aria-hidden="true" className="text-slate-600">·</span>
+                  <span
+                    className="font-mono-num text-[11px]"
+                    style={{ color: trophyGlowPrimary }}
+                  >
+                    {th ? rank.topPercentTh : zh ? rank.topPercentZh : rank.topPercentEn}
+                  </span>
                 </div>
               </div>
-            </>
-          )}
-
-          {/* Final Scale + Reference Icon + Points */}
-          <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs sm:text-sm text-slate-300">
-            <span className="font-mono-num text-base sm:text-lg font-bold text-white">
-              {zh ? formatted.fullTextZh : formatted.fullText}
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <ScaleReferenceIcon unit={formatted.unit} className="w-5 h-5 shrink-0" />
-              <span className="font-semibold text-[var(--theme-accent)]">
-                {th
-                  ? formatted.comparisonTh
-                  : zh
-                  ? formatted.comparisonZh
-                  : formatted.comparisonEn}
-              </span>
-            </span>
-            <span className="font-mono-num text-slate-300">
-              · {totalPoints} pts · {results.length} {th ? 'ข้อ' : zh ? '题' : 'prompts'}
-            </span>
-          </div>
-
-          {/* Praise / Consolation Message */}
-          {!isEh && (
-            <div className="w-full max-w-lg bg-[var(--theme-bg-surface)]/90 border border-slate-700/80 px-4 py-2 text-xs sm:text-sm text-slate-200 leading-relaxed font-sans">
-              {th ? rank.messageTh : zh ? rank.messageZh : rank.messageEn}
             </div>
           )}
 
-          {/* Quantum XP Progress & Level Up Strip */}
+          {/* Hero Dual Metric Display (Scale & Points with Count-Up) */}
+          <div className="grid grid-cols-2 gap-2.5 sm:gap-3 w-full max-w-lg animate-result-hero-enter">
+            {/* Final Scale Card */}
+            <div
+              className="flex flex-col items-center justify-center px-3 py-2.5 sm:py-3 bg-slate-950/65 border"
+              style={{
+                borderColor: `${trophyGlowPrimary}55`,
+                boxShadow: `inset 0 1px 0 ${trophyGlowPrimary}33`,
+              }}
+            >
+              <span className="font-pixel text-[10px] tracking-wider text-slate-400">
+                {th ? 'สเกลสุดท้าย' : zh ? '最终尺度' : 'FINAL SCALE'}
+              </span>
+              <div className="flex items-baseline justify-center gap-1.5 mt-0.5">
+                <span className="font-mono-num text-2xl sm:text-4xl font-bold text-white leading-none tabular-nums">
+                  {animatedScaleDisplay}
+                </span>
+                <span
+                  className="font-mono-num text-sm sm:text-lg font-bold leading-none"
+                  style={{ color: isFoam ? '#F472B6' : 'var(--theme-accent)' }}
+                >
+                  {formatted.unit}
+                </span>
+              </div>
+              <span className="font-sans text-[11px] text-slate-400 mt-1 truncate max-w-full">
+                {unitFullLabel}
+              </span>
+            </div>
+
+            {/* Total Points Card */}
+            <div
+              className="flex flex-col items-center justify-center px-3 py-2.5 sm:py-3 bg-slate-950/65 border"
+              style={{
+                borderColor: isFoam ? '#E879F955' : '#FACC1555',
+                boxShadow: isFoam
+                  ? 'inset 0 1px 0 rgba(232,121,249,0.28)'
+                  : 'inset 0 1px 0 rgba(250,204,21,0.25)',
+              }}
+            >
+              <span className="font-pixel text-[10px] tracking-wider text-slate-400">
+                {th ? 'คะแนนรวม' : zh ? '总得分' : 'TOTAL SCORE'}
+              </span>
+              <div className="flex items-baseline justify-center gap-1.5 mt-0.5">
+                <span
+                  className="font-mono-num text-2xl sm:text-4xl font-bold leading-none tabular-nums bg-clip-text text-transparent"
+                  style={{
+                    backgroundImage: isFoam
+                      ? 'linear-gradient(90deg, #FBCFE8, #F472B6, #FACC15)'
+                      : 'linear-gradient(90deg, #FFFFFF, #FEF08A, #FACC15)',
+                  }}
+                >
+                  {animatedPoints.toLocaleString()}
+                </span>
+                <span className="font-mono-num text-sm sm:text-lg font-bold text-[#FACC15] leading-none">
+                  pts
+                </span>
+              </div>
+              <span className="font-sans text-[11px] text-slate-400 mt-1 tabular-nums">
+                {results.length} {th ? 'ข้อ' : zh ? '题' : 'prompts'}
+              </span>
+            </div>
+          </div>
+
+          {/* Concise 1-Line Comparison & Short Praise (Unboxed) */}
+          <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 max-w-lg text-xs text-slate-300/95 leading-snug">
+            <span className="inline-flex items-center gap-1.5 shrink-0">
+              <ScaleReferenceIcon unit={formatted.unit} className="w-4 h-4 shrink-0" />
+              <span
+                className="font-semibold"
+                style={{ color: isFoam ? '#F9A8D4' : 'var(--theme-accent-light)' }}
+              >
+                {comparisonText}
+              </span>
+            </span>
+            {!isEh && (
+              <>
+                <span aria-hidden="true" className="text-slate-600 hidden sm:inline">·</span>
+                <span className="text-slate-300/85 font-sans line-clamp-1">
+                  {rankMessage}
+                </span>
+              </>
+            )}
+          </div>
+
+          {/* Quantum XP Progress & Level Up Bar */}
           {xpSummary && prevLevelState && nextLevelState && (
-            <div className="w-full max-w-lg bg-[var(--theme-bg-card)] border border-[var(--theme-accent)]/40 px-3.5 py-2.5 text-left space-y-1.5">
+            <div
+              className="w-full max-w-lg bg-slate-950/55 border px-3.5 py-2.5 text-left space-y-1.5"
+              style={{
+                borderColor: isFoam ? 'rgba(244,114,182,0.4)' : 'rgba(56,189,248,0.35)',
+              }}
+            >
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                 <div className="flex items-center gap-2">
-                  <span className="font-pixel text-[#FACC15] font-bold">
+                  <span className="font-pixel text-[#FACC15] font-bold tracking-wide">
                     LV. {nextLevelState.level} / {MAX_RESEARCHER_LEVEL}
                   </span>
                   {xpSummary.leveledUp && (
-                    <span className="px-1.5 py-0.5 bg-amber-400/20 border border-[#FACC15] font-pixel text-[10px] text-[#FEF08A] animate-pulse">
-                      {zh ? '⚡ 等级提升！' : '⚡ LEVEL UP!'}
+                    <span className="inline-flex items-center gap-1 px-1.5 py-0.5 bg-amber-400/20 border border-[#FACC15] font-pixel text-[10px] text-[#FEF08A]">
+                      <Zap className="w-2.5 h-2.5" />
+                      <span>{zh ? '等级提升!' : 'LEVEL UP!'}</span>
                     </span>
                   )}
                   {isEh && (
@@ -621,15 +895,34 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
                     </span>
                   )}
                 </div>
-                <span className="font-mono-num font-bold text-[var(--theme-accent)]">
-                  +{xpSummary.earnedXp.toLocaleString()} XP
+
+                {/* Highlighted Pop-In XP Badge */}
+                <span
+                  className="animate-result-xp-pop inline-flex items-center px-2 py-0.5 font-mono-num text-xs sm:text-sm font-bold border border-[#38BDF8]/60 bg-slate-950/85 tabular-nums"
+                  style={{
+                    boxShadow: '0 0 14px rgba(56,189,248,0.32)',
+                  }}
+                >
+                  <span
+                    className="bg-clip-text text-transparent"
+                    style={{
+                      backgroundImage: isFoam
+                        ? 'linear-gradient(90deg, #F9A8D4 0%, #38BDF8 50%, #FACC15 100%)'
+                        : 'linear-gradient(90deg, #38BDF8 0%, #7DD3FC 35%, #FDE047 100%)',
+                    }}
+                  >
+                    +{xpSummary.earnedXp.toLocaleString()} XP
+                  </span>
                 </span>
               </div>
 
-              <div className="w-full h-2.5 bg-[var(--theme-bg-root)] border border-slate-700 overflow-hidden">
+              <div className="w-full h-2.5 bg-[#040814] border border-slate-700/90 overflow-hidden">
                 <div
-                  className="h-full bg-gradient-to-r from-[var(--theme-accent)] via-[var(--theme-accent-secondary)] to-[#FACC15] transition-all duration-700 ease-out"
+                  className="h-full result-xp-shimmer-bar transition-all duration-1000 ease-out"
                   style={{
+                    backgroundImage: isFoam
+                      ? 'linear-gradient(90deg, #EC4899 0%, #F472B6 48%, #FACC15 100%)'
+                      : 'linear-gradient(90deg, var(--theme-accent) 0%, #38BDF8 45%, #FACC15 100%)',
                     width: `${Math.max(
                       2,
                       xpBarAnimated
@@ -643,7 +936,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-sans">
-                <span className="font-mono-num text-slate-400">
+                <span className="font-mono-num text-slate-400 tabular-nums">
                   {nextLevelState.isMaxLevel
                     ? zh
                       ? '已达最高等级 LV.333'
@@ -654,20 +947,23 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
                   <button
                     type="button"
                     onClick={onOpenResearcherCard}
-                    className="text-emerald-300 hover:text-emerald-200 underline cursor-pointer"
+                    className="inline-flex items-center gap-1 text-emerald-300/95 hover:text-emerald-200 transition-colors cursor-pointer"
                   >
-                    {th
-                      ? 'ซิงค์ลงบัตรนักวิจัยแล้ว ✓'
-                      : zh
-                      ? '已同步至研究员档案 ✓'
-                      : 'Synced to Researcher ID ✓'}
+                    <Check className="w-3 h-3 shrink-0" />
+                    <span className="underline underline-offset-2 decoration-emerald-400/50">
+                      {th
+                        ? 'ซิงค์ลงบัตรนักวิจัยแล้ว'
+                        : zh
+                        ? '已同步至研究员档案'
+                        : 'Synced to Researcher ID'}
+                    </span>
                   </button>
                 ) : (
                   onPlayerLogin && (
                     <button
                       type="button"
                       onClick={onPlayerLogin}
-                      className="text-[#C084FC] hover:text-purple-200 underline cursor-pointer"
+                      className="text-[#C084FC] hover:text-purple-200 underline underline-offset-2 cursor-pointer"
                     >
                       {th
                         ? 'ล็อกอิน Google เพื่อเก็บเลเวลถาวร'
@@ -682,10 +978,11 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
           )}
         </div>
 
-        {/* Prompt-by-Prompt Log */}
-        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain space-y-2 pr-1">
+        {/* Compact Expandable Prompt Breakdown */}
+        <div className="relative z-10 flex-1 min-h-[140px] sm:min-h-0 overflow-y-auto overscroll-contain space-y-1.5 pr-1">
           {results.map((res, idx) => {
             const meta = TIER_META[res.tier];
+            const isExpanded = expandedIdx === idx;
             const deepSample =
               res.tier === 'miss' || res.tier === 'plankton'
                 ? getDeepestSampleAnswer(res.prompt)
@@ -697,87 +994,161 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
                 ? res.aiReasonZh || res.aiReasonEn || res.aiReasonTh
                 : res.aiReasonEn || res.aiReasonTh || res.aiReasonZh) || ''
             );
+            const promptLabel =
+              zh && res.prompt.promptZh ? res.prompt.promptZh : res.prompt.prompt;
+            const answerLabel = res.matchedAnswer
+              ? res.matchedAnswer.label
+              : th
+              ? 'Decoherence (พลาดเป้า)'
+              : zh
+              ? '量子退相干 (未命中)'
+              : 'Decoherence';
+            const tierLabel = zh ? meta.labelZh : meta.labelEn;
+            const compactMult = formatCompactMultiplier(res.ordersShrunk);
+
             return (
               <div
                 key={`${res.prompt.id}-${idx}`}
-                className="flex items-center justify-between gap-3 bg-[var(--theme-bg-surface)] border border-slate-700/70 px-3.5 py-2.5"
+                className={`bg-[var(--theme-bg-surface)]/95 border transition-colors ${
+                  isExpanded
+                    ? 'border-slate-500/90'
+                    : 'border-slate-700/70 hover:border-slate-500/80'
+                }`}
               >
-                <div className="min-w-0">
-                  <div className="text-xs text-slate-400 truncate">
-                    {idx + 1}. {zh && res.prompt.promptZh ? res.prompt.promptZh : res.prompt.prompt}
-                  </div>
-                  <div className="text-sm font-semibold text-white truncate">
-                    {res.matchedAnswer
-                      ? res.matchedAnswer.label
-                      : th
-                      ? 'Decoherence (พลาดเป้า)'
-                      : zh
-                      ? '量子退相干 (未命中)'
-                      : 'Decoherence'}
-                  </div>
-                  {reasonText && (
-                    <div className="font-mono-num text-[11px] text-slate-300/90 truncate mt-0.5">
-                      {reasonText}
-                    </div>
-                  )}
-                  {deepSample && (
-                    <div className="text-[11px] text-slate-400/80 truncate mt-0.5">
-                      {th
-                        ? `คำตอบระดับลึก: ${deepSample.label}`
-                        : zh
-                        ? `深度参考答案: ${deepSample.label}`
-                        : `Deep answer: ${deepSample.label}`}
-                    </div>
-                  )}
-                </div>
-                <div
-                  className={`flex items-center gap-2 shrink-0 text-xs font-pixel ${meta.textClass}`}
+                <button
+                  type="button"
+                  aria-expanded={isExpanded}
+                  onClick={() => setExpandedIdx(isExpanded ? null : idx)}
+                  className="w-full flex items-center justify-between gap-2.5 px-3 py-2 text-left cursor-pointer"
                 >
-                  {res.rpDelta !== undefined && (
+                  <div className="min-w-0 flex-1">
+                    <div className="text-[11px] text-slate-400 truncate">
+                      <span className="font-mono-num text-slate-500 mr-1">{idx + 1}.</span>
+                      {promptLabel}
+                    </div>
+                    <div className="flex items-baseline gap-2 min-w-0">
+                      <span className="text-sm font-semibold text-white truncate">
+                        {answerLabel}
+                      </span>
+                      {!isExpanded && reasonText && (
+                        <span className="hidden sm:inline text-[11px] text-slate-400/65 truncate flex-1 min-w-0">
+                          {reasonText}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                    {res.rpDelta !== undefined && (
+                      <span
+                        className={`text-[10px] font-mono-num font-bold px-1.5 py-0.5 border tabular-nums ${
+                          res.rpDelta >= 0
+                            ? 'border-amber-400/60 text-amber-200 bg-amber-950/50'
+                            : 'border-rose-500/60 text-rose-300 bg-rose-950/50'
+                        }`}
+                      >
+                        {res.rpDelta >= 0 ? `+${res.rpDelta}` : res.rpDelta} RP
+                      </span>
+                    )}
+                    {res.streakCount && res.streakCount >= 2 && (
+                      <span className="inline-flex items-center text-[10px] text-amber-300 font-mono-num font-bold tabular-nums">
+                        <Zap className="w-2.5 h-2.5 mr-0.5" />
+                        x{res.streakCount}
+                      </span>
+                    )}
+
+                    {/* Vivid Tier Badge */}
                     <span
-                      className={`text-[10px] font-mono-num font-bold px-1.5 py-0.5 border ${
-                        res.rpDelta >= 0
-                          ? 'border-amber-400/60 text-amber-200 bg-amber-950/50'
-                          : 'border-rose-500/60 text-rose-300 bg-rose-950/50'
+                      className="inline-flex items-center gap-1 px-1.5 py-0.5 border text-[10px] sm:text-[11px] font-pixel font-semibold whitespace-nowrap"
+                      style={{
+                        color: meta.color,
+                        borderColor: `${meta.color}80`,
+                        backgroundColor: `${meta.color}1C`,
+                      }}
+                    >
+                      <TierIcon tier={res.tier} className="w-3.5 h-3.5 shrink-0" />
+                      <span className="hidden sm:inline">{tierLabel}</span>
+                    </span>
+
+                    {/* Bold Multiplier */}
+                    <span
+                      className={`font-mono-num text-xs sm:text-sm font-bold tabular-nums min-w-[2.9rem] text-right ${
+                        res.ordersShrunk > 0.001 ? 'text-white' : 'text-slate-500'
                       }`}
                     >
-                      {res.rpDelta >= 0 ? `+${res.rpDelta} RP` : `${res.rpDelta} RP`}
+                      {compactMult}
                     </span>
-                  )}
-                  {res.streakCount && res.streakCount >= 2 && (
-                    <span className="text-[10px] text-amber-300 font-mono-num">
-                      ⚡x{res.streakCount}
-                    </span>
-                  )}
-                  <TierIcon tier={res.tier} className="w-4 h-4" />
-                  <span className="hidden sm:inline">{zh ? meta.labelZh : meta.labelEn}</span>
-                  <span className="font-mono-num text-slate-200">
-                    {formatOrdersDelta(res.ordersShrunk, language)}
-                  </span>
-                </div>
+
+                    <ChevronDown
+                      className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-150 shrink-0 ${
+                        isExpanded ? 'rotate-180 text-white' : ''
+                      }`}
+                    />
+                  </div>
+                </button>
+
+                {/* Expanded Detail Panel */}
+                {isExpanded && (
+                  <div className="border-t border-slate-700/60 bg-slate-950/50 px-3 py-2.5 space-y-1.5 text-xs">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                      <span className="font-sans text-slate-300 font-medium">
+                        {promptLabel}
+                      </span>
+                      <span className="font-mono-num text-slate-300 tabular-nums shrink-0">
+                        <span style={{ color: meta.color }} className="font-semibold">
+                          {tierLabel}
+                        </span>
+                        <span className="mx-1.5 text-slate-600">·</span>
+                        <span className="text-[#FACC15] font-bold">+{res.points} pts</span>
+                        <span className="mx-1.5 text-slate-600">·</span>
+                        <span>{formatOrdersDelta(res.ordersShrunk, language)}</span>
+                      </span>
+                    </div>
+
+                    {reasonText ? (
+                      <p className="font-sans text-slate-200/95 leading-relaxed">
+                        {reasonText}
+                      </p>
+                    ) : (
+                      <p className="font-sans text-slate-400 italic">
+                        {th
+                          ? 'ไม่มีคำอธิบายเพิ่มเติมสำหรับข้อนี้'
+                          : zh
+                          ? '此题暂无额外说明'
+                          : 'No additional note for this answer.'}
+                      </p>
+                    )}
+
+                    {deepSample && (
+                      <div className="pt-0.5 text-[11px] font-sans text-slate-400">
+                        <span>
+                          {th
+                            ? 'คำตอบระดับลึก: '
+                            : zh
+                            ? '深度参考答案: '
+                            : 'Deep answer: '}
+                        </span>
+                        <span className="text-[#F472B6] font-semibold">
+                          {deepSample.label}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
             );
           })}
         </div>
 
-        {/* Actions */}
-        <div className="shrink-0 space-y-2.5 pt-3 border-t-2 border-slate-700/70">
-          {/* Primary Navigation & Replay Row */}
+        {/* Actions (Clear Primary vs Secondary Hierarchy) */}
+        <div className="relative z-10 shrink-0 space-y-2 pt-3 border-t border-slate-700/70">
+          {/* Primary Row: Play Again + Share Card */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            <button
-              type="button"
-              onClick={onMainMenu}
-              className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 bg-[#FACC15] hover:bg-amber-300 active:translate-y-0.5 border-2 border-[#FEF08A] text-slate-950 font-pixel font-bold text-xs sm:text-sm tracking-wider shadow-[0_0_24px_rgba(250,204,21,0.48),4px_4px_0_rgba(2,6,23,0.9)] transition-all whitespace-nowrap cursor-pointer"
-            >
-              <Home className="w-4 h-4 stroke-[2.5] shrink-0" />
-              <span>{th ? 'กลับสู่หน้าหลัก' : zh ? '返回主菜单' : 'MAIN MENU'}</span>
-            </button>
-
             {isEh && ehCooldownRemaining > 0 ? (
               <button
                 type="button"
                 disabled
-                className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 bg-rose-950/75 border-2 border-rose-500/70 text-rose-200 font-mono-num font-bold text-xs tracking-wider whitespace-nowrap cursor-not-allowed"
+                className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 bg-rose-950/75 border-2 border-rose-500/70 text-rose-200 font-mono-num font-bold text-xs sm:text-sm tracking-wider whitespace-nowrap cursor-not-allowed tabular-nums"
               >
                 <Lock className="w-4 h-4 text-rose-400 shrink-0" />
                 <span>
@@ -788,65 +1159,81 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
               <button
                 type="button"
                 onClick={onPlayAgain}
-                className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 bg-[var(--theme-bg-card)] hover:bg-[var(--theme-bg-hover)] border-2 border-[var(--theme-accent)] text-white font-pixel font-bold text-xs sm:text-sm tracking-wider transition-colors whitespace-nowrap cursor-pointer pixel-cta-glow"
+                className={`w-full inline-flex items-center justify-center gap-2 px-5 py-3 font-pixel font-bold text-xs sm:text-sm tracking-wider transition-all active:translate-y-0.5 whitespace-nowrap cursor-pointer ${
+                  isFoam
+                    ? 'lobby-cta-foam lobby-cta-sheen'
+                    : 'lobby-cta-primary lobby-cta-sheen'
+                }`}
               >
-                <RotateCcw className="w-4 h-4 shrink-0" />
+                <RotateCcw className="w-4 h-4 stroke-[2.5] shrink-0" />
                 <span>{th ? 'เล่นรอบใหม่' : zh ? '再来一局' : 'PLAY AGAIN'}</span>
               </button>
             )}
-          </div>
-
-          {/* Secondary Utility & Share Row */}
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={handleCopyShare}
-                className="inline-flex items-center gap-2 px-3.5 py-2 bg-[var(--theme-bg-elevated)] hover:bg-[var(--theme-bg-hover)] border-2 border-slate-600 text-xs font-pixel text-slate-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                {copied ? (
-                  <Check className="w-4 h-4 text-emerald-400" />
-                ) : (
-                  <Copy className="w-4 h-4 text-[var(--theme-accent)]" />
-                )}
-                <span>
-                  {copied
-                    ? th
-                      ? 'คัดลอกแล้ว!'
-                      : zh
-                      ? '已复制！'
-                      : 'COPIED!'
-                    : th
-                    ? 'คัดลอกผล'
-                    : zh
-                    ? '复制战报'
-                    : 'COPY LOG'}
-                </span>
-              </button>
-              {onOpenLeaderboard && (
-                <button
-                  type="button"
-                  onClick={onOpenLeaderboard}
-                  className="inline-flex items-center gap-2 px-3.5 py-2 bg-[#0A172D] hover:bg-[#13264A] border-2 border-[#FACC15]/75 hover:border-[#FACC15] text-xs font-pixel text-amber-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                >
-                  <Trophy className="w-4 h-4 text-[#FACC15]" />
-                  <span>{th ? 'อันดับโลก' : zh ? '排行榜' : 'TOP 50'}</span>
-                </button>
-              )}
-            </div>
 
             <button
               type="button"
               onClick={() => setShareModalOpen(true)}
-              className="ml-auto inline-flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-cyan-500 via-sky-500 to-purple-600 hover:from-cyan-400 hover:via-sky-400 hover:to-purple-500 border-2 border-cyan-300 text-white font-pixel font-bold text-xs tracking-wide shadow-[0_0_18px_rgba(56,189,248,0.4)] transition-all whitespace-nowrap shrink-0 cursor-pointer"
+              className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 bg-gradient-to-r from-cyan-500 via-sky-500 to-purple-600 hover:from-cyan-400 hover:via-sky-400 hover:to-purple-500 active:translate-y-0.5 border-2 border-cyan-300 text-white font-pixel font-bold text-xs sm:text-sm tracking-wider shadow-[0_0_20px_rgba(56,189,248,0.38),4px_4px_0_rgba(2,6,23,0.9)] transition-all whitespace-nowrap cursor-pointer"
             >
-              <ImageIcon className="w-4 h-4" />
+              <ImageIcon className="w-4 h-4 shrink-0" />
               <span>{th ? 'สร้างการ์ดอวดเพื่อน' : zh ? '生成战绩卡片' : 'SHARE CARD'}</span>
             </button>
           </div>
 
+          {/* Secondary Utility Row: Main Menu · Copy Log · Leaderboard */}
+          <div
+            className={`grid gap-2 ${
+              onOpenLeaderboard ? 'grid-cols-3' : 'grid-cols-2'
+            }`}
+          >
+            <button
+              type="button"
+              onClick={onMainMenu}
+              className="inline-flex items-center justify-center gap-1 sm:gap-1.5 px-1.5 sm:px-2.5 py-2 bg-[var(--theme-bg-elevated)] hover:bg-[var(--theme-bg-hover)] border border-slate-600/80 hover:border-slate-400 text-[10px] sm:text-xs font-pixel text-slate-200 transition-colors whitespace-nowrap cursor-pointer min-w-0"
+            >
+              <Home className="w-3.5 h-3.5 text-slate-300 shrink-0" />
+              <span className="truncate">{th ? 'กลับสู่หน้าหลัก' : zh ? '返回主菜单' : 'MAIN MENU'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleCopyShare}
+              className="inline-flex items-center justify-center gap-1 sm:gap-1.5 px-1.5 sm:px-2.5 py-2 bg-[var(--theme-bg-elevated)] hover:bg-[var(--theme-bg-hover)] border border-slate-600/80 hover:border-slate-400 text-[10px] sm:text-xs font-pixel text-slate-200 transition-colors whitespace-nowrap cursor-pointer min-w-0"
+            >
+              {copied ? (
+                <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+              ) : (
+                <Copy className="w-3.5 h-3.5 text-[var(--theme-accent)] shrink-0" />
+              )}
+              <span className="truncate">
+                {copied
+                  ? th
+                    ? 'คัดลอกแล้ว!'
+                    : zh
+                    ? '已复制!'
+                    : 'COPIED!'
+                  : th
+                  ? 'คัดลอกผล'
+                  : zh
+                  ? '复制战报'
+                  : 'COPY LOG'}
+              </span>
+            </button>
+
+            {onOpenLeaderboard && (
+              <button
+                type="button"
+                onClick={onOpenLeaderboard}
+                className="inline-flex items-center justify-center gap-1 sm:gap-1.5 px-1.5 sm:px-2.5 py-2 bg-[var(--theme-bg-elevated)] hover:bg-[var(--theme-bg-hover)] border border-[#FACC15]/50 hover:border-[#FACC15] text-[10px] sm:text-xs font-pixel text-amber-200 transition-colors whitespace-nowrap cursor-pointer min-w-0"
+              >
+                <Trophy className="w-3.5 h-3.5 text-[#FACC15] shrink-0" />
+                <span className="truncate">{th ? 'อันดับโลก' : zh ? '排行榜' : 'TOP 50'}</span>
+              </button>
+            )}
+          </div>
+
           {onOpenReportIssue && (
-            <div className="pt-1 flex justify-center">
+            <div className="pt-0.5 flex justify-center">
               <button
                 type="button"
                 onClick={onOpenReportIssue}

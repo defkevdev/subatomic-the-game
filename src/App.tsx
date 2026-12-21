@@ -2779,8 +2779,6 @@ export default function App() {
         <ResearcherIdModal
           language={language}
           profile={researcherProfile}
-          themeSkin={themeSkin}
-          onChangeThemeSkin={handleChangeThemeSkin}
           onProfileUpdated={(next) => {
             setResearcherProfile(next);
             if (auth.currentUser) {

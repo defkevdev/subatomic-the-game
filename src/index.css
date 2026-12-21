@@ -1856,6 +1856,137 @@
   will-change: transform, opacity;
 }
 
+/* === Result Summary Modal Dopamine & Reward FX (GPU-Composited Only) === */
+@keyframes result-trophy-float {
+  0%, 100% {
+    transform: translate3d(0, 0px, 0);
+  }
+  50% {
+    transform: translate3d(0, -6px, 0);
+  }
+}
+
+.animate-result-trophy-float {
+  animation: result-trophy-float 3.2s ease-in-out infinite;
+  will-change: transform;
+}
+
+@keyframes result-aura-breathe {
+  0%, 100% {
+    opacity: 0.55;
+    transform: scale(0.95);
+  }
+  50% {
+    opacity: 0.92;
+    transform: scale(1.08);
+  }
+}
+
+.animate-result-aura-breathe {
+  animation: result-aura-breathe 3.4s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes result-quantum-burst {
+  0% {
+    transform: translate(-50%, -50%) translate3d(0px, 0px, 0) scale(0.4) rotate(0deg);
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  70% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate(-50%, -50%) translate3d(var(--burst-x, 0px), var(--burst-y, -48px), 0) scale(0.9) rotate(var(--burst-rot, 180deg));
+    opacity: 0;
+  }
+}
+
+.animate-result-burst {
+  animation: result-quantum-burst 1250ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: transform, opacity;
+}
+
+@keyframes result-xp-shimmer {
+  0% {
+    transform: translate3d(-130%, 0, 0) skewX(-22deg);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.85;
+  }
+  55% {
+    opacity: 0.85;
+  }
+  78%, 100% {
+    transform: translate3d(320%, 0, 0) skewX(-22deg);
+    opacity: 0;
+  }
+}
+
+.result-xp-shimmer-bar {
+  position: relative;
+  overflow: hidden;
+}
+
+.result-xp-shimmer-bar::after {
+  content: '';
+  position: absolute;
+  top: -20%;
+  bottom: -20%;
+  left: 0;
+  width: 34%;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.14) 28%,
+    rgba(255, 255, 255, 0.6) 50%,
+    rgba(254, 240, 138, 0.25) 72%,
+    transparent 100%
+  );
+  animation: result-xp-shimmer 2.4s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes result-xp-pop {
+  0% {
+    transform: scale(0.75) translate3d(0, 4px, 0);
+    opacity: 0;
+  }
+  55% {
+    transform: scale(1.12) translate3d(0, -1px, 0);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1) translate3d(0, 0, 0);
+    opacity: 1;
+  }
+}
+
+.animate-result-xp-pop {
+  animation: result-xp-pop 520ms cubic-bezier(0.16, 1, 0.3, 1) 180ms both;
+  will-change: transform, opacity;
+}
+
+@keyframes result-hero-enter {
+  0% {
+    transform: translate3d(0, 10px, 0) scale(0.96);
+    opacity: 0;
+  }
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 1;
+  }
+}
+
+.animate-result-hero-enter {
+  animation: result-hero-enter 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-input-shake,
   .animate-pixel-float,
@@ -1932,7 +2063,13 @@
   .luxury-gold-sparkle,
   .mystery-reward-card,
   .mystery-reward-icon,
-  .mystery-reward-sweep {
+  .mystery-reward-sweep,
+  .animate-result-trophy-float,
+  .animate-result-aura-breathe,
+  .animate-result-burst,
+  .result-xp-shimmer-bar::after,
+  .animate-result-xp-pop,
+  .animate-result-hero-enter {
     animation: none !important;
   }
 
@@ -1947,7 +2084,9 @@
 
   .chaos-void-sweep-bar,
   .luxury-gold-sweep-bar,
-  .mystery-reward-sweep {
+  .mystery-reward-sweep,
+  .result-xp-shimmer-bar::after,
+  .animate-result-burst {
     opacity: 0 !important;
   }
 }
