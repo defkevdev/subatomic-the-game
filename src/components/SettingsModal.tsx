@@ -373,10 +373,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     } ${
                       active
                         ? isChristmas
-                          ? 'bg-gradient-to-r from-[#E11D48]/18 via-[#08132B]/95 to-[#10B981]/20 border-[#FBBF24] text-white shadow-[0_0_16px_rgba(16,185,129,0.26),0_0_10px_rgba(225,29,72,0.2)]'
+                          ? 'bg-gradient-to-r from-[#E11D48]/22 via-[#0A1811]/95 to-[#10B981]/24 border-[#FBBF24] text-white shadow-[0_0_16px_rgba(16,185,129,0.28),0_0_12px_rgba(225,29,72,0.26)]'
                           : 'bg-[#38BDF8]/16 border-[#38BDF8] text-white shadow-[0_0_14px_rgba(56,189,248,0.28)]'
                         : isChristmas
-                        ? 'bg-gradient-to-r from-[#1A0B18]/80 via-[#08132B]/85 to-[#071A19]/80 border-[#10B981]/50 text-slate-200 hover:border-[#FBBF24]/85 hover:text-white'
+                        ? 'bg-gradient-to-r from-[#210A11]/85 via-[#0B1912]/88 to-[#071D15]/85 border-[#10B981]/50 text-slate-200 hover:border-[#FBBF24]/85 hover:text-white'
                         : 'bg-[#081226]/80 border-slate-700/80 text-slate-300 hover:border-[#38BDF8]/55 hover:text-white hover:bg-[#0D1C38]/85'
                     }`}
                   >

@@ -2559,7 +2559,9 @@ export default function App() {
       />
       {themeSkin === 'christmas-lab' && (
         <>
-          <ChristmasBackdrop subtle={gameState !== 'TITLE_MENU'} />
+          {!(mode === 'endless' && gameState !== 'TITLE_MENU') && (
+            <ChristmasBackdrop subtle={gameState !== 'TITLE_MENU'} />
+          )}
           <ChristmasSnowfall />
         </>
       )}

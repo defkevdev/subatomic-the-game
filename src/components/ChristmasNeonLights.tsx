@@ -7,10 +7,10 @@ interface BulbColor {
 }
 
 const BULB_PALETTE: BulbColor[] = [
-  { core: '#FB7185', glow: '#E11D48', halo: 'rgba(186, 230, 253, 0.34)' }, // Crimson + frost halo
-  { core: '#34D399', glow: '#10B981', halo: 'rgba(165, 243, 252, 0.36)' }, // Emerald + cryo halo
-  { core: '#FDE047', glow: '#F59E0B', halo: 'rgba(224, 242, 254, 0.32)' }, // Gold + ice halo
-  { core: '#7DD3FC', glow: '#06B6D4', halo: 'rgba(103, 232, 249, 0.44)' }, // Ice Blue + deep cyan halo
+  { core: '#FB7185', glow: '#E11D48', halo: 'rgba(225, 29, 72, 0.42)' }, // Crimson red
+  { core: '#34D399', glow: '#10B981', halo: 'rgba(16, 185, 129, 0.42)' }, // Emerald green
+  { core: '#FDE047', glow: '#F59E0B', halo: 'rgba(251, 191, 36, 0.34)' }, // Warm gold
+  { core: '#FEF2F2', glow: '#FB7185', halo: 'rgba(254, 226, 226, 0.32)' }, // Warm white snow
 ];
 
 interface BulbSpec {
@@ -58,18 +58,18 @@ export const ChristmasNeonLights: React.FC = React.memo(() => {
           preserveAspectRatio="none"
           className="w-full h-full block"
         >
-          {/* Main frosted cable */}
+          {/* Main dark pine cable */}
           <path
             d="M 0 6 Q 250 22 500 6 Q 750 22 1000 6"
             fill="none"
-            stroke="rgba(30, 58, 95, 0.92)"
+            stroke="rgba(16, 48, 34, 0.94)"
             strokeWidth="1.6"
           />
-          {/* Thin ice-sheen highlight along top of cable */}
+          {/* Thin warm gold/emerald highlight along top of cable */}
           <path
             d="M 0 5.4 Q 250 21.4 500 5.4 Q 750 21.4 1000 5.4"
             fill="none"
-            stroke="rgba(186, 230, 253, 0.38)"
+            stroke="rgba(254, 240, 138, 0.3)"
             strokeWidth="0.85"
           />
         </svg>
@@ -91,14 +91,14 @@ export const ChristmasNeonLights: React.FC = React.memo(() => {
                 animationDelay: `${bulb.delaySec}s`,
               }}
             >
-              {/* Soft icy halo around each bulb */}
+              {/* Soft warm halo around each bulb */}
               <span
                 className="absolute top-[1px] left-1/2 -translate-x-1/2 w-[18px] h-[18px] sm:w-[22px] sm:h-[22px] pointer-events-none"
                 style={{
-                  background: `radial-gradient(circle, ${bulb.color.halo} 0%, rgba(103, 232, 249, 0.08) 48%, transparent 74%)`,
+                  background: `radial-gradient(circle, ${bulb.color.halo} 0%, rgba(251, 191, 36, 0.06) 48%, transparent 74%)`,
                 }}
               />
-              <span className="w-[3px] h-[3px] bg-slate-900 border border-cyan-200/45 block relative z-10" />
+              <span className="w-[3px] h-[3px] bg-stone-950 border border-emerald-400/45 block relative z-10" />
               <span
                 className="w-[5px] h-[6px] sm:w-[6px] sm:h-[7px] block relative z-10"
                 style={{

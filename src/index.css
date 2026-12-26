@@ -156,32 +156,32 @@
   }
 
   :root[data-theme='christmas-lab'] {
-    --theme-bg-root: #030b1c;
-    --theme-bg-deep: #020814;
-    --theme-bg-card: #051126;
-    --theme-bg-panel: #071732;
-    --theme-bg-header: #091d3b;
-    --theme-bg-surface: #0b2242;
-    --theme-bg-elevated: #0f2a50;
-    --theme-bg-hover: #153663;
-    --theme-bg-pill: #040d1e;
+    --theme-bg-root: #070f0b;
+    --theme-bg-deep: #050a08;
+    --theme-bg-card: #0b1510;
+    --theme-bg-panel: #0e1a14;
+    --theme-bg-header: #161013;
+    --theme-bg-surface: #122019;
+    --theme-bg-elevated: #17271f;
+    --theme-bg-hover: #24191e;
+    --theme-bg-pill: #08110c;
     --theme-accent: #10B981;
-    --theme-accent-light: #67E8F9;
-    --theme-accent-text: #CFFAFE;
+    --theme-accent-light: #34D399;
+    --theme-accent-text: #D1FAE5;
     --theme-accent-secondary: #E11D48;
     --theme-accent-secondary-light: #FB7185;
     --theme-xmas-gold: #FBBF24;
     --theme-xmas-gold-light: #FDE68A;
     --theme-xmas-red: #E11D48;
     --theme-xmas-emerald: #10B981;
-    --theme-xmas-ice: #7DD3FC;
+    --theme-xmas-ice: #FECDD3;
     --theme-glow-rgb: 16, 185, 129;
-    --theme-secondary-rgb: 56, 189, 248;
-    --theme-grid-rgb: 56, 189, 248;
-    --theme-title-shadow-a: #0e7490;
+    --theme-secondary-rgb: 225, 29, 72;
+    --theme-grid-rgb: 16, 185, 129;
+    --theme-title-shadow-a: #e11d48;
     --theme-title-shadow-b: #10b981;
-    --theme-selection-bg: rgba(56, 189, 248, 0.3);
-    --theme-selection-text: #e0f2fe;
+    --theme-selection-bg: rgba(225, 29, 72, 0.32);
+    --theme-selection-text: #fef2f2;
   }
 
   html,
@@ -2178,65 +2178,66 @@
 :root[data-theme='christmas-lab'] .pixel-title-shadow {
   text-shadow:
     3px 3px 0 #be123c,
-    -2px -2px 0 #0891b2,
-    0 0 22px rgba(125, 211, 252, 0.36);
+    -2px -2px 0 #059669,
+    0 0 22px rgba(225, 29, 72, 0.36);
 }
 
 :root[data-theme='christmas-lab'] .lobby-hud-panel {
-  border-color: rgba(125, 211, 252, 0.56);
+  border-color: rgba(52, 211, 153, 0.52);
   box-shadow:
-    inset 0 1px 0 rgba(224, 242, 254, 0.45),
-    inset 0 14px 24px -18px rgba(125, 211, 252, 0.32),
-    inset 0 -1px 0 rgba(225, 29, 72, 0.24),
-    0 0 24px rgba(56, 189, 248, 0.16),
-    0 12px 36px rgba(2, 6, 23, 0.54),
-    4px 4px 0 rgba(2, 6, 23, 0.82);
+    inset 0 1px 0 rgba(209, 250, 229, 0.38),
+    inset 0 14px 24px -18px rgba(16, 185, 129, 0.28),
+    inset 0 -1px 0 rgba(225, 29, 72, 0.34),
+    0 0 24px rgba(16, 185, 129, 0.14),
+    0 0 18px rgba(225, 29, 72, 0.12),
+    0 12px 36px rgba(5, 10, 8, 0.6),
+    4px 4px 0 rgba(5, 10, 8, 0.88);
 }
 
 :root[data-theme='christmas-lab'] .hud-corner-brackets::before {
-  border-top-color: #e0f2fe;
-  border-left-color: #7dd3fc;
+  border-top-color: #34d399;
+  border-left-color: #10b981;
 }
 
 :root[data-theme='christmas-lab'] .hud-corner-brackets::after {
   border-bottom-color: #fb7185;
-  border-right-color: #67e8f9;
+  border-right-color: #e11d48;
 }
 
 :root[data-theme='christmas-lab'] .lobby-cta-primary {
-  border-color: #e0f2fe;
-  background: linear-gradient(135deg, #34d399 0%, #10b981 52%, #0284c7 100%);
-  color: #021018;
+  border-color: #d1fae5;
+  background: linear-gradient(135deg, #34d399 0%, #10b981 55%, #059669 100%);
+  color: #03120c;
   box-shadow:
-    inset 0 2px 0 rgba(240, 249, 255, 0.65),
-    inset 0 -3px 0 rgba(12, 74, 110, 0.48),
-    0 0 24px rgba(56, 189, 248, 0.38),
-    0 0 14px rgba(16, 185, 129, 0.28),
-    4px 4px 0 rgba(2, 6, 23, 0.92);
+    inset 0 2px 0 rgba(236, 253, 245, 0.62),
+    inset 0 -3px 0 rgba(6, 78, 59, 0.55),
+    0 0 24px rgba(16, 185, 129, 0.38),
+    0 0 14px rgba(225, 29, 72, 0.26),
+    4px 4px 0 rgba(5, 10, 8, 0.92);
 }
 
 :root[data-theme='christmas-lab'] .lobby-cta-primary:hover:not(:disabled) {
   box-shadow:
-    inset 0 2px 0 rgba(240, 249, 255, 0.78),
-    inset 0 -3px 0 rgba(12, 74, 110, 0.42),
-    0 0 30px rgba(103, 232, 249, 0.52),
-    0 0 20px rgba(16, 185, 129, 0.38),
-    4px 4px 0 rgba(2, 6, 23, 0.96);
+    inset 0 2px 0 rgba(236, 253, 245, 0.78),
+    inset 0 -3px 0 rgba(6, 78, 59, 0.45),
+    0 0 30px rgba(52, 211, 153, 0.52),
+    0 0 20px rgba(225, 29, 72, 0.36),
+    4px 4px 0 rgba(5, 10, 8, 0.96);
 }
 
 :root[data-theme='christmas-lab'] .pixel-panel {
-  border-color: rgba(125, 211, 252, 0.5);
+  border-color: rgba(52, 211, 153, 0.46);
   box-shadow:
-    inset 0 1px 0 rgba(224, 242, 254, 0.28),
-    4px 4px 0 rgba(2, 6, 23, 0.88);
+    inset 0 1px 0 rgba(209, 250, 229, 0.24),
+    4px 4px 0 rgba(5, 10, 8, 0.9);
 }
 
 :root[data-theme='christmas-lab'] .pixel-cta-glow {
-  border-color: rgba(186, 230, 253, 0.82);
+  border-color: rgba(110, 231, 183, 0.8);
   box-shadow:
-    0 0 20px rgba(56, 189, 248, 0.28),
-    0 0 10px rgba(16, 185, 129, 0.22),
-    4px 4px 0 rgba(2, 6, 23, 0.92);
+    0 0 20px rgba(16, 185, 129, 0.3),
+    0 0 12px rgba(225, 29, 72, 0.24),
+    4px 4px 0 rgba(5, 10, 8, 0.92);
 }
 
 /* 2-Layer Parallax Snowfall */
@@ -2278,13 +2279,13 @@
 }
 
 .xmas-snowflake-back {
-  box-shadow: 0 0 3px rgba(186, 230, 253, 0.42);
+  box-shadow: 0 0 3px rgba(254, 242, 242, 0.42);
   animation-name: xmas-snow-fall-back;
 }
 
 .xmas-snowflake-front {
-  background-color: #e0f2fe;
-  box-shadow: 0 0 6px rgba(125, 211, 252, 0.55);
+  background-color: #fef2f2;
+  box-shadow: 0 0 6px rgba(209, 250, 229, 0.48);
   filter: blur(1.1px);
   animation-name: xmas-snow-fall-front;
 }
@@ -2378,28 +2379,28 @@
 @keyframes xmas-tree-cycle-a {
   0%, 100% { color: #fb7185; opacity: 0.96; }
   25% { color: #fde047; opacity: 0.52; }
-  50% { color: #67e8f9; opacity: 1; }
-  75% { color: #34d399; opacity: 0.58; }
+  50% { color: #34d399; opacity: 1; }
+  75% { color: #e11d48; opacity: 0.58; }
 }
 
 @keyframes xmas-tree-cycle-b {
   0%, 100% { color: #fde047; opacity: 0.94; }
-  25% { color: #67e8f9; opacity: 0.56; }
+  25% { color: #34d399; opacity: 0.56; }
   50% { color: #fb7185; opacity: 1; }
-  75% { color: #34d399; opacity: 0.5; }
+  75% { color: #fef2f2; opacity: 0.5; }
 }
 
 @keyframes xmas-tree-cycle-c {
-  0%, 100% { color: #38bdf8; opacity: 1; }
-  25% { color: #fb7185; opacity: 0.54; }
+  0%, 100% { color: #ef4444; opacity: 1; }
+  25% { color: #34d399; opacity: 0.54; }
   50% { color: #fde047; opacity: 0.95; }
-  75% { color: #34d399; opacity: 0.62; }
+  75% { color: #10b981; opacity: 0.62; }
 }
 
 @keyframes xmas-tree-cycle-d {
   0%, 100% { color: #34d399; opacity: 0.92; }
   25% { color: #fb7185; opacity: 0.58; }
-  50% { color: #7dd3fc; opacity: 1; }
+  50% { color: #fef2f2; opacity: 1; }
   75% { color: #fde047; opacity: 0.52; }
 }
 
